@@ -140,7 +140,7 @@
                 @endif
             </div>
 
-            <!-- Right Controls: Header Actions (Jika ada), Semester Badge, Bell, User Avatar -->
+            <!-- Right Controls: Header Actions (Jika ada), Semester Badge, Bell -->
             <div class="flex items-center gap-3.5 ml-auto shrink-0 flex-nowrap">
                 @yield('header_actions')
 
@@ -154,11 +154,6 @@
                 <div class="relative w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 text-sm transition cursor-pointer shrink-0">
                     <i class="far fa-bell text-sm"></i>
                     <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
-                </div>
-
-                <!-- User Profile Circle -->
-                <div class="w-9 h-9 rounded-xl sidebar-brand-bg text-white flex items-center justify-center font-bold text-xs shadow-xs cursor-pointer shrink-0">
-                    <i class="fas fa-user-tie text-xs"></i>
                 </div>
             </div>
         </header>
