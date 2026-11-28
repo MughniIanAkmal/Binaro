@@ -3,6 +3,7 @@
 namespace App\Features\Services;
 
 use App\Features\Models\Absen;
+use App\Features\Models\AbsensiKunci;
 use App\Features\Models\AbsensiSetting;
 use App\Features\Models\Barcode;
 use App\Features\Models\Guru;
@@ -62,22 +63,11 @@ class AbsensiService
     }
 
     /**
-     * Mencatat presensi dari satu kali scan/ketik kode QR siswa.
-     * Satu-satunya tempat aturan absensi scan: toleransi kode,
-     * batas jam, anti-duplikat, dan peningkatan Alpa otomatis
-     * menjadi Hadir. Dipakai bersama oleh halaman web dan API.
-     *
-     * Struktur hasil:
-     * - hasil         : 'ok' | 'duplikat' | 'tidak_dikenal'
-     * - message       : pesan siap tampil untuk pengguna
-     * - siswa         : model Siswa (null jika kode tidak dikenal)
-     * - absen         : model Absen (null jika tidak dikenal/duplikat)
-     * - jam           : jam pencatatan format 'H:i'
-     * - statusTampil  : 'Hadir' | 'Terlambat' (untuk badge UI)
-     * - keterangan    : teks keterangan yang tersimpan
-     * - upgrade       : true jika Alpa otomatis ditingkatkan jadi Hadir
+     * Resolusi kode QR/barcode menjadi barcode siswa (dengan toleransi pola
+     * payload QR dan NISN). Tax dipakai catatScan dan pengecekan lock
+     * sebelum menulis data.
      */
-    public function catatScan(string $kode, ?int $idGuru = null, string $metode = 'scan_qr'): array
+    public function resolusiBarcode(string $kode): ?Barcode
     {
         $kode = strtoupper(trim($kode));
         $barcode = Barcode::with('siswa.kelas')->where('kode_barcode', $kode)->first();
@@ -101,6 +91,41 @@ class AbsensiService
                 $barcode->load('siswa.kelas');
             }
         }
+
+        return $barcode ?: null;
+    }
+
+    /**
+     * Apakah presensi tanggal+kelas sudah dikunci guru (finalisasi harian)?
+     */
+    public function isTerkunci(string $tanggal, ?int $idRooms): bool
+    {
+        if (! $idRooms) {
+            return false;
+        }
+
+        return AbsensiKunci::where('tanggal', $tanggal)->where('id_rooms', $idRooms)->exists();
+    }
+
+    /**
+     * Mencatat presensi dari satu kali scan/ketik kode QR siswa.
+     * Satu-satunya tempat aturan absensi scan: toleransi kode,
+     * batas jam, anti-duplikat, dan peningkatan Alpa otomatis
+     * menjadi Hadir. Dipakai bersama oleh halaman web dan API.
+     *
+     * Struktur hasil:
+     * - hasil         : 'ok' | 'duplikat' | 'tidak_dikenal'
+     * - message       : pesan siap tampil untuk pengguna
+     * - siswa         : model Siswa (null jika kode tidak dikenal)
+     * - absen         : model Absen (null jika tidak dikenal/duplikat)
+     * - jam           : jam pencatatan format 'H:i'
+     * - statusTampil  : 'Hadir' | 'Terlambat' (untuk badge UI)
+     * - keterangan    : teks keterangan yang tersimpan
+     * - upgrade       : true jika Alpa otomatis ditingkatkan jadi Hadir
+     */
+    public function catatScan(string $kode, ?int $idGuru = null, string $metode = 'scan_qr'): array
+    {
+        $barcode = $this->resolusiBarcode($kode);
 
         if (! $barcode || ! $barcode->siswa) {
             return [
@@ -183,7 +208,7 @@ class AbsensiService
      *
      * @return int jumlah record Alpa otomatis yang dibuat
      */
-    public function ensureAlphaOtomatis(string $tanggal): int
+    public function ensureAlphaOtomatis(string $tanggal, ?int $idRooms = null): int
     {
         $today = now()->toDateString();
 
@@ -191,13 +216,20 @@ class AbsensiService
             return 0;
         }
 
-        if ($tanggal === $today && now()->format('H:i') <= AbsensiSetting::get('batas_tutup', '12:00')) {
+        // Saat guru mengunci presensi, siswa yang belum discan langsung
+        // dijadikan Alpa walau belum melewati batas_tutup.
+        $dipaksa = func_num_args() >= 2;
+
+        if (! $dipaksa && $tanggal === $today && now()->format('H:i') <= AbsensiSetting::get('batas_tutup', '12:00')) {
             return 0;
         }
 
-        $existingIds = Absen::whereDate('tanggal', $tanggal)->pluck('id_siswa')->toArray();
+        $existingIds = Absen::whereDate('tanggal', $tanggal)
+            ->when($idRooms, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_rooms', $idRooms)))
+            ->pluck('id_siswa')->toArray();
 
-        $missing = Siswa::when(! empty($existingIds), fn ($q) => $q->whereNotIn('id_siswa', $existingIds))
+        $missing = Siswa::when($idRooms, fn ($q) => $q->where('id_rooms', $idRooms))
+            ->when(! empty($existingIds), fn ($q) => $q->whereNotIn('id_siswa', $existingIds))
             ->get(['id_siswa']);
 
         if ($missing->isEmpty()) {

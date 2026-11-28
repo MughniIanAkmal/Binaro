@@ -235,8 +235,8 @@
             </a>
 
             <!-- Opsi 2: Kelola Absensi -->
-            @php $isAbsensiActive = request()->routeIs('absensi.index'); @endphp
-            <a href="{{ route('absensi.index') }}"
+            @php $isAbsensiActive = request()->routeIs('absensi.rekap'); @endphp
+            <a href="{{ route('absensi.rekap') }}"
                class="group flex items-start gap-3 p-2.5 rounded-xl transition {{ $isAbsensiActive ? 'bg-primary text-white shadow-sm' : 'hover:bg-slate-50 text-slate-700' }}">
                 <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {{ $isAbsensiActive ? 'bg-white/20 text-white' : 'bg-rose-50 text-rose-600 group-hover:bg-primary group-hover:text-white transition' }}">
                     <i class="fas fa-clipboard-check text-xs"></i>
@@ -250,18 +250,6 @@
                     </div>
                 </div>
                 <i class="fas fa-arrow-right text-[10px] self-center {{ $isAbsensiActive ? 'text-white' : 'text-slate-300 group-hover:text-slate-600 transition' }}"></i>
-            </a>
-        </div>
-
-        <!-- Footer Link: Rekap Absensi -->
-        <div class="pt-2 mt-1 border-t border-slate-100 px-1">
-            <a href="{{ route('absensi.rekap') }}"
-               class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-primary hover:bg-slate-50 transition">
-                <span class="flex items-center gap-2">
-                    <i class="fas fa-table-list text-[10px] text-slate-400"></i>
-                    <span>Lihat Rekap Absensi</span>
-                </span>
-                <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
             </a>
         </div>
     </div>

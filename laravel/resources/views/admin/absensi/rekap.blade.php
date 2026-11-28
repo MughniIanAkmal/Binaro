@@ -19,6 +19,16 @@
 @section('content')
 <div class="space-y-5">
 
+    @if($isTerkunciRekap ?? false)
+    {{-- Presensi tanggal+kelas ini sudah difinalisasi guru --}}
+    <div class="bg-slate-900 text-white rounded-2xl px-5 py-3.5 flex items-center gap-3">
+        <i class="fas fa-lock text-sm"></i>
+        <p class="text-xs font-bold">
+            Presensi untuk tanggal {{ \Carbon\Carbon::parse($selectedDate)->translatedFormat('d F Y') }} {{ $selectedKelas ? 'dan kelas terpilih' : '' }} telah dikunci guru — data tidak dapat diubah lagi.
+        </p>
+    </div>
+    @endif
+
     <!-- 5 KPI Cards -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <!-- Card 1: Total Siswa -->
@@ -166,19 +176,29 @@
                             @endif
                         </td>
                         <td class="p-3.5 text-center">
-                            <button type="button"
-                                    onclick="openDetailModal({{ json_encode([
-                                        'nama' => $s->nm_siswa,
-                                        'nisn' => $s->nisn,
-                                        'kelas' => $s->nama_kelas ?? '-',
-                                        'status' => $isTerlambat ? 'Terlambat' : $status,
-                                        'jam' => $s->waktu_absen ? \Carbon\Carbon::parse($s->waktu_absen)->format('H:i:s') . ' WIB' : '-',
-                                        'guru' => $s->nama_guru_pencatat ?? 'Sistem / Guru Piket',
-                                        'metode' => $s->metode ?? '-'
-                                    ]) }})"
-                                    class="px-2.5 py-1 text-xs border border-slate-200 rounded-lg hover:bg-slate-100 font-semibold text-slate-700 transition">
-                                <i class="fas fa-eye mr-1"></i> Lihat Detail
-                            </button>
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button"
+                                        onclick="openDetailModal({{ json_encode([
+                                            'nama' => $s->nm_siswa,
+                                            'nisn' => $s->nisn,
+                                            'kelas' => $s->nama_kelas ?? '-',
+                                            'status' => $isTerlambat ? 'Terlambat' : $status,
+                                            'jam' => $s->waktu_absen ? \Carbon\Carbon::parse($s->waktu_absen)->format('H:i:s') . ' WIB' : '-',
+                                            'guru' => $s->nama_guru_pencatat ?? 'Sistem / Guru Piket',
+                                            'metode' => $s->metode ?? '-'
+                                        ]) }})"
+                                        class="px-2.5 py-1 text-xs border border-slate-200 rounded-lg hover:bg-slate-100 font-semibold text-slate-700 transition">
+                                    <i class="fas fa-eye mr-1"></i> Detail
+                                </button>
+                                @if(!($isTerkunciRekap ?? false))
+                                {{-- Hadir tidak bisa dipilih manual — hanya lewat scan QR / input kode --}}
+                                <button type="button" data-edit-siswa="{{ json_encode(["id" => $s->id_siswa, "nama" => $s->nm_siswa, "status" => $status, "keterangan" => $s->keterangan]) }}"
+                                        onclick="openEditRekapModal(JSON.parse(this.dataset.editSiswa))"
+                                        class="px-2.5 py-1 text-xs border border-sky-200 bg-sky-50 text-primary rounded-lg hover:bg-sky-100 font-semibold transition">
+                                    <i class="fas fa-pen mr-1"></i> Ubah
+                                </button>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                     @empty
@@ -262,6 +282,125 @@ function closeDetailModal() {
     const modal = document.getElementById('detailModal');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+}
+</script>
+
+<!-- Modal Ubah Presensi (menggantikan halaman Presensi Siswa lama) -->
+<div id="editRekapModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+        <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+            <h3 class="font-extrabold text-sm text-slate-900">Ubah Presensi: <span id="editNama" class="text-primary"></span></h3>
+            <button type="button" onclick="closeEditRekapModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="space-y-4 text-xs">
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Status Kehadiran</label>
+                {{-- Hadir tidak tersedia: kehadiran hanya dicatat lewat scan QR / input kode --}}
+                <select id="editStatus" onchange="sinkronKeteranganRekap()" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white font-semibold">
+                    <option value="Izin">Izin</option>
+                    <option value="Sakit">Sakit</option>
+                    <option value="Alpa">Alpa</option>
+                </select>
+                <p class="text-[10px] text-slate-400 mt-0.5">Hadir hanya dicatat otomatis lewat scan QR atau input kode QR.</p>
+            </div>
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Keterangan <span id="editKetWajib" class="text-rose-500">*</span></label>
+                <input type="text" id="editKeterangan" maxlength="255" placeholder="Contoh: Acara keluarga..."
+                       class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-primary">
+                <p id="editKetHint" class="text-[10px] text-slate-400 mt-0.5">Wajib diisi untuk status Izin atau Sakit. Maksimal 255 karakter.</p>
+            </div>
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Upload Berkas/Surat (Opsional)</label>
+                <input type="file" id="editBerkas" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                       class="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-slate-50 text-[11px]">
+                <p class="text-[10px] text-slate-400 mt-0.5">Format: PDF, JPG, PNG (Maks. 5MB)</p>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditRekapModal()" class="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                <button type="button" id="btnSimpanEditRekap" onclick="simpanEditRekap()" class="px-4 py-2 bg-primary text-white rounded-lg font-bold hover:bg-primary-hover">Simpan Presensi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const ENDPOINT_UPDATE_STATUS = @json(route('guru.absen.update_status'));
+const KET_PLACEHOLDER_REKAP = {
+    Izin: 'Contoh: Acara keluarga, keperluan keluar sekolah...',
+    Sakit: 'Contoh: Demam, surat dokter terlampir...',
+    Alpa: 'Contoh: Tidak hadir tanpa kabar (opsional)...'
+};
+let editRekapTanggal = '{{ $selectedDate }}';
+let editRekapIdSiswa = null;
+
+function openEditRekapModal(data) {
+    editRekapIdSiswa = data.id;
+    document.getElementById('editNama').innerText = data.nama;
+    editRekapTanggal = '{{ $selectedDate }}';
+    // Siswa berstatus Hadir tidak diubah lewat sini; default pilihan Izin.
+    document.getElementById('editStatus').value = data.status === 'Hadir' || data.status === 'Terlambat' ? 'Izin' : data.status;
+    document.getElementById('editKeterangan').value = data.keterangan && data.keterangan !== 'Belum Pindai' ? data.keterangan : '';
+    sinkronKeteranganRekap();
+    const modal = document.getElementById('editRekapModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function sinkronKeteranganRekap() {
+    const st = document.getElementById('editStatus').value;
+    const input = document.getElementById('editKeterangan');
+    input.placeholder = KET_PLACEHOLDER_REKAP[st] || '';
+    const wajib = st === 'Izin' || st === 'Sakit';
+    document.getElementById('editKetWajib').classList.toggle('hidden', !wajib);
+    document.getElementById('editKetHint').textContent = wajib
+        ? 'Wajib diisi untuk status ' + st + '. Maksimal 255 karakter.'
+        : 'Opsional untuk status Alpa. Maksimal 255 karakter.';
+}
+
+function closeEditRekapModal() {
+    const modal = document.getElementById('editRekapModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+async function simpanEditRekap() {
+    const status = document.getElementById('editStatus').value;
+    const ket = document.getElementById('editKeterangan').value.trim();
+
+    if ((status === 'Izin' || status === 'Sakit') && !ket) {
+        alert('Keterangan wajib diisi untuk status ' + status + '. Jelaskan alasan ' + (status === 'Izin' ? 'izin' : 'sakit') + ' siswa.');
+        document.getElementById('editKeterangan').focus();
+        return;
+    }
+
+    const fd = new FormData();
+    fd.append('id_siswa', editRekapIdSiswa);
+    fd.append('status', status);
+    fd.append('tanggal', editRekapTanggal);
+    fd.append('keterangan', ket);
+    const berkas = document.getElementById('editBerkas').files[0];
+    if (berkas) fd.append('berkas_surat', berkas);
+
+    const btn = document.getElementById('btnSimpanEditRekap');
+    btn.disabled = true;
+    try {
+        const res = await fetch(ENDPOINT_UPDATE_STATUS, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            body: fd
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+            closeEditRekapModal();
+            location.reload();
+        } else {
+            alert(data.message || 'Gagal memperbarui status presensi.');
+        }
+    } catch (e) {
+        alert('Gagal terhubung ke server.');
+    } finally {
+        btn.disabled = false;
+    }
 }
 </script>
 @endsection

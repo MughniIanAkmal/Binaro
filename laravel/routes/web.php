@@ -20,7 +20,6 @@ use App\Features\Controllers\Siswa\SiswaController;
 use App\Features\Controllers\Siswa\SiswaLearningController;
 use App\Features\Controllers\Siswa\SiswaNotifikasiPrController;
 use App\Features\Middleware\EnsureAuthenticated;
-use App\Features\Middleware\EnsureGuruOrAdmin;
 use App\Features\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
@@ -76,15 +75,9 @@ Route::get('/dashboard', function () {
 Route::middleware([EnsureAuthenticated::class])->group(function () {
     // 1. Absensi Harian - Admin & Guru
     Route::middleware([EnsureRole::class.':admin,guru'])->prefix('absensi')->name('absensi.')->group(function () {
-        Route::get('/', [AbsensiController::class, 'index'])->name('index');
         Route::get('/rekap', [AbsensiController::class, 'rekap'])->name('rekap');
         Route::get('/rekap/export/excel', [AbsensiController::class, 'exportExcel'])->name('rekap.export.excel');
         Route::get('/rekap/export/pdf', [AbsensiController::class, 'exportPdf'])->name('rekap.export.pdf');
-        Route::post('/scan-qr', [AbsensiController::class, 'scanQr'])
-            ->middleware(EnsureGuruOrAdmin::class)
-            ->name('scan-qr');
-        Route::post('/manual', [AbsensiController::class, 'updateManual'])->name('manual');
-        Route::delete('/{id}', [AbsensiController::class, 'destroy'])->name('destroy');
         Route::post('/settings', [AbsensiController::class, 'updateSettings'])->name('settings');
     });
 
@@ -102,13 +95,6 @@ Route::middleware([EnsureAuthenticated::class])->group(function () {
         Route::get('/dashboard', [GuruDashboardController::class, 'index'])->name('dashboard');
         Route::get('/jadwal-mengajar', [GuruController::class, 'jadwalMengajar'])->name('jadwal.index');
         Route::get('/jadwal', [GuruController::class, 'jadwalMengajar'])->name('jadwal');
-        Route::get('/absensi/rekap', [AbsenScanController::class, 'index'])->name('absensi.rekap');
-        Route::get('/absensi', [AbsenScanController::class, 'index'])->name('absensi');
-        Route::get('/rekap-absensi', [AbsenScanController::class, 'index']);
-        Route::get('/absensi/export/excel', [AbsenScanController::class, 'exportExcel'])->name('absensi.export.excel');
-        Route::get('/absensi/export/pdf', [AbsenScanController::class, 'exportPdf'])->name('absensi.export.pdf');
-        Route::post('/absensi/kunci', [AbsenScanController::class, 'kunciAbsensi'])->name('absensi.kunci');
-        Route::post('/absensi/update-status', [AbsenScanController::class, 'updateStatusCepat'])->name('absensi.update_status');
 
         // Materi Management & Learning Hierarchy (PRD 4.1)
         Route::get('/mapel-belajar', [MateriController::class, 'mapelGrid'])->name('mapel.browse');
@@ -310,10 +296,8 @@ Route::middleware([EnsureAuthenticated::class, EnsureRole::class.':admin'])->pre
 
 Route::middleware([EnsureAuthenticated::class, EnsureRole::class.':admin,guru'])->prefix('guru/absen')->name('guru.absen.')->group(function () {
     Route::get('/', [AbsenScanController::class, 'index'])->name('index');
+    Route::get('/rekap-bulanan', [AbsenScanController::class, 'rekapBulanan'])->name('rekap_bulanan');
     Route::post('/scan', [AbsenScanController::class, 'store'])->name('scan');
-    Route::post('/izin', [AbsenScanController::class, 'storeIzin'])->name('izin');
-    Route::get('/export/excel', [AbsenScanController::class, 'exportExcel'])->name('export.excel');
-    Route::get('/export/pdf', [AbsenScanController::class, 'exportPdf'])->name('export.pdf');
     Route::post('/kunci', [AbsenScanController::class, 'kunciAbsensi'])->name('kunci');
     Route::post('/update-status', [AbsenScanController::class, 'updateStatusCepat'])->name('update_status');
 });

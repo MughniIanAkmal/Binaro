@@ -75,11 +75,11 @@
                 <span class="text-xs font-bold text-slate-700 leading-tight">QR &amp; Absensi</span>
             </a>
 
-            <a href="{{ route('absensi.index') }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
+            <a href="{{ route('absensi.rekap') }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
                 <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 group-hover:scale-105 transition flex items-center justify-center text-lg">
                     <i class="fas fa-clipboard-check"></i>
                 </div>
-                <span class="text-xs font-bold text-slate-700 leading-tight">Kelola Absensi</span>
+                <span class="text-xs font-bold text-slate-700 leading-tight">Rekap Absensi</span>
             </a>
 
             <a href="{{ route('admin.qr_absensi.index', ['open_settings' => 1]) }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
@@ -104,13 +104,9 @@
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('absensi.rekap') }}" class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                <a href="{{ route('absensi.rekap') }}" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
                     <i class="fas fa-table-list text-xs"></i>
                     <span>Lihat Rekap</span>
-                </a>
-                <a href="{{ route('absensi.index') }}" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
-                    <i class="fas fa-sliders text-xs"></i>
-                    <span>Kelola Absensi</span>
                 </a>
             </div>
         </div>

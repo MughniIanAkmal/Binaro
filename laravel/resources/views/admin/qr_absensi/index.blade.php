@@ -133,7 +133,7 @@
                                             <button class="px-2.5 py-1 bg-primary hover:opacity-90 text-white rounded text-xs font-semibold">Buat QR</button>
                                         </form>
                                     @endif
-                                    <a href="{{ route('absensi.index', ['tanggal' => $selectedDate, 'id_rooms' => $selectedKelas]) }}" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold">Ubah Absen</a>
+                                    <a href="{{ route('absensi.rekap', ['tanggal' => $selectedDate, 'id_rooms' => $selectedKelas]) }}" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold">Ubah Absen</a>
                                 </div>
                             </td>
                         </tr>

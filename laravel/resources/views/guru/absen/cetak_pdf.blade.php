@@ -25,7 +25,7 @@
             <i class="fas fa-arrow-left"></i> Kembali ke Presensi Siswa
         </a>
         <div class="flex items-center gap-3">
-            <a href="{{ route('guru.absen.export.excel') }}" class="font-sans-ui text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition">
+            <a href="{{ route('absensi.rekap.export.excel') }}" class="font-sans-ui text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition">
                 <i class="fas fa-file-excel"></i> Unduh File Excel (.csv)
             </a>
             <button onclick="window.print()" class="font-sans-ui text-xs font-bold bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition">

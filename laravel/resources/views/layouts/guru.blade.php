@@ -82,8 +82,8 @@
 
             <!-- 5. Absensi Siswa (Unified Scan + Rekap) -->
             <a href="{{ route('guru.absen.index') }}"
-               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs {{ request()->routeIs('guru.absen.*') || request()->routeIs('guru.absensi.*') || request()->is('guru/absen*') || request()->is('guru/absensi*') ? 'active-menu-pill font-bold shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold transition' }}">
-                <i class="fas fa-id-card-clip w-4 text-center {{ request()->routeIs('guru.absen.*') || request()->routeIs('guru.absensi.*') || request()->is('guru/absen*') || request()->is('guru/absensi*') ? 'text-white' : 'text-slate-400' }}"></i> 
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs {{ request()->routeIs('guru.absen.*') || request()->is('guru/absen*') ? 'active-menu-pill font-bold shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold transition' }}">
+                <i class="fas fa-id-card-clip w-4 text-center {{ request()->routeIs('guru.absen.*') || request()->is('guru/absen*') ? 'text-white' : 'text-slate-400' }}"></i>
                 <span>Absensi Siswa</span>
             </a>
 
@@ -91,7 +91,7 @@
             <a href="{{ route('guru.ujian.index') }}"
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs {{ request()->routeIs('guru.ujian.*') ? 'active-menu-pill font-bold shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold transition' }}">
                 <i class="fas fa-laptop-code w-4 text-center {{ request()->routeIs('guru.ujian.*') ? 'text-white' : 'text-slate-400' }}"></i> 
-                <span>Ujian</span>
+                <span>Ujian Online</span>
             </a>
         </nav>
 

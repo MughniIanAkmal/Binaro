@@ -4,6 +4,7 @@ namespace App\Features\Controllers\Guru;
 
 use App\Features\Controllers\Controller;
 use App\Features\Models\Absen;
+use App\Features\Models\AbsensiKunci;
 use App\Features\Models\Guru;
 use App\Features\Models\Kelas;
 use App\Features\Models\Siswa;
@@ -23,18 +24,21 @@ class AbsenScanController extends Controller
         $today = $selectedDate;
         $guru = Guru::find(session('user_id')) ?? Guru::first();
 
-        // Cari Kelas 4B atau kelas pertama
-        $kelas = Kelas::where('pararel', 'like', '%4B%')->first() ?? Kelas::first();
+        // Kelas dinamis: default kelas yang di-lock guru, bisa diganti via
+        // dropdown kalau guru tidak di-lock. Tidak ada lagi hardcode 4B.
+        $kelasId = (int) $request->input('id_rooms', $guru?->lockedKelasId() ?? 0);
+        $kelas = $kelasId ? Kelas::find($kelasId) : Kelas::orderBy('tingkat')->orderBy('pararel')->first();
+        $kelasId = $kelas?->id_rooms;
 
-        // Ambil siswa untuk kelas ini (atau seluruh siswa jika belum terbagi)
-        $siswaQuery = Siswa::with('kelas', 'barcode');
-        if ($kelas) {
-            $siswaQuery->where('id_rooms', $kelas->id_rooms);
-        }
-        $siswas = $siswaQuery->orderBy('nm_siswa')->get();
-        if ($siswas->isEmpty()) {
-            $siswas = Siswa::with('kelas', 'barcode')->orderBy('nm_siswa')->get();
-        }
+        // Dropdown kelas: guru yang di-lock hanya melihat kelasnya.
+        $kelasList = ($guru?->lockedKelasId())
+            ? Kelas::where('id_rooms', $guru->lockedKelasId())->orderBy('pararel')->get()
+            : Kelas::orderBy('tingkat')->orderBy('pararel')->get();
+
+        // Siswa kelas ini — tanpa fallback campur kelas.
+        $siswas = Siswa::with('kelas', 'barcode')
+            ->when($kelasId, fn ($q) => $q->where('id_rooms', $kelasId))
+            ->orderBy('nm_siswa')->get();
 
         // Ambil data absensi hari ini
         $hariIni = Absen::with('siswa.kelas')
@@ -68,7 +72,7 @@ class AbsenScanController extends Controller
                 'keterangan' => $keterangan,
                 'metode' => $metode,
                 'berkas_surat' => $absen ? $absen->berkas_surat : null,
-                'is_new' => $absen && ($s->nm_siswa === 'Budi Santoso' || ($absen->waktu_absen && Carbon::parse($absen->waktu_absen)->diffInMinutes(now()) <= 15)),
+                'is_new' => $absen && $absen->waktu_absen && Carbon::parse($absen->waktu_absen)->diffInMinutes(now()) <= 2,
                 'barcode' => $s->barcode ? $s->barcode->kode_barcode : ('BIN-'.$s->nisn),
             ];
         });
@@ -81,28 +85,30 @@ class AbsenScanController extends Controller
         $izinSakitCount = $izinCount + $sakitCount;
         $belumCount = $daftarKehadiran->where('status', 'Belum Absen')->count();
 
-        // Hitung tepat waktu & toleransi
-        $toleransiCount = $daftarKehadiran->filter(function ($item) {
-            return $item['status'] === 'Hadir' && (str_contains(strtolower($item['keterangan']), 'scan qr') || str_contains(strtolower($item['keterangan']), 'toleransi'));
+        // Hitung tepat waktu & terlambat — dari keterangan asli, tanpa angka fiktif
+        $terlambatCount = $daftarKehadiran->filter(function ($item) {
+            return $item['status'] === 'Hadir' && str_contains(strtolower($item['keterangan']), 'terlambat');
         })->count();
-        if ($toleransiCount === 0 && $hadirCount > 0) {
-            $toleransiCount = 1;
-        }
-        $tepatWaktuCount = max(0, $hadirCount - $toleransiCount);
+        $tepatWaktuCount = max(0, $hadirCount - $terlambatCount);
 
         $persenHadir = $totalSiswa > 0 ? round(($hadirCount / $totalSiswa) * 100) : 0;
 
         $siswaBelum = $daftarKehadiran->firstWhere('status', 'Belum Absen');
-        $namaBelumAbsen = $siswaBelum ? $siswaBelum['nama'].' (07:14)' : 'Semua sudah presensi';
+        $namaBelumAbsen = $siswaBelum ? $siswaBelum['nama'] : 'Semua sudah presensi';
 
-        // Pindaian terakhir (default ke Budi Santoso jika ada)
-        $terakhirPindai = $daftarKehadiran->firstWhere('nama', 'Budi Santoso')
-            ?? $daftarKehadiran->firstWhere('status', 'Hadir')
-            ?? $daftarKehadiran->first();
+        // Pindaian terakhir yang nyata untuk kelas ini (waktu_absen paling akhir) — tanpa data demo
+        $absenTerakhir = $hariIni->first(fn ($a) => $a->siswa && $a->siswa->id_rooms === $kelasId);
+        $terakhirPindai = $absenTerakhir ? $daftarKehadiran->firstWhere('id_siswa', $absenTerakhir->id_siswa) : null;
 
         $tercatatCount = $hariIni->count();
         $tanggalAbsen = today()->translatedFormat('d F Y');
-        $isLocked = session('absensi_locked_'.$today, false);
+
+        // Status kunci finalisasi dari database (per tanggal + kelas)
+        $absensiKunci = AbsensiKunci::with('guru')
+            ->where('tanggal', $today)
+            ->when($kelasId, fn ($q) => $q->where('id_rooms', $kelasId))
+            ->first();
+        $isLocked = (bool) $absensiKunci;
 
         $daftarNama = $siswas->map(fn ($s) => [
             'id' => $s->id_siswa,
@@ -111,7 +117,14 @@ class AbsenScanController extends Controller
             'kelas' => $s->nama_kelas,
         ])->values();
 
-        // Filter to only students with attendance records on selectedDate (for rekap view)
+        // Rekap presensi bulanan sungguhan untuk kelas ini (data nyata, bukan demo).
+        $bulan = (int) $request->input('bulan', now()->month);
+        $bulan = max(1, min(12, $bulan));
+        $tahun = (int) $request->input('tahun', now()->year);
+        $rekapBulananData = $this->hitungRekapBulanan($kelasId, $bulan, $tahun);
+        $rekapBulanan = $rekapBulananData['rekap'];
+        $hariTercatatBulan = $rekapBulananData['hari_tercatat'];
+        $bulanNama = $rekapBulananData['bulan_nama'];
         $recordedIds = $hariIni->pluck('id_siswa')->toArray();
         $filteredKehadiran = $daftarKehadiran->filter(fn ($item) => in_array($item['id_siswa'], $recordedIds));
 
@@ -129,6 +142,9 @@ class AbsenScanController extends Controller
         return view('guru.absen.scan', compact(
             'guru',
             'kelas',
+            'kelasId',
+            'kelasList',
+            'absensiKunci',
             'daftarKehadiran',
             'siswaList',
             'totalSiswa',
@@ -139,7 +155,7 @@ class AbsenScanController extends Controller
             'alpaCount',
             'belumCount',
             'tepatWaktuCount',
-            'toleransiCount',
+            'terlambatCount',
             'persenHadir',
             'namaBelumAbsen',
             'terakhirPindai',
@@ -149,159 +165,122 @@ class AbsenScanController extends Controller
             'tanggalAbsen',
             'isLocked',
             'selectedDate',
+            'rekapBulanan',
+            'bulanNama',
+            'bulan',
+            'tahun',
+            'hariTercatatBulan',
         ));
     }
 
     /**
-     * Download Rekap Presensi dalam format CSV / Excel
+     * Hitung rekap presensi bulanan satu kelas (dipakai halaman scan & endpoint JSON).
      */
-    public function exportExcel(Request $request)
+    private function hitungRekapBulanan(?int $kelasId, int $bulan, int $tahun): array
     {
-        $today = today()->toDateString();
-        $kelas = Kelas::where('pararel', 'like', '%4B%')->first() ?? Kelas::first();
-        $namaKelas = $kelas ? $kelas->pararel : 'Kelas 4B';
-
-        $siswaQuery = Siswa::with('kelas');
-        if ($kelas) {
-            $siswaQuery->where('id_rooms', $kelas->id_rooms);
+        $mulaiBulan = Carbon::create($tahun, $bulan, 1)->startOfDay();
+        $akhirBulan = (clone $mulaiBulan)->endOfMonth();
+        if ($akhirBulan->gt(now())) {
+            $akhirBulan = now()->endOfDay();
         }
-        $siswas = $siswaQuery->orderBy('nm_siswa')->get();
 
-        $absensiMap = Absen::whereDate('tanggal', $today)->get()->keyBy('id_siswa');
-
-        $filename = "Rekap_Presensi_{$namaKelas}_".date('Y-m-d').'.csv';
-
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        return new StreamedResponse(function () use ($siswas, $absensiMap, $namaKelas, $today) {
-            $output = fopen('php://output', 'w');
-            // Menulis UTF-8 BOM agar Excel membacanya dengan rapi tanpa masalah karakter
-            fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            fputcsv($output, ['REKAP PRESENSI & KEHADIRAN SISWA']);
-            fputcsv($output, ['Sekolah', 'SD Negeri Karanganyar 01']);
-            fputcsv($output, ['Kelas', $namaKelas]);
-            fputcsv($output, ['Tanggal', Carbon::parse($today)->translatedFormat('l, d F Y')]);
-            fputcsv($output, ['Wali Kelas', 'Ibu Sarah Wijaya, S.Pd.']);
-            fputcsv($output, []); // Baris kosong
-
-            // Header Tabel
-            fputcsv($output, [
-                'No',
-                'NISN',
-                'Nama Lengkap Siswa',
-                'Kelas',
-                'Tanggal',
-                'Jam Presensi',
-                'Status Kehadiran',
-                'Keterangan',
-                'Metode Presensi',
-            ]);
-
-            $no = 1;
-            foreach ($siswas as $siswa) {
-                $absen = $absensiMap->get($siswa->id_siswa);
-                $status = $absen ? $absen->status : 'Belum Absen';
-                $jam = $absen && $absen->waktu_absen ? Carbon::parse($absen->waktu_absen)->format('H:i:s') : '-';
-                $ket = $absen ? ($absen->keterangan ?? $status) : 'Belum Pindai';
-                $metode = $absen ? ($absen->metode === 'scan_qr' ? 'Scan QR Siswa' : 'Manual Guru') : '-';
-
-                fputcsv($output, [
-                    $no++,
-                    "'".$siswa->nisn,
-                    $siswa->nm_siswa,
-                    $siswa->nama_kelas,
-                    $today,
-                    $jam,
-                    $status,
-                    $ket,
-                    $metode,
-                ]);
-            }
-
-            fclose($output);
-        }, 200, $headers);
-    }
-
-    /**
-     * Tampilan Resmi Cetak PDF Presensi
-     */
-    public function exportPdf(Request $request)
-    {
-        $today = today()->toDateString();
-        $guru = Guru::find(session('user_id')) ?? Guru::first();
-        $kelas = Kelas::where('pararel', 'like', '%4B%')->first() ?? Kelas::first();
-        $namaKelas = $kelas ? $kelas->pararel : 'Kelas 4B';
-
-        $siswaQuery = Siswa::with('kelas');
-        if ($kelas) {
-            $siswaQuery->where('id_rooms', $kelas->id_rooms);
+        $absenBulanan = collect();
+        $hariTercatat = 0;
+        if ($kelasId) {
+            $absenBulanan = Absen::whereHas('siswa', fn ($q) => $q->where('id_rooms', $kelasId))
+                ->whereBetween('tanggal', [$mulaiBulan->toDateString(), $akhirBulan->toDateString()])
+                ->get();
+            $hariTercatat = $absenBulanan->pluck('tanggal')
+                ->map(fn ($t) => $t instanceof Carbon ? $t->toDateString() : (string) $t)
+                ->unique()->count();
         }
-        $siswas = $siswaQuery->orderBy('nm_siswa')->get();
 
-        $absensiMap = Absen::whereDate('tanggal', $today)->get()->keyBy('id_siswa');
-
-        $dataSiswa = $siswas->map(function ($s, $idx) use ($absensiMap) {
-            $absen = $absensiMap->get($s->id_siswa);
+        $siswas = Siswa::where('id_rooms', $kelasId)->orderBy('nm_siswa')->get();
+        $rekap = $siswas->map(function ($s) use ($absenBulanan, $hariTercatat) {
+            $rows = $absenBulanan->where('id_siswa', $s->id_siswa);
+            $hadir = $rows->where('status', 'Hadir')->count();
+            $izin = $rows->where('status', 'Izin')->count();
+            $sakit = $rows->where('status', 'Sakit')->count();
+            $alpa = $rows->where('status', 'Alpa')->count();
+            $persen = $hariTercatat > 0 ? round($hadir / $hariTercatat * 100) : 0;
 
             return [
-                'no' => $idx + 1,
                 'nama' => $s->nm_siswa,
                 'nisn' => $s->nisn,
-                'status' => $absen ? $absen->status : 'Belum Absen',
-                'jam' => $absen && $absen->waktu_absen ? Carbon::parse($absen->waktu_absen)->format('H:i').' WIB' : '-',
-                'keterangan' => $absen ? ($absen->keterangan ?? $absen->status) : 'Belum Pindai',
-                'metode' => $absen ? ($absen->metode === 'scan_qr' ? 'Scan QR' : 'Manual') : '-',
+                'hadir' => $hadir,
+                'izin' => $izin,
+                'sakit' => $sakit,
+                'alpa' => $alpa,
+                'persen' => $persen,
             ];
-        });
+        })->sortBy('nama')->values();
 
-        $totalSiswa = $dataSiswa->count();
-        $hadir = $dataSiswa->where('status', 'Hadir')->count();
-        $izin = $dataSiswa->where('status', 'Izin')->count();
-        $sakit = $dataSiswa->where('status', 'Sakit')->count();
-        $alpa = $dataSiswa->where('status', 'Alpa')->count();
-        $belum = $dataSiswa->where('status', 'Belum Absen')->count();
-        $persen = $totalSiswa > 0 ? round(($hadir / $totalSiswa) * 100) : 0;
-
-        return view('guru.absen.cetak_pdf', compact(
-            'guru',
-            'kelas',
-            'namaKelas',
-            'today',
-            'dataSiswa',
-            'totalSiswa',
-            'hadir',
-            'izin',
-            'sakit',
-            'alpa',
-            'belum',
-            'persen'
-        ));
+        return [
+            'rekap' => $rekap,
+            'hari_tercatat' => $hariTercatat,
+            'bulan_nama' => Carbon::create($tahun, $bulan, 1)->locale('id')->translatedFormat('F Y'),
+        ];
     }
 
     /**
-     * Kunci Presensi Hari Ini
+     * Endpoint JSON rekap bulanan — dipakai modal "Lihat Rekap 1 Bulan Penuh"
+     * agar ganti bulan tidak perlu me-reload halaman.
+     */
+    public function rekapBulanan(Request $request)
+    {
+        $data = $request->validate([
+            'id_rooms' => 'nullable|integer|exists:kelas,id_rooms',
+            'bulan' => 'nullable|integer|min:1|max:12',
+            'tahun' => 'nullable|integer|min:2000|max:2100',
+        ]);
+
+        $kelasId = $data['id_rooms'] ?? Guru::find(session('user_id'))?->lockedKelasId();
+        $hasil = $this->hitungRekapBulanan($kelasId ? (int) $kelasId : null, (int) ($data['bulan'] ?? now()->month), (int) ($data['tahun'] ?? now()->year));
+
+        return response()->json([
+            'status' => 'ok',
+            'bulan_nama' => $hasil['bulan_nama'],
+            'hari_tercatat' => $hasil['hari_tercatat'],
+            'rekap' => $hasil['rekap'],
+        ]);
+    }
+
+    /**
+     * Kunci Presensi Hari Ini — finalisasi harian per kelas.
+     * Siswa yang belum discan langsung dijadikan Alpa, lalu tanggal+kelas
+     * dikunci di database: scan dan ubah status diblokir setelahnya.
      */
     public function kunciAbsensi(Request $request)
     {
         $today = today()->toDateString();
-        session(['absensi_locked_'.$today => true]);
+        $guru = Guru::find(session('user_id')) ?? Guru::first();
+
+        $idRooms = (int) ($request->input('id_rooms') ?: ($guru?->lockedKelasId() ?? 0));
+        $kelas = $idRooms ? Kelas::find($idRooms) : Kelas::orderBy('tingkat')->orderBy('pararel')->first();
+        if (! $kelas) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Kelas tidak ditemukan — presensi tidak bisa dikunci.',
+            ], 422);
+        }
+
+        // Siswa kelas ini yang belum discan langsung menjadi Alpa saat dikunci.
+        $this->absensiService->ensureAlphaOtomatis($today, $kelas->id_rooms);
+
+        AbsensiKunci::updateOrCreate(
+            ['tanggal' => $today, 'id_rooms' => $kelas->id_rooms],
+            ['id_guru' => $guru?->id_guru, 'kunci_pada' => now()]
+        );
 
         if ($request->wantsJson()) {
             return response()->json([
                 'status' => 'ok',
                 'success' => true,
-                'message' => 'Presensi hari ini berhasil disimpan & dikunci ke buku induk!',
+                'message' => 'Presensi '.$kelas->pararel.' hari ini berhasil disimpan & dikunci. Siswa yang belum discan ditetapkan Alpa.',
             ]);
         }
 
-        return back()->with('success', 'Presensi hari ini berhasil disimpan dan dikunci.');
+        return back()->with('success', 'Presensi kelas '.$kelas->pararel.' berhasil disimpan dan dikunci.');
     }
 
     /**
@@ -309,33 +288,59 @@ class AbsenScanController extends Controller
      */
     public function updateStatusCepat(Request $request)
     {
+        // Hadir tidak boleh di-set manual di sini — kehadiran hanya dicatat
+        // lewat scan QR / input kode QR (endpoint store/catatScan).
         $data = $request->validate([
             'id_siswa' => 'required|exists:siswa,id_siswa',
-            'status' => 'required|in:Hadir,Izin,Sakit,Alpa',
+            'status' => 'required|in:Izin,Sakit,Alpa',
+            'tanggal' => 'nullable|date|before_or_equal:today',
             'keterangan' => 'nullable|string|max:255',
+            'berkas_surat' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
-        $today = today()->toDateString();
+        $tanggal = $data['tanggal'] ?? today()->toDateString();
+
+        // Presensi kelas yang sudah dikunci tidak bisa diubah lagi.
+        $siswa = Siswa::find($data['id_siswa']);
+        if ($this->absensiService->isTerkunci($tanggal, $siswa?->id_rooms)) {
+            return response()->json([
+                'status' => 'terkunci',
+                'message' => 'Presensi '.$siswa->kelas->pararel.' tanggal tersebut sudah dikunci — status tidak dapat diubah.',
+            ], 423);
+        }
+
+        // Izin & Sakit wajib disertai alasan/keterangan.
+        if (in_array($data['status'], ['Izin', 'Sakit']) && trim((string) ($data['keterangan'] ?? '')) === '') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Keterangan wajib diisi untuk status '.$data['status'].'. Jelaskan alasan siswa.',
+            ], 422);
+        }
+
         $guruId = $this->absensiService->guruPencatatId();
         $waktu = now();
 
-        $keterangan = $data['keterangan'] ?? ($data['status'] === 'Hadir' ? 'Hadir Manual Guru' : $data['status']);
+        $keterangan = $data['keterangan'] ?? $data['status'];
+
+        $payload = [
+            'id_guru' => $guruId,
+            'status' => $data['status'],
+            'keterangan' => $keterangan,
+            'metode' => 'manual_guru',
+            'waktu_absen' => $waktu,
+        ];
+
+        if ($request->hasFile('berkas_surat')) {
+            $payload['berkas_surat'] = $request->file('berkas_surat')->store('surat_izin', 'public');
+        }
 
         Absen::updateOrCreate(
             [
                 'id_siswa' => $data['id_siswa'],
-                'tanggal' => $today,
+                'tanggal' => $tanggal,
             ],
-            [
-                'id_guru' => $guruId,
-                'status' => $data['status'],
-                'keterangan' => $keterangan,
-                'metode' => 'manual_guru',
-                'waktu_absen' => $waktu,
-            ]
+            $payload
         );
-
-        $siswa = Siswa::find($data['id_siswa']);
 
         return response()->json([
             'status' => 'ok',
@@ -347,6 +352,7 @@ class AbsenScanController extends Controller
                 'status' => $data['status'],
                 'jam' => $waktu->format('H.i').' WIB',
                 'keterangan' => $keterangan,
+                'metode' => 'manual_guru',
             ],
         ]);
     }
@@ -360,6 +366,16 @@ class AbsenScanController extends Controller
             'kode' => 'required|string|max:50',
             'metode' => 'nullable|in:scan,manual',
         ]);
+
+        // Presensi kelas yang sudah dikunci tidak bisa menerima scan baru.
+        $barcodeAwal = $this->absensiService->resolusiBarcode($data['kode']);
+        $siswaAwal = $barcodeAwal?->siswa;
+        if ($siswaAwal && $this->absensiService->isTerkunci(today()->toDateString(), $siswaAwal->id_rooms)) {
+            return response()->json([
+                'status' => 'terkunci',
+                'message' => 'Presensi '.$siswaAwal->kelas->pararel.' hari ini sudah dikunci — scan tidak dapat dicatat lagi.',
+            ], 423);
+        }
 
         $metode = ($data['metode'] ?? 'scan') === 'manual' ? 'manual_guru' : 'scan_qr';
         $hasil = $this->absensiService->catatScan($data['kode'], null, $metode);
@@ -391,116 +407,9 @@ class AbsenScanController extends Controller
             ],
             'jam' => $hasil['jam'],
             'statusAbsen' => $hasil['statusTampil'],
+            'keterangan' => $hasil['keterangan'],
+            'metode' => $metode,
         ]);
     }
 
-    /**
-     * Input izin/sakit oleh guru berdasarkan nama siswa.
-     */
-    public function storeIzin(Request $request)
-    {
-        $data = $request->validate([
-            'nama' => 'required|string|max:100',
-            'jenis' => 'required|in:Sakit,Izin,Alpa',
-            'keterangan' => 'nullable|string|max:255',
-        ]);
-
-        if ($data['jenis'] === 'Izin' && trim($data['keterangan'] ?? '') === '') {
-            return response()->json([
-                'status' => 'invalid',
-                'message' => 'Anda memilih keterangan lain: wajib mengisi kolom keterangan.',
-            ], 422);
-        }
-
-        $namaInput = trim($data['nama']);
-        $siswa = null;
-
-        if (preg_match('/\((\d+)\)\s*$/', $namaInput, $m)) {
-            $siswa = Siswa::where('nisn', $m[1])->first();
-        }
-
-        if (! $siswa) {
-            $cocok = Siswa::whereRaw('LOWER(nm_siswa) = ?', [mb_strtolower($namaInput)])->get();
-
-            if ($cocok->isEmpty()) {
-                $mirip = Siswa::where('nm_siswa', 'like', "%{$namaInput}%")->take(5)->get();
-                $saran = $mirip->map(fn ($s) => $s->nm_siswa.' ('.$s->nisn.')')->join(', ');
-
-                return response()->json([
-                    'status' => 'tidak_dikenal',
-                    'message' => 'Nama tidak terdaftar. Isi ulang nama dengan benar.'
-                        .($saran ? ' Maksud Anda: '.$saran.'?' : ''),
-                ], 404);
-            }
-
-            if ($cocok->count() > 1) {
-                $daftar = $cocok->map(fn ($s) => $s->nm_siswa.' ('.$s->nisn.')')->join(', ');
-
-                return response()->json([
-                    'status' => 'ambigu',
-                    'message' => 'Ada '.$cocok->count().' siswa bernama "'.$cocok->first()->nm_siswa
-                        .'". Tulis "Nama (NISN)", contoh: '.$cocok->first()->nm_siswa.' ('.$cocok->first()->nisn
-                        .'). Pilihan: '.$daftar,
-                ], 422);
-            }
-
-            $siswa = $cocok->first();
-        }
-
-        $today = today()->toDateString();
-        $status = $data['jenis'];
-        $keterangan = $status === 'Sakit' ? 'Sakit' : trim($data['keterangan']);
-        $waktu = now();
-
-        $existing = Absen::where('id_siswa', $siswa->id_siswa)
-            ->whereDate('tanggal', $today)
-            ->first();
-
-        if ($existing) {
-            if ($existing->status === 'Alpa' || $existing->status === 'Belum Absen') {
-                $existing->update([
-                    'id_guru' => $this->absensiService->guruPencatatId(),
-                    'metode' => 'manual_guru',
-                    'status' => $status,
-                    'keterangan' => $keterangan,
-                    'waktu_absen' => $waktu,
-                ]);
-
-                return response()->json([
-                    'status' => 'ok',
-                    'success' => true,
-                    'message' => "{$status} tercatat: {$siswa->nm_siswa} (Status diperbarui)",
-                    'siswa' => ['nama' => $siswa->nm_siswa, 'kelas' => $siswa->nama_kelas],
-                    'jam' => $waktu->format('H:i'),
-                    'statusAbsen' => $status,
-                ]);
-            }
-
-            return response()->json([
-                'status' => 'duplikat',
-                'success' => false,
-                'message' => "{$siswa->nm_siswa} sudah tercatat hari ini ({$existing->status}).",
-            ], 200);
-        }
-
-        Absen::create([
-            'id_guru' => $this->absensiService->guruPencatatId(),
-            'id_siswa' => $siswa->id_siswa,
-            'id_barcode' => null,
-            'metode' => 'manual_guru',
-            'status' => $status,
-            'keterangan' => $keterangan,
-            'tanggal' => $today,
-            'waktu_absen' => $waktu,
-        ]);
-
-        return response()->json([
-            'status' => 'ok',
-            'success' => true,
-            'message' => "{$status} tercatat: {$siswa->nm_siswa}",
-            'siswa' => ['nama' => $siswa->nm_siswa, 'kelas' => $siswa->nama_kelas],
-            'jam' => $waktu->format('H:i'),
-            'statusAbsen' => $status,
-        ]);
-    }
 }
