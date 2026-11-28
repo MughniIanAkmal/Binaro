@@ -2,7 +2,95 @@
 
 namespace App\Models;
 
-class Siswa extends \App\Features\Models\Siswa
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
+
+class Siswa extends Authenticatable
 {
-    // Legacy alias for backward compatibility
+    use HasApiTokens;
+
+    protected $table = 'siswa';
+
+    protected $primaryKey = 'id_siswa';
+
+    public $timestamps = true;
+
+    protected $hidden = ['password'];
+
+    protected $fillable = [
+        'id_rooms',
+        'nisn',
+        'nm_siswa',
+        'nama',
+        'nis',
+        'no_hp',
+        'email',
+        'alamat',
+        'jenis_kelamin',
+        'username',
+        'password',
+        'foto_profil',
+    ];
+
+    protected $appends = ['nama_siswa', 'nama', 'nis', 'nisn', 'nama_kelas'];
+
+    public function barcode()
+    {
+        return $this->hasOne(Barcode::class, 'id_siswa', 'id_siswa');
+    }
+
+    public function absens()
+    {
+        return $this->hasMany(Absen::class, 'id_siswa', 'id_siswa');
+    }
+
+    public function kelas()
+    {
+        return $this->belongsTo(Kelas::class, 'id_rooms', 'id_rooms');
+    }
+
+    public function notifikasis()
+    {
+        return $this->hasMany(Notifikasi::class, 'id_siswa', 'id_siswa');
+    }
+
+    public function getNamaSiswaAttribute()
+    {
+        return $this->attributes['nm_siswa'] ?? null;
+    }
+
+    public function getNamaAttribute()
+    {
+        return $this->attributes['nm_siswa'] ?? null;
+    }
+
+    public function setNamaAttribute($value)
+    {
+        $this->attributes['nm_siswa'] = $value;
+    }
+
+    public function getNisnAccessorAttribute()
+    {
+        return $this->attributes['nisn'] ?? null;
+    }
+
+    public function getNisnAttribute()
+    {
+        return $this->attributes['nisn'] ?? null;
+    }
+
+    public function getNisAttribute()
+    {
+        return $this->attributes['nisn'] ?? null;
+    }
+
+    public function setNisAttribute($value)
+    {
+        $this->attributes['nisn'] = $value;
+    }
+
+    public function getNamaKelasAttribute()
+    {
+        return $this->kelas?->pararel ?? $this->kelas?->nama_kelas ?? '-';
+    }
 }

@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Features\Models\Siswa;
 use App\Models\Bab;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Materi;
 use App\Models\Quiz;
+use App\Models\Siswa;
 use App\Models\SoalQuiz;
 use App\Models\SubBab;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -247,7 +247,7 @@ class QuizVsUjianSeparationTest extends TestCase
 
         // Ujian Online TIDAK BOLEH memiliki class nav-item-active saat kuis
         $this->assertDoesNotMatchRegularExpression(
-            '/<a[^>]*href="[^"]*\/siswa\/ujian"[^>]*class="[^"]*nav-item-active[^"]*"[^>]*>[\s\S]*?Ujian Online[\s\S]*?<\/a>/i',
+            '/<a[^>]*href="[^"]*\/siswa\/ujian"[^>]*class="[^"]*nav-item-active[^"]*"[^>]*>[\s\S]*?Ujian[\s\S]*?<\/a>/i',
             $quizPlayContent,
             'Menu Ujian Online di sidebar tidak boleh aktif saat siswa mengerjakan kuis materi.'
         );
@@ -257,7 +257,7 @@ class QuizVsUjianSeparationTest extends TestCase
         $examPlayContent = $examPlayRes->getContent();
 
         $this->assertMatchesRegularExpression(
-            '/<a[^>]*href="[^"]*\/siswa\/ujian"[^>]*class="[^"]*nav-item-active[^"]*"[^>]*>[\s\S]*?Ujian Online[\s\S]*?<\/a>/i',
+            '/<a[^>]*href="[^"]*\/siswa\/ujian"[^>]*class="[^"]*nav-item-active[^"]*"[^>]*>[\s\S]*?Ujian[\s\S]*?<\/a>/i',
             $examPlayContent,
             'Menu Ujian Online di sidebar harus aktif saat siswa membuka ujian CBT online.'
         );

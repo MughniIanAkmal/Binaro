@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Features\Models\Absen;
+use App\Models\Absen;
 use Illuminate\Support\Facades\Session;
 
 /**

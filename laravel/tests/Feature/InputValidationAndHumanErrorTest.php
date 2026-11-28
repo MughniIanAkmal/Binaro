@@ -65,7 +65,6 @@ class InputValidationAndHumanErrorTest extends TestCase
             'nisn' => '0012345678',
             'no_hp' => '082233445566',
             'id_rooms' => $this->kelas->id_rooms,
-            'id_mapel' => $this->mapel->id_mapel,
             'username' => 'ahmad123',
             'password' => bcrypt('password123'),
         ]);
@@ -116,7 +115,7 @@ class InputValidationAndHumanErrorTest extends TestCase
 
     public function test_mapel_blocks_dangerous_symbols_and_limits_length()
     {
-        $response = $this->withSession(['user_id' => $this->guru->id_guru, 'user_type' => 'guru'])
+        $response = $this->withSession(['user_id' => $this->admin->id_admin, 'user_type' => 'admin'])
             ->post(route('mapel.store'), [
                 'nama_mapel' => '<img src=x onerror=alert(1)>',
                 'deskripsi' => 'Tes XSS',
@@ -124,7 +123,7 @@ class InputValidationAndHumanErrorTest extends TestCase
 
         $response->assertSessionHasErrors('nama_mapel');
 
-        $responseValid = $this->withSession(['user_id' => $this->guru->id_guru, 'user_type' => 'guru'])
+        $responseValid = $this->withSession(['user_id' => $this->admin->id_admin, 'user_type' => 'admin'])
             ->post(route('mapel.store'), [
                 'nama_mapel' => 'Pendidikan Jasmani & Kesehatan (PJOK)',
                 'deskripsi' => 'Olahraga dan kesehatan',

@@ -1,8 +1,6 @@
 <?php
 
-use App\Features\Middleware\EnsureApiRole;
-use App\Http\Middleware\ApiAuthMiddleware;
-use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureApiRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,8 +14,6 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            'role' => EnsureRole::class,
-            'api.auth' => ApiAuthMiddleware::class,
             'api.role' => EnsureApiRole::class,
         ]);
 

@@ -2,16 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\Bab;
 use App\Models\Guru;
 use App\Models\JadwalMataPelajaran;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
-use App\Models\Materi;
 use App\Models\Notifikasi;
 use App\Models\Pr;
 use App\Models\Siswa;
-use App\Models\SubBab;
 use Carbon\Carbon;
 use Database\Seeders\SiswaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,7 +46,6 @@ class RoutingAuditTest extends TestCase
             'nisn' => '9988776655',
             'email' => 'siswa.test@school.id',
             'id_rooms' => $this->kelas->id_rooms,
-            'id_mapel' => $this->mapel->id_mapel,
             'username' => 'siswatest',
             'password' => bcrypt('password123'),
         ]);
@@ -187,7 +183,7 @@ class RoutingAuditTest extends TestCase
         $response->assertStatus(200);
 
         // Access Absensi
-        $response = $this->withSession($session)->get('/absensi');
+        $response = $this->withSession($session)->get(route('absensi.rekap'));
         $response->assertStatus(200);
 
         // Access Siswa Management (Allowed for Guru & Admin)
@@ -207,7 +203,7 @@ class RoutingAuditTest extends TestCase
         $response->assertStatus(200);
 
         // Access Guru Rekap Absensi
-        $response = $this->withSession($session)->get('/guru/absensi/rekap');
+        $response = $this->withSession($session)->get(route('absensi.rekap'));
         $response->assertStatus(200);
     }
 
@@ -250,57 +246,12 @@ class RoutingAuditTest extends TestCase
         $response->assertStatus(200);
 
         // Access Absensi
-        $response = $this->withSession($session)->get('/absensi');
+        $response = $this->withSession($session)->get(route('absensi.rekap'));
         $response->assertStatus(200);
     }
 
-    public function test_guru_dashboard_modul_count_matches_learning_materials_by_subject()
+    public function test_guru_dashboard_shows_learning_shortcuts_and_schedule_context()
     {
-        $mapelIpa = MataPelajaran::create(['nama_mapel' => 'IPA']);
-
-        $babMatematika = Bab::create([
-            'id_mapel' => $this->mapel->id_mapel,
-            'nama_bab' => 'Bab Matematika',
-        ]);
-        $babMatematikaKedua = Bab::create([
-            'id_mapel' => $this->mapel->id_mapel,
-            'nama_bab' => 'Bab Matematika Kedua',
-        ]);
-        $subBabMatematika = SubBab::create([
-            'id_bab' => $babMatematika->id_bab,
-            'nama_sub_bab' => 'Subbab Matematika',
-        ]);
-        foreach (['Materi Matematika 1', 'Materi Matematika 2'] as $judul) {
-            Materi::create([
-                'id_bab' => $babMatematika->id_bab,
-                'id_sub_bab' => $subBabMatematika->id_sub_bab,
-                'judul_materi' => $judul,
-            ]);
-        }
-        $subBabMatematikaKedua = SubBab::create([
-            'id_bab' => $babMatematikaKedua->id_bab,
-            'nama_sub_bab' => 'Subbab Matematika Kedua',
-        ]);
-        Materi::create([
-            'id_bab' => $babMatematikaKedua->id_bab,
-            'id_sub_bab' => $subBabMatematikaKedua->id_sub_bab,
-            'judul_materi' => 'Materi Matematika 3',
-        ]);
-
-        $babIpa = Bab::create([
-            'id_mapel' => $mapelIpa->id_mapel,
-            'nama_bab' => 'Bab IPA',
-        ]);
-        $subBabIpa = SubBab::create([
-            'id_bab' => $babIpa->id_bab,
-            'nama_sub_bab' => 'Subbab IPA',
-        ]);
-        Materi::create([
-            'id_bab' => $babIpa->id_bab,
-            'id_sub_bab' => $subBabIpa->id_sub_bab,
-            'judul_materi' => 'Materi IPA',
-        ]);
-
         $response = $this->withSession([
             'user_id' => $this->guru->id_guru,
             'user_type' => 'guru',
@@ -308,16 +259,11 @@ class RoutingAuditTest extends TestCase
         ])->get('/guru/dashboard');
 
         $response->assertOk()
-            ->assertViewHas('totalModul', 3)
-            ->assertViewHas('mapelRingkasan', function ($mapelRingkasan) use ($mapelIpa) {
-                $countsByMapel = $mapelRingkasan->keyBy('id_mapel');
-
-                return $countsByMapel[$this->mapel->id_mapel]->bab_count === 2
-                    && $countsByMapel[$this->mapel->id_mapel]->bab->sum('materi_count') === 3
-                    && $countsByMapel[$mapelIpa->id_mapel]->bab_count === 1
-                    && $countsByMapel[$mapelIpa->id_mapel]->bab->sum('materi_count') === 1
-                    && $mapelRingkasan->sum('bab_count') === 3;
-            });
+            ->assertSee('Mata Pelajaran')
+            ->assertSee('Jadwal Mengajar')
+            ->assertSee('Kelola PR')
+            ->assertViewHas('jadwalHariIni')
+            ->assertViewHas('mapelById');
     }
 
     public function test_guru_dashboard_shows_schedule_for_current_day_and_date()
@@ -346,7 +292,7 @@ class RoutingAuditTest extends TestCase
         ])->get('/guru/dashboard');
 
         $response->assertOk()
-            ->assertSee('Selasa 10 November 2026')
+            ->assertSee('Selasa, 10 November 2026')
             ->assertViewHas('jadwalHariIni', function ($jadwalHariIni) {
                 return $jadwalHariIni->count() === 1
                     && $jadwalHariIni->first()->hari === 'Selasa'
@@ -370,6 +316,17 @@ class RoutingAuditTest extends TestCase
             'nama_pr' => 'PR Sudah Berakhir',
             'tgl_tenggat' => Carbon::now()->subMinute(),
         ]);
+        $guruLain = Guru::create([
+            'nama_guru' => 'Guru Lain',
+            'nip' => '198501012010011100',
+            'password' => bcrypt('password123'),
+        ]);
+        Pr::create([
+            'id_mapel' => $this->mapel->id_mapel,
+            'id_guru' => $guruLain->id_guru,
+            'nama_pr' => 'PR Guru Lain',
+            'tgl_tenggat' => Carbon::now()->addDay(),
+        ]);
 
         foreach (['Notifikasi pertama', 'Notifikasi kedua'] as $pesan) {
             Notifikasi::create([
@@ -389,6 +346,7 @@ class RoutingAuditTest extends TestCase
         $response->assertOk()
             ->assertSee('PR Masih Berjalan')
             ->assertDontSee('PR Sudah Berakhir')
+            ->assertDontSee('PR Guru Lain')
             ->assertSee('Notifikasi terkirim')
             ->assertViewHas('prAktif', 1)
             ->assertViewHas('prs', function ($prs) use ($prAktif) {

@@ -168,6 +168,7 @@
                             {{ $pr->mataPelajaran?->nama_mapel ?? 'PR' }} &bull;
                             {{ $pr->tgl_tenggat ? \Carbon\Carbon::parse($pr->tgl_tenggat)->format('d M Y') : '-' }}
                         </p>
+                        <p class="text-[10px] text-slate-400">{{ $pr->notifikasi_count }} Notifikasi terkirim</p>
                     </div>
                     <span class="ml-2 px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full">
                         Aktif

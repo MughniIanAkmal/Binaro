@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Features\Models\Siswa;
 use App\Models\Barcode;
+use App\Models\Siswa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -23,7 +23,8 @@ class Task1DatabaseSchemaTest extends TestCase
     public function test_table_columns_and_defaults(): void
     {
         $this->assertTrue(Schema::hasColumns('guru', ['id_guru', 'nip', 'nama_guru', 'no_hp', 'password']));
-        $this->assertTrue(Schema::hasColumns('siswa', ['id_siswa', 'id_mapel', 'id_rooms', 'nisn', 'nm_siswa', 'no_hp', 'password', 'foto_profil']));
+        $this->assertTrue(Schema::hasColumns('siswa', ['id_siswa', 'id_rooms', 'nisn', 'nm_siswa', 'no_hp', 'password', 'foto_profil']));
+        $this->assertFalse(Schema::hasColumn('siswa', 'id_mapel'));
         $this->assertTrue(Schema::hasColumns('barcode', ['id_barcode', 'id_siswa', 'kode_barcode', 'qr_image_path', 'is_active']));
         $this->assertTrue(Schema::hasColumns('absen', ['id_absen', 'id_guru', 'id_siswa', 'id_barcode', 'status', 'keterangan', 'berkas_surat', 'metode', 'waktu_absen', 'tanggal']));
     }

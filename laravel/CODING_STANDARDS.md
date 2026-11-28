@@ -12,6 +12,8 @@ Dokumen ini menetapkan kebiasaan kerja agar kode Binaro konsisten, mudah ditinja
 
 ## PHP dan Laravel
 
+- Gunakan struktur bawaan Laravel: controller, middleware, dan Form Request di `app/Http`; model di `app/Models`; service di `app/Services`; observer di `app/Observers`. Namespace aplikasi mengikuti `App\...`, bukan namespace fitur khusus.
+- Utamakan nama berkas dan class berbahasa Indonesia dengan sufiks teknis tetap, misalnya `MataPelajaranController`, `PindaiAbsensiController`, dan `SimpanUjianRequest`. Pertahankan istilah framework seperti `Middleware`, `Policies`, `Providers`, serta nama method resource Laravel (`index`, `store`, `update`, `destroy`).
 - Ikuti PSR-12 dan jalankan Laravel Pint pada file PHP yang berubah jika tersedia.
 - Gunakan dependency injection untuk dependency aplikasi; hindari mengakses service secara global tanpa alasan.
 - Letakkan validasi request pada Form Request ketika aturan validasi mulai kompleks atau dipakai ulang. Untuk validasi sederhana, gunakan validasi Laravel yang sudah ada.
@@ -21,11 +23,13 @@ Dokumen ini menetapkan kebiasaan kerja agar kode Binaro konsisten, mudah ditinja
 - Jaga controller tetap berfokus pada HTTP: validasi/otorisasi, koordinasi proses, lalu kembalikan response. Letakkan logika domain yang dapat dipakai ulang pada service atau model sesuai pola terdekat.
 - Gunakan route bernama dan middleware yang sesuai. Pertahankan pemeriksaan akses pada server untuk setiap route.
 - Simpan konfigurasi melalui berkas `config`; jangan membaca environment variable langsung di luar konfigurasi.
+- Jaga controller tetap ringkas (sekitar 400 baris atau kurang); pecah tanggung jawab berdasarkan fitur atau kelompok route tanpa mengubah perilaku.
 
 ## Blade dan antarmuka
 
 - Gunakan Blade escaping (`{{ }}`) untuk keluaran dinamis. Keluaran HTML tanpa escaping harus memiliki alasan dan sumber tepercaya yang jelas.
 - Pisahkan tampilan menjadi partial atau komponen ketika markup digunakan ulang atau membuat halaman sulit dibaca.
+- Jaga setiap view Blade ringkas (sekitar 400 baris atau kurang); pecah markup, modal, dan skrip menjadi partial bernama jelas tanpa mengubah output atau perilaku.
 - Pertahankan label, pesan validasi, dan notifikasi agar jelas bagi pengguna serta konsisten menggunakan Bahasa Indonesia.
 - Pastikan form menampilkan error validasi dan tetap mempertahankan input yang aman setelah validasi gagal.
 - Jangan mengandalkan JavaScript atau tampilan untuk menggantikan validasi dan otorisasi server.

@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers\Api\Guru;
+
+use App\Http\Controllers\Api\ApiController;
+use App\Models\Guru;
+use Illuminate\Http\Request;
+
+class ProfilController extends ApiController
+{
+    public function profile(Request $request)
+    {
+        $guruId = $this->authGuruId($request);
+        if (! $guruId) {
+            return $this->error('User tidak terautentikasi', 401);
+        }
+
+        $guru = Guru::find($guruId);
+        if (! $guru) {
+            return $this->error('Guru tidak ditemukan', 404);
+        }
+
+        return $this->success($guru, 'Data profil guru berhasil dimuat');
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $guruId = $this->authGuruId($request);
+        if (! $guruId) {
+            return $this->error('User tidak terautentikasi', 401);
+        }
+
+        $guru = Guru::find($guruId);
+        if (! $guru) {
+            return $this->error('Guru tidak ditemukan', 404);
+        }
+
+        $data = $request->validate([
+            'nama_guru' => 'sometimes|string|max:255',
+            'no_hp' => 'sometimes|string|max:20',
+            'nip' => 'sometimes|string|max:50',
+            'email' => 'sometimes|email|max:100',
+        ]);
+
+        $guru->update($data);
+
+        return $this->success($guru, 'Profil guru berhasil diperbarui');
+    }
+}

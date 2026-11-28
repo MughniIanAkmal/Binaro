@@ -1,21 +1,22 @@
 <?php
 
-use App\Features\Controllers\Api\AdminApiController;
-use App\Features\Controllers\Api\AuthApiController;
-use App\Features\Controllers\Api\Guru\AbsensiController as GuruAbsensiController;
-use App\Features\Controllers\Api\Guru\ProfileController as GuruProfileController;
-use App\Features\Controllers\Api\Guru\SiswaController as GuruSiswaController;
-use App\Features\Controllers\Api\Siswa\AbsensiController;
-use App\Features\Controllers\Api\Siswa\BabController;
-use App\Features\Controllers\Api\Siswa\DashboardController;
-use App\Features\Controllers\Api\Siswa\JadwalController;
-use App\Features\Controllers\Api\Siswa\MapelController;
-use App\Features\Controllers\Api\Siswa\MateriController;
-use App\Features\Controllers\Api\Siswa\NotifikasiController;
-use App\Features\Controllers\Api\Siswa\ProfileController;
-use App\Features\Controllers\Api\Siswa\QuizController;
-use App\Features\Controllers\Api\Siswa\SubBabController;
-use App\Features\Controllers\Api\Siswa\UjianController;
+use App\Http\Controllers\Api\AdminApiController;
+use App\Http\Controllers\Api\AutentikasiApiController;
+use App\Http\Controllers\Api\Guru\AbsensiController as GuruAbsensiController;
+use App\Http\Controllers\Api\Guru\ProfilController as GuruProfileController;
+use App\Http\Controllers\Api\Guru\SiswaController as GuruSiswaController;
+use App\Http\Controllers\Api\Siswa\AbsensiController;
+use App\Http\Controllers\Api\Siswa\BabController;
+use App\Http\Controllers\Api\Siswa\DashboardController;
+use App\Http\Controllers\Api\Siswa\JadwalController;
+use App\Http\Controllers\Api\Siswa\MataPelajaranController;
+use App\Http\Controllers\Api\Siswa\MateriController;
+use App\Http\Controllers\Api\Siswa\NotifikasiController;
+use App\Http\Controllers\Api\Siswa\ProfilController;
+use App\Http\Controllers\Api\Siswa\KuisController;
+use App\Http\Controllers\Api\Siswa\SubBabController;
+use App\Http\Controllers\Api\Siswa\PengerjaanUjianController;
+use App\Http\Controllers\Api\Siswa\UjianController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,34 +26,34 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public Authentication
-Route::post('/login', [AuthApiController::class, 'login']);
-Route::post('/logout', [AuthApiController::class, 'logout']);
+Route::post('/login', [AutentikasiApiController::class, 'login']);
+Route::post('/logout', [AutentikasiApiController::class, 'logout']);
 
 // Authenticated Routes (Sanctum + Role-Based Access Control)
 Route::middleware('auth:sanctum')->group(function () {
     // Siswa API (Authenticated & Role: siswa)
     Route::middleware('api.role:siswa')->prefix('siswa')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'dashboard']);
-        Route::get('/profile', [ProfileController::class, 'profile']);
-        Route::post('/profile', [ProfileController::class, 'updateProfile']);
-        Route::post('/update-password', [ProfileController::class, 'updatePassword']);
-        Route::post('/foto-profil', [ProfileController::class, 'uploadFotoProfil']);
-        Route::post('/foto-profil/hapus', [ProfileController::class, 'hapusFotoProfil']);
+        Route::get('/profile', [ProfilController::class, 'profile']);
+        Route::post('/profile', [ProfilController::class, 'updateProfile']);
+        Route::post('/update-password', [ProfilController::class, 'updatePassword']);
+        Route::post('/foto-profil', [ProfilController::class, 'uploadFotoProfil']);
+        Route::post('/foto-profil/hapus', [ProfilController::class, 'hapusFotoProfil']);
 
-        Route::get('/mapel', [MapelController::class, 'mapelList']);
+        Route::get('/mapel', [MataPelajaranController::class, 'mapelList']);
         Route::get('/jadwal', [JadwalController::class, 'jadwalList']);
         Route::get('/mapel/{id}/bab', [BabController::class, 'babList']);
         Route::get('/bab/{id}/sub-bab', [SubBabController::class, 'subBabList']);
         Route::get('/sub-bab/{id}/materi', [MateriController::class, 'materiList']);
         Route::get('/materi/{id}', [MateriController::class, 'materiDetail']);
-        Route::get('/quiz/{id?}', [QuizController::class, 'quizDetail']);
-        Route::post('/quiz/{id}/submit', [QuizController::class, 'quizSubmit']);
+        Route::get('/quiz/{id?}', [KuisController::class, 'quizDetail']);
+        Route::post('/quiz/{id}/submit', [KuisController::class, 'quizSubmit']);
 
         Route::get('/ujian', [UjianController::class, 'ujianIndex']);
         Route::get('/ujian/{id}/petunjuk', [UjianController::class, 'ujianPetunjuk']);
-        Route::get('/ujian/{id}/play', [UjianController::class, 'ujianPlay']);
-        Route::post('/ujian/{id}/submit', [UjianController::class, 'ujianSubmit']);
-        Route::get('/ujian/{id}/result', [UjianController::class, 'ujianResult']);
+        Route::get('/ujian/{id}/play', [PengerjaanUjianController::class, 'ujianPlay']);
+        Route::post('/ujian/{id}/submit', [PengerjaanUjianController::class, 'ujianSubmit']);
+        Route::get('/ujian/{id}/result', [PengerjaanUjianController::class, 'ujianResult']);
 
         Route::get('/notifikasi', [NotifikasiController::class, 'notifikasiList']);
         Route::post('/notifikasi/baca', [NotifikasiController::class, 'notifikasiBaca']);

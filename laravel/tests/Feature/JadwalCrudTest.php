@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\AbsensiSetting;
 use App\Models\Guru;
 use App\Models\JadwalMataPelajaran as Jadwal;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\TimeSlot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,6 +19,13 @@ class JadwalCrudTest extends TestCase
     protected $kelas;
 
     protected $mapel;
+
+    private function slot(string $jamMulai, string $jamSelesai): TimeSlot
+    {
+        return TimeSlot::where('jam_mulai', $jamMulai)
+            ->where('jam_selesai', $jamSelesai)
+            ->firstOrFail();
+    }
 
     protected function setUp(): void
     {
@@ -122,10 +129,12 @@ class JadwalCrudTest extends TestCase
 
     public function test_admin_can_create_valid_jadwal()
     {
+        $slot = $this->slot('08:00', '09:00');
+
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->post(route('jadwal.store'), [
                 'hari' => 'Selasa',
-                'jam' => '08.00-09.30',
+                'time_slot_id' => $slot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
                 'id_kelas' => $this->kelas->id_rooms,
@@ -136,56 +145,56 @@ class JadwalCrudTest extends TestCase
 
         $this->assertDatabaseHas('jadwal_mata_pelajaran', [
             'hari' => 'Selasa',
-            'jam' => '08.00-09.30',
+            'jam' => $slot->jam_teks,
+            'time_slot_id' => $slot->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
         ]);
 
-        Jadwal::where('jam', '08.00-09.30')->delete();
+        Jadwal::where('time_slot_id', $slot->id_slot)->delete();
     }
 
-    public function test_admin_cannot_input_backwards_jam()
+    public function test_admin_cannot_select_a_nonexistent_time_slot()
     {
-        // Contoh jam mundur: 09.00-07.00
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->from(route('jadwal.create'))
             ->post(route('jadwal.store'), [
                 'hari' => 'Rabu',
-                'jam' => '09.00-07.00',
+                'time_slot_id' => 999999,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
                 'id_kelas' => $this->kelas->id_rooms,
             ]);
 
         $response->assertRedirect(route('jadwal.create'));
-        $response->assertSessionHasErrors('jam');
-        $response->assertSessionHas('error');
-
-        $this->assertDatabaseMissing('jadwal_mata_pelajaran', [
-            'jam' => '09.00-07.00',
-        ]);
+        $response->assertSessionHasErrors('time_slot_id');
     }
 
-    public function test_admin_cannot_input_same_start_and_end_jam()
+    public function test_admin_cannot_assign_a_break_time_slot()
     {
+        $breakSlot = TimeSlot::where('is_break', true)->firstOrFail();
+
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->from(route('jadwal.create'))
             ->post(route('jadwal.store'), [
                 'hari' => 'Kamis',
-                'jam' => '08.00-08.00',
+                'time_slot_id' => $breakSlot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
                 'id_kelas' => $this->kelas->id_rooms,
             ]);
 
         $response->assertRedirect(route('jadwal.create'));
-        $response->assertSessionHasErrors('jam');
+        $response->assertSessionHasErrors('time_slot_id');
     }
 
     public function test_admin_can_update_jadwal()
     {
+        $slotAwal = $this->slot('07:00', '08:00');
+        $slotBaru = $this->slot('08:00', '09:00');
         $jadwal = Jadwal::create([
             'hari' => 'Jumat',
-            'jam' => '07.00-08.00',
+            'jam' => $slotAwal->jam_teks,
+            'time_slot_id' => $slotAwal->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
             'id_rooms' => $this->kelas->id_rooms,
@@ -194,7 +203,7 @@ class JadwalCrudTest extends TestCase
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->put(route('jadwal.update', $jadwal->id_jadwal), [
                 'hari' => 'Jumat',
-                'jam' => '07.00-08.30',
+                'time_slot_id' => $slotBaru->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
                 'id_kelas' => $this->kelas->id_rooms,
@@ -205,17 +214,21 @@ class JadwalCrudTest extends TestCase
 
         $this->assertDatabaseHas('jadwal_mata_pelajaran', [
             'id_jadwal' => $jadwal->id_jadwal,
-            'jam' => '07.00-08.30',
+            'jam' => $slotBaru->jam_teks,
+            'time_slot_id' => $slotBaru->id_slot,
         ]);
 
         $jadwal->delete();
     }
 
-    public function test_admin_cannot_update_with_backwards_jam()
+    public function test_admin_cannot_update_jadwal_to_a_break_slot()
     {
+        $slotAwal = $this->slot('07:00', '08:00');
+        $breakSlot = TimeSlot::where('is_break', true)->firstOrFail();
         $jadwal = Jadwal::create([
             'hari' => 'Sabtu',
-            'jam' => '07.00-08.00',
+            'jam' => $slotAwal->jam_teks,
+            'time_slot_id' => $slotAwal->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
             'id_rooms' => $this->kelas->id_rooms,
@@ -225,14 +238,14 @@ class JadwalCrudTest extends TestCase
             ->from(route('jadwal.edit', $jadwal->id_jadwal))
             ->put(route('jadwal.update', $jadwal->id_jadwal), [
                 'hari' => 'Sabtu',
-                'jam' => '10.00-08.00',
+                'time_slot_id' => $breakSlot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
                 'id_kelas' => $this->kelas->id_rooms,
             ]);
 
         $response->assertRedirect(route('jadwal.edit', $jadwal->id_jadwal));
-        $response->assertSessionHasErrors('jam');
+        $response->assertSessionHasErrors('time_slot_id');
 
         $jadwal->delete();
     }
@@ -258,32 +271,9 @@ class JadwalCrudTest extends TestCase
         ]);
     }
 
-    public function test_admin_cannot_input_jam_exceeding_school_closing_time()
-    {
-        // School closing time is default 12:00 in absensi_settings
-        AbsensiSetting::set('batas_tutup', '12:00');
-
-        $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
-            ->from(route('jadwal.create'))
-            ->post(route('jadwal.store'), [
-                'hari' => 'Senin',
-                'jam' => '10.00-13.00', // Exceeds 12.00
-                'id_mapel' => $this->mapel->id_mapel,
-                'id_guru' => $this->guru->id_guru,
-                'id_kelas' => $this->kelas->id_rooms,
-            ]);
-
-        $response->assertRedirect(route('jadwal.create'));
-        $response->assertSessionHasErrors('jam');
-        $response->assertSessionHas('error');
-
-        $this->assertDatabaseMissing('jadwal_mata_pelajaran', [
-            'jam' => '10.00-13.00',
-        ]);
-    }
-
     public function test_admin_cannot_input_overlapping_schedule_for_different_guru_in_same_class()
     {
+        $slot = $this->slot('07:00', '08:00');
         $guruLain = Guru::create([
             'nip' => '198701012010011999',
             'nama_guru' => 'Guru Kedua',
@@ -291,33 +281,31 @@ class JadwalCrudTest extends TestCase
             'password' => 'password',
         ]);
 
-        // Guru 1 teaches 06.00-09.00 in $this->kelas
         Jadwal::create([
             'hari' => 'Senin',
-            'jam' => '06.00-09.00',
+            'jam' => $slot->jam_teks,
+            'time_slot_id' => $slot->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
             'id_rooms' => $this->kelas->id_rooms,
         ]);
 
-        // Guru 2 tries to input 07.00-10.00 in the SAME CLASS -> should be rejected because class is in use
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->from(route('jadwal.create'))
             ->post(route('jadwal.store'), [
                 'hari' => 'Senin',
-                'jam' => '07.00-10.00',
+                'time_slot_id' => $slot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $guruLain->id_guru,
                 'id_kelas' => $this->kelas->id_rooms,
             ]);
 
         $response->assertRedirect(route('jadwal.create'));
-        $response->assertSessionHasErrors('jam');
-        $response->assertSessionHas('error');
+        $response->assertSessionHasErrors('time_slot_id');
 
         $this->assertDatabaseMissing('jadwal_mata_pelajaran', [
             'id_guru' => $guruLain->id_guru,
-            'jam' => '07.00-10.00',
+            'time_slot_id' => $slot->id_slot,
         ]);
     }
 }

@@ -2,12 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Features\Services\AbsensiService;
 use App\Models\Absen;
 use App\Models\Guru;
 use App\Models\Kelas;
-use App\Models\MataPelajaran;
 use App\Models\Siswa;
+use App\Services\AbsensiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -25,7 +24,6 @@ class AbsensiScanFlowTest extends TestCase
     {
         parent::setUp();
 
-        $mapel = MataPelajaran::create(['nama_mapel' => 'Matematika Uji']);
         $kelas = Kelas::create(['pararel' => 'Kelas Uji 1A']);
         $this->guru = Guru::create([
             'nip' => 'GURU-UJI-001',
@@ -36,7 +34,6 @@ class AbsensiScanFlowTest extends TestCase
             'nisn' => '0099990001',
             'nm_siswa' => 'Siswa Scan Uji',
             'password' => bcrypt('password'),
-            'id_mapel' => $mapel->id_mapel,
             'id_rooms' => $kelas->id_rooms,
         ]);
         // SiswaObserver otomatis membuat barcode saat siswa dibuat.
@@ -46,6 +43,30 @@ class AbsensiScanFlowTest extends TestCase
     private function sebagaiGuru()
     {
         return $this->withSession(['user_id' => $this->guru->id_guru, 'user_type' => 'guru']);
+    }
+
+    public function test_guru_can_open_absensi_scan_page_with_monthly_summary(): void
+    {
+        $response = $this->sebagaiGuru()->get(route('guru.absen.index'));
+
+        $response->assertOk()
+            ->assertViewHas('rekapBulanan', function ($rekap) {
+                return $rekap->count() === 1
+                    && $rekap->first()['nama'] === $this->siswa->nm_siswa;
+            });
+    }
+
+    public function test_monthly_absensi_endpoint_returns_the_shared_summary(): void
+    {
+        $response = $this->sebagaiGuru()->getJson(route('guru.absen.rekap_bulanan', [
+            'id_rooms' => $this->siswa->id_rooms,
+            'bulan' => now()->month,
+            'tahun' => now()->year,
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('rekap.0.nama', $this->siswa->nm_siswa);
     }
 
     public function test_scan_web_jam_tepat_waktu_mencatat_keterangan_tepat_waktu(): void
@@ -184,7 +205,6 @@ class AbsensiScanFlowTest extends TestCase
             'nisn' => '0099990002',
             'nm_siswa' => 'Siswa Bolos Kemarin',
             'password' => bcrypt('password'),
-            'id_mapel' => $this->siswa->id_mapel,
             'id_rooms' => $this->siswa->id_rooms,
         ]);
 

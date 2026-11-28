@@ -2,7 +2,28 @@
 
 namespace App\Models;
 
-class Admin extends \App\Features\Models\Admin
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
+
+class Admin extends Authenticatable
 {
-    // Legacy alias for backward compatibility
+    use HasApiTokens;
+
+    protected $table = 'admin';
+
+    protected $primaryKey = 'id_admin';
+
+    protected $hidden = ['password'];
+
+    protected $guarded = ['id_admin'];
+
+    public function getNamaAdminAttribute()
+    {
+        return $this->attributes['nama_admin'] ?? $this->attributes['nama'] ?? 'Administrator';
+    }
+
+    public function getNamaAttribute()
+    {
+        return $this->attributes['nama_admin'] ?? $this->attributes['nama'] ?? 'Administrator';
+    }
 }

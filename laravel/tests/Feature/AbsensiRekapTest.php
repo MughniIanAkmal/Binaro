@@ -57,7 +57,7 @@ class AbsensiRekapTest extends TestCase
             'user_name' => $guru->nama_guru,
         ];
 
-        $todayResponse = $this->withSession($session)->get('/guru/absensi/rekap?tanggal='.$today);
+        $todayResponse = $this->withSession($session)->get(route('absensi.rekap', ['tanggal' => $today]));
         $todayResponse->assertOk();
         $todayResponse->assertViewHas('selectedDate', $today);
         $todayList = $todayResponse->viewData('siswaList');
@@ -66,7 +66,7 @@ class AbsensiRekapTest extends TestCase
         $this->assertFalse($todayList->getCollection()->contains('id_siswa', $siswaBelumTercatat->id_siswa));
 
         $futureDate = today()->addDay()->toDateString();
-        $futureResponse = $this->withSession($session)->get('/guru/absensi/rekap?tanggal='.$futureDate);
+        $futureResponse = $this->withSession($session)->get(route('absensi.rekap', ['tanggal' => $futureDate]));
         $futureResponse->assertOk();
         $futureResponse->assertViewHas('selectedDate', $futureDate);
         $futureList = $futureResponse->viewData('siswaList');

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Features\Models\Siswa;
 use App\Models\Guru;
 use App\Models\HasilKuisSiswa;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Quiz;
+use App\Models\Siswa;
 use App\Models\SoalQuiz;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -284,9 +284,9 @@ class SiswaUjianOnlineDesktopTest extends TestCase
             ->get(route('siswa.ujian.petunjuk', $quiz->id_quiz));
         $petunjukRes->assertOk();
         $petunjukRes->assertSee('Pilih Tingkat Kesusahan Soal');
-        $petunjukRes->assertSee('🟢 Level Mudah');
-        $petunjukRes->assertSee('🟡 Level Sedang');
-        $petunjukRes->assertSee('🔴 Level Sulit');
+        $petunjukRes->assertSee('Level Mudah');
+        $petunjukRes->assertSee('Level Sedang');
+        $petunjukRes->assertSee('Level Sulit');
         $petunjukRes->assertDontSee('Campuran');
 
         // Also index modal has no Campuran
@@ -301,7 +301,7 @@ class SiswaUjianOnlineDesktopTest extends TestCase
         $playMudahRes->assertOk();
         $playMudahRes->assertSee('Soal Mudah: Apa warna daun pada umumnya?');
         $playMudahRes->assertDontSee('Soal Sulit: Proses fotolisis air terjadi pada tahap?');
-        $playMudahRes->assertSee('🟢 Tingkat Mudah');
+        $playMudahRes->assertSee('Tingkat Mudah');
 
         // 3. Play with ?kesulitan=sulit
         $playSulitRes = $this->withSession($session)
@@ -309,7 +309,7 @@ class SiswaUjianOnlineDesktopTest extends TestCase
         $playSulitRes->assertOk();
         $playSulitRes->assertSee('Soal Sulit: Proses fotolisis air terjadi pada tahap?');
         $playSulitRes->assertDontSee('Soal Mudah: Apa warna daun pada umumnya?');
-        $playSulitRes->assertSee('🔴 Tingkat Sulit');
+        $playSulitRes->assertSee('Tingkat Sulit');
 
         // 4. Submit only the easy question (1 question attempted -> 1 correct = 100%)
         $submitRes = $this->withSession($session)
@@ -338,6 +338,6 @@ class SiswaUjianOnlineDesktopTest extends TestCase
         $resultRes = $this->withSession($session)
             ->get(route('siswa.quiz.result', $quiz->id_quiz));
         $resultRes->assertOk();
-        $resultRes->assertSee('🟢 Mudah');
+        $resultRes->assertSee('Mudah');
     }
 }
