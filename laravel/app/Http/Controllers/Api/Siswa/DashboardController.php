@@ -23,7 +23,7 @@ class DashboardController extends ApiController
             return $this->error('User tidak terautentikasi', 401);
         }
 
-        $siswa = Siswa::with(['kelas', 'mataPelajaran'])->find($siswaId);
+        $siswa = Siswa::with('kelas')->find($siswaId);
         if (! $siswa) {
             return $this->error('Siswa tidak ditemukan', 404);
         }

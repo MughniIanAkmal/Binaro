@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Guru;
 
 use App\Models\HasilKuisSiswa;
 use App\Models\Notifikasi;
+use App\Models\Siswa;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 
 class RilisNilaiUjianController extends DasarUjianGuruController
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     /**
      * Rilis / Tampilkan nilai ujian ke seluruh siswa yang sudah mengerjakan
      */
@@ -16,17 +20,26 @@ class RilisNilaiUjianController extends DasarUjianGuruController
         $guru = $this->authenticatedGuru();
         $quiz = $this->ownedQuiz($id);
 
-        $hasils = HasilKuisSiswa::where('id_quiz', $id)->get();
+        $hasils = HasilKuisSiswa::with('siswa')->where('id_quiz', $id)->get();
         if ($hasils->isEmpty()) {
             return back()->with('error', 'Belum ada siswa yang mengerjakan ujian ini.');
         }
 
         $terkirim = 0;
         foreach ($hasils as $h) {
+            if ($h->status_kirim) {
+                continue;
+            }
+
             $pesan = "Hasil Ujian [{$quiz->judul_quiz}]: Nilai akhir Anda adalah ".number_format($h->nilai_akhir, 0).'. ';
             if ($h->catatan_guru) {
                 $pesan .= "Catatan: {$h->catatan_guru}";
             }
+
+            $h->update([
+                'status_kirim' => true,
+                'waktu_kirim' => now(),
+            ]);
 
             Notifikasi::create([
                 'id_guru' => $guru->id_guru,
@@ -36,10 +49,14 @@ class RilisNilaiUjianController extends DasarUjianGuruController
                 'status_baca' => false,
             ]);
 
-            $h->update([
-                'status_kirim' => true,
-                'waktu_kirim' => now(),
-            ]);
+            $this->notifikasiService->kirim(
+                $h->siswa,
+                'nilai_ujian_dirilis',
+                'Nilai ujian telah dirilis',
+                trim($pesan),
+                route('siswa.ujian.result', $id, false),
+                ['id_hasil' => $h->id_hasil, 'id_quiz' => (int) $id],
+            );
 
             $terkirim++;
         }
@@ -64,6 +81,31 @@ class RilisNilaiUjianController extends DasarUjianGuruController
             'status_kirim' => $newStatus,
             'waktu_kirim' => $newStatus ? now() : null,
         ]);
+
+        if ($newStatus) {
+            $pesan = "Hasil Ujian [{$hasil->quiz?->judul_quiz}]: Nilai akhir Anda adalah ".number_format($hasil->nilai_akhir, 0).'. ';
+            if ($hasil->catatan_guru) {
+                $pesan .= "Catatan: {$hasil->catatan_guru}";
+            }
+
+            Notifikasi::create([
+                'id_guru' => $guru->id_guru,
+                'id_siswa' => $hasil->id_siswa,
+                'id_pr' => null,
+                'pesan' => trim($pesan),
+                'status_baca' => false,
+            ]);
+
+            $siswa = Siswa::findOrFail($hasil->id_siswa);
+            $this->notifikasiService->kirim(
+                $siswa,
+                'nilai_ujian_dirilis',
+                'Nilai ujian telah dirilis',
+                trim($pesan),
+                route('siswa.ujian.result', $hasil->quiz->id_quiz, false),
+                ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $hasil->quiz->id_quiz],
+            );
+        }
 
         $statusMsg = $newStatus ? 'berhasil ditampilkan ke siswa' : 'berhasil disembunyikan (siswa kembali menunggu nilai)';
 

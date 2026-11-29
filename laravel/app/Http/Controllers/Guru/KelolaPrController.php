@@ -8,12 +8,15 @@ use App\Models\MataPelajaran;
 use App\Models\Notifikasi;
 use App\Models\Pr;
 use App\Models\Siswa;
+use App\Services\NotifikasiService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class KelolaPrController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     /**
      * Validasi Human Error Batas Waktu Tenggat PR:
      * 1. Tidak boleh di masa lalu (harus lebih besar dari waktu realtime saat ini).
@@ -122,6 +125,7 @@ class KelolaPrController extends Controller
                 }
 
                 if (! empty($siswaIds)) {
+                    $siswas = Siswa::query()->whereIn('id_siswa', $siswaIds)->get()->keyBy('id_siswa');
                     $mapel = MataPelajaran::find($request->id_mapel);
                     $mapelNama = $mapel ? $mapel->nama_mapel : 'Mata Pelajaran';
                     $tenggatCarbon = Carbon::parse($pr->tgl_tenggat);
@@ -157,13 +161,29 @@ class KelolaPrController extends Controller
                             continue;
                         }
 
-                        Notifikasi::create([
+                        $notifikasiLama = Notifikasi::create([
                             'id_guru' => $guruId,
                             'id_siswa' => $idSiswa,
                             'id_pr' => $pr->id_pr,
                             'pesan' => $pesanFinal,
                             'status_baca' => 0,
                         ]);
+
+                        $siswa = $siswas->get($idSiswa);
+                        if ($siswa) {
+                            $this->notifikasiService->kirim(
+                                $siswa,
+                                'pr_baru',
+                                'Pekerjaan rumah baru',
+                                $pesanFinal,
+                                route('siswa.notifikasi_pr.show', $notifikasiLama->id_notifikasi, false),
+                                [
+                                    'id_pr' => $pr->id_pr,
+                                    'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
+                                ],
+                            );
+                        }
+
                         $countSent++;
                     }
                 }
@@ -246,6 +266,7 @@ class KelolaPrController extends Controller
                 if (empty($recipientIds)) {
                     $recipientIds = Siswa::pluck('id_siswa')->toArray();
                 }
+                $siswas = Siswa::query()->whereIn('id_siswa', $recipientIds)->get()->keyBy('id_siswa');
 
                 $mapel = MataPelajaran::find($pr->id_mapel);
                 $tenggatCarbon = Carbon::parse($pr->tgl_tenggat);
@@ -277,13 +298,29 @@ class KelolaPrController extends Controller
                         continue;
                     }
 
-                    Notifikasi::create([
+                    $notifikasiLama = Notifikasi::create([
                         'id_guru' => $guruId,
                         'id_siswa' => $idSiswa,
                         'id_pr' => $pr->id_pr,
                         'pesan' => $pesanFinal,
                         'status_baca' => 0,
                     ]);
+
+                    $siswa = $siswas->get($idSiswa);
+                    if ($siswa) {
+                        $this->notifikasiService->kirim(
+                            $siswa,
+                            'pr_diperbarui',
+                            'Pekerjaan rumah diperbarui',
+                            $pesanFinal,
+                            route('siswa.notifikasi_pr.show', $notifikasiLama->id_notifikasi, false),
+                            [
+                                'id_pr' => $pr->id_pr,
+                                'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
+                            ],
+                        );
+                    }
+
                     $countSent++;
                 }
             }

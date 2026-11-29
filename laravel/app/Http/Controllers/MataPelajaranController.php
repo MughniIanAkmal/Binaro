@@ -5,11 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 class MataPelajaranController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function index(Request $request)
     {
         $search = $request->get('search');
@@ -78,6 +82,14 @@ class MataPelajaranController extends Controller
         // Guru pengampu disimpan di pivot guru_mapel (1 mapel = 1 guru).
         $mapel->gurus()->sync($request->filled('id_guru') ? [$request->integer('id_guru')] : []);
 
+        $this->kirimPerubahanMapel(
+            'mata_pelajaran_ditambahkan',
+            'Mata pelajaran baru',
+            "Mata pelajaran {$mapel->nama_mapel} telah ditambahkan.",
+            $mapel->gurus()->get(),
+            ['id_mapel' => $mapel->id_mapel, 'id_rooms' => $mapel->id_rooms],
+        );
+
         $redirectUrl = $request->header('referer');
         if ($redirectUrl && (str_contains($redirectUrl, 'mapel-belajar') || str_contains($redirectUrl, 'guru/mapel'))) {
             return redirect($redirectUrl)->with('success', 'Mata pelajaran berhasil ditambahkan.');
@@ -89,6 +101,8 @@ class MataPelajaranController extends Controller
     public function update(Request $request, $id)
     {
         $mapel = MataPelajaran::findOrFail($id);
+        $guruLama = $mapel->gurus()->get();
+        $guruLamaIds = $guruLama->pluck('id_guru')->map(fn ($id) => (int) $id)->sort()->values()->all();
 
         $request->validate([
             'nama_mapel' => [
@@ -125,19 +139,64 @@ class MataPelajaranController extends Controller
 
         $mapel->gurus()->sync($request->filled('id_guru') ? [$request->integer('id_guru')] : []);
 
+        $guruBaru = $mapel->gurus()->get();
+        $guruBaruIds = $guruBaru->pluck('id_guru')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        if ($mapel->wasChanged() || $guruLamaIds !== $guruBaruIds) {
+            $this->kirimPerubahanMapel(
+                'mata_pelajaran_diperbarui',
+                'Mata pelajaran diperbarui',
+                "Informasi atau penugasan mata pelajaran {$mapel->nama_mapel} telah diperbarui.",
+                $guruLama->merge($guruBaru)->unique('id_guru'),
+                ['id_mapel' => $mapel->id_mapel, 'id_rooms' => $mapel->id_rooms],
+            );
+        }
+
         return redirect()->route('mapel.index')->with('success', 'Mata pelajaran berhasil diperbarui.');
     }
 
     public function destroy($id)
     {
         $mapel = MataPelajaran::findOrFail($id);
+        $guruTerkait = $mapel->gurus()->get();
+        $namaMapel = $mapel->nama_mapel;
+        $idMapel = $mapel->id_mapel;
 
         try {
             $mapel->delete();
+
+            $this->kirimPerubahanMapel(
+                'mata_pelajaran_dihapus',
+                'Mata pelajaran dihapus',
+                "Mata pelajaran {$namaMapel} telah dihapus.",
+                $guruTerkait,
+                ['id_mapel' => $idMapel],
+            );
 
             return redirect()->route('mapel.index')->with('success', 'Mata pelajaran berhasil dihapus.');
         } catch (\Exception $e) {
             return redirect()->route('mapel.index')->with('error', 'Gagal menghapus. Mata pelajaran masih digunakan oleh data lain.');
         }
+    }
+
+    private function kirimPerubahanMapel(string $jenis, string $judul, string $pesan, Collection $guru, array $metadata): void
+    {
+        $this->notifikasiService->kirim(
+            $guru,
+            $jenis,
+            $judul,
+            $pesan,
+            route('guru.jadwal.index', [], false),
+            $metadata,
+        );
+
+        $idAdminPelaku = session('user_type') === 'admin' ? (int) session('user_id') : null;
+        $this->notifikasiService->kirim(
+            $this->notifikasiService->adminLain($idAdminPelaku),
+            $jenis,
+            $judul,
+            $pesan,
+            route('admin.dashboard', [], false),
+            $metadata,
+        );
     }
 }

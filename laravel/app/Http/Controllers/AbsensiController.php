@@ -8,16 +8,17 @@ use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Services\AbsensiService;
+use App\Services\NotifikasiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AbsensiController extends Controller
 {
-    public function __construct(private AbsensiService $absensiService) {}
+    public function __construct(
+        private AbsensiService $absensiService,
+        private NotifikasiService $notifikasiService,
+    ) {}
 
     public function rekap(Request $request)
     {
@@ -212,7 +213,6 @@ class AbsensiController extends Controller
         ));
     }
 
-
     /**
      * Halaman pengaturan jam absen lama. Sekarang pengaturan berupa pop-up di
      * halaman Presensi Siswa / QR & Absensi, jadi URL lama dialihkan ke sana
@@ -249,9 +249,32 @@ class AbsensiController extends Controller
             return back()->withInput()->withErrors(['batas_tutup' => 'Jam tutup sekolah harus lebih lambat dari batas jam tepat waktu.'])->with('error', 'Jam tutup sekolah harus lebih lambat dari batas jam tepat waktu.');
         }
 
+        $pengaturanLama = [
+            'batas_awal' => AbsensiSetting::get('batas_awal', '07:00'),
+            'batas_tepat' => AbsensiSetting::get('batas_tepat', '08:00'),
+            'batas_tutup' => AbsensiSetting::get('batas_tutup', '12:00'),
+        ];
+        $pengaturanBaru = [
+            'batas_awal' => $request->batas_awal,
+            'batas_tepat' => $request->batas_tepat,
+            'batas_tutup' => $request->batas_tutup,
+        ];
+
         AbsensiSetting::set('batas_awal', $request->batas_awal);
         AbsensiSetting::set('batas_tepat', $request->batas_tepat);
         AbsensiSetting::set('batas_tutup', $request->batas_tutup);
+
+        if ($pengaturanLama !== $pengaturanBaru) {
+            $idAdminPelaku = session('user_type') === 'admin' ? (int) session('user_id') : null;
+            $this->notifikasiService->kirim(
+                $this->notifikasiService->adminLain($idAdminPelaku),
+                'pengaturan_absensi_diubah',
+                'Pengaturan absensi berubah',
+                'Jam operasional absensi sekolah telah diperbarui.',
+                route('admin.qr_absensi.index', [], false),
+                $pengaturanBaru,
+            );
+        }
 
         // Kembali ke halaman tempat modal dibuka agar admin tetap di konteks tabel.
         return back()->with('success', 'Pengaturan jam absensi & jam operasional sekolah berhasil disimpan.');

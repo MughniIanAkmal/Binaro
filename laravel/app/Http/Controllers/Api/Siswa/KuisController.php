@@ -6,11 +6,14 @@ use App\Http\Controllers\Api\ApiController;
 use App\Models\HasilKuisSiswa;
 use App\Models\Quiz;
 use App\Models\Siswa;
+use App\Services\NotifikasiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class KuisController extends ApiController
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function quizDetail(Request $request, $id = null)
     {
         $quiz = null;
@@ -85,7 +88,7 @@ class KuisController extends ApiController
         $nilai = $totalSoal > 0 ? round(($benar / $totalSoal) * 100) : 0;
         $bintang = ($nilai >= 80) ? 3 : (($nilai >= 60) ? 2 : 1);
 
-        HasilKuisSiswa::updateOrCreate(
+        $hasil = HasilKuisSiswa::updateOrCreate(
             ['id_quiz' => $quiz->id_quiz, 'id_siswa' => $idSiswa],
             [
                 'jumlah_benar' => $benar,
@@ -96,6 +99,33 @@ class KuisController extends ApiController
                 'waktu_kirim' => Carbon::now(),
             ]
         );
+
+        if ($hasil->wasRecentlyCreated) {
+            $siswa = Siswa::find($idSiswa);
+            $guru = $this->notifikasiService->guruUntukKuis((int) $quiz->id_quiz);
+
+            if ($siswa && $guru->isNotEmpty()) {
+                $this->notifikasiService->kirim(
+                    $guru,
+                    'kuis_dikumpulkan',
+                    'Pengumpulan kuis baru',
+                    "{$siswa->nm_siswa} telah mengumpulkan {$quiz->judul_quiz}. Silakan periksa hasilnya.",
+                    route('rekap_ujian.index', ['quiz_id' => $quiz->id_quiz], false),
+                    ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $quiz->id_quiz, 'id_siswa' => $idSiswa],
+                );
+            }
+
+            if ($siswa && $hasil->status_kirim) {
+                $this->notifikasiService->kirim(
+                    $siswa,
+                    'nilai_kuis_dirilis',
+                    'Nilai kuis telah tersedia',
+                    "Nilai {$quiz->judul_quiz} Anda adalah ".number_format($nilai, 0).'.',
+                    route('siswa.quiz.result', $quiz->id_quiz, false),
+                    ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $quiz->id_quiz],
+                );
+            }
+        }
 
         return $this->success([
             'nilai_akhir' => $nilai,

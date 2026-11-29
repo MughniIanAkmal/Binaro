@@ -31,15 +31,6 @@
     $navKelas = $siswaNav->kelas?->pararel ?? session('user_kelas', 'Siswa');
     $navPeran = 'Siswa · '.$navKelas;
 
-    $notifBelumBacaCount = 0;
-    $activeSiswaId = session('user_id');
-    if ($activeSiswaId && session('user_type') === 'siswa') {
-        $notifBelumBacaCount = \App\Models\Notifikasi::where('id_siswa', $activeSiswaId)
-            ->whereNotNull('id_pr')
-            ->where('status_baca', 0)
-            ->count();
-    }
-
     // [0] = label menu, [1] = judul halaman, [2] = subjudul
     $judulHalaman = match (true) {
         request()->routeIs('siswa.dashboard') => ['Beranda', 'Beranda Siswa', 'Ringkasan belajar, tugas, dan jadwalmu hari ini.'],
@@ -96,14 +87,7 @@
                     <i class="fas fa-calendar-days w-4 text-center text-[13px] {{ request()->routeIs('siswa.jadwal*') ? '' : 'text-slate-400' }}"></i>
                     <span>Jadwal Pelajaran</span>
                 </a>
-                <a href="{{ route('siswa.notifikasi_pr.index') }}"
-                   class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] {{ request()->routeIs('siswa.notifikasi_pr.*') ? 'nav-item-active' : 'text-slate-600 hover:bg-slate-50' }}">
-                    <i class="fas fa-bell w-4 text-center text-[13px] {{ request()->routeIs('siswa.notifikasi_pr.*') ? '' : 'text-slate-400' }}"></i>
-                    <span class="flex-1">Notifikasi PR</span>
-                    @if($notifBelumBacaCount > 0)
-                        <span class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-tight">{{ $notifBelumBacaCount > 99 ? '99+' : $notifBelumBacaCount }}</span>
-                    @endif
-                </a>
+                <x-notifikasi-lonceng varian="sidebar" :link-semua="route('siswa.notifikasi_pr.index')" />
                 <a href="{{ route('siswa.profile') }}"
                    class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] {{ request()->routeIs('siswa.profile') ? 'nav-item-active' : 'text-slate-600 hover:bg-slate-50' }}">
                     <i class="fas fa-user-circle w-4 text-center text-[13px] {{ request()->routeIs('siswa.profile') ? '' : 'text-slate-400' }}"></i>

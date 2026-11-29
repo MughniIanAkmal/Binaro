@@ -9,9 +9,11 @@ use App\Models\Bab;
 use App\Models\MataPelajaran;
 use App\Models\Materi;
 use App\Models\Quiz;
+use App\Models\Siswa;
 use App\Models\SoalQuiz;
 use App\Models\SubBab;
 use App\Services\ExcelService;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,6 +21,8 @@ use Illuminate\Support\Str;
 
 class MateriGuruController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function index(Request $request)
     {
         $mapels = MataPelajaran::all();
@@ -146,7 +150,7 @@ class MateriGuruController extends Controller
         }
 
         // Quiz, soal, dan materi harus berhasil bersama atau dibatalkan bersama.
-        DB::transaction(function () use ($request, $subBab, $filePdfPath) {
+        $materi = DB::transaction(function () use ($request, $subBab, $filePdfPath) {
             $idQuiz = null;
 
             if ($request->tipe_materi === 'kuis') {
@@ -185,7 +189,7 @@ class MateriGuruController extends Controller
                 }
             }
 
-            Materi::create([
+            return Materi::create([
                 'id_bab' => $subBab->id_bab,
                 'id_sub_bab' => $subBab->id_sub_bab,
                 'judul_materi' => trim($request->judul_materi),
@@ -196,6 +200,15 @@ class MateriGuruController extends Controller
                 'id_quiz' => $idQuiz,
             ]);
         });
+
+        $this->notifikasiService->kirim(
+            Siswa::query()->get(),
+            'materi_baru',
+            'Materi pembelajaran baru',
+            "Materi \"{$materi->judul_materi}\" telah ditambahkan. Silakan buka materi untuk mempelajarinya.",
+            route('siswa.materi.view', $materi->id_materi, false),
+            ['id_materi' => $materi->id_materi, 'id_sub_bab' => $materi->id_sub_bab],
+        );
 
         return back()->with('success', 'Materi berhasil ditambahkan.');
     }
@@ -231,6 +244,17 @@ class MateriGuruController extends Controller
         }
 
         $materi->update($data);
+
+        if ($materi->wasChanged()) {
+            $this->notifikasiService->kirim(
+                Siswa::query()->get(),
+                'materi_diperbarui',
+                'Materi pembelajaran diperbarui',
+                "Materi \"{$materi->judul_materi}\" telah diperbarui. Silakan periksa materi terbaru.",
+                route('siswa.materi.view', $materi->id_materi, false),
+                ['id_materi' => $materi->id_materi, 'id_sub_bab' => $materi->id_sub_bab],
+            );
+        }
 
         return back()->with('success', 'Materi berhasil diperbarui.');
     }

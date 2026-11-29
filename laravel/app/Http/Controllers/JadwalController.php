@@ -7,11 +7,15 @@ use App\Models\Guru;
 use App\Models\JadwalMataPelajaran as Jadwal;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\Siswa;
 use App\Models\TimeSlot;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 
 class JadwalController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     /**
      * Urutan hari untuk pengurutan di PHP (tidak bergantung FIELD() MySQL).
      */
@@ -176,7 +180,7 @@ class JadwalController extends Controller
             return back()->withInput()->withErrors(['time_slot_id' => $bentrok]);
         }
 
-        Jadwal::create([
+        $jadwal = Jadwal::create([
             'hari' => $request->hari,
             'jam' => $slot->jam_teks,       // tetap diisi untuk kompatibilitas view guru/siswa
             'time_slot_id' => $slot->id_slot,
@@ -185,6 +189,15 @@ class JadwalController extends Controller
             'id_guru' => $request->id_guru,
             'id_rooms' => $request->id_kelas,
         ]);
+
+        $this->kirimNotifikasiPerubahan(
+            'jadwal_ditambahkan',
+            'Jadwal pelajaran baru',
+            'Jadwal pelajaran baru telah ditambahkan. Periksa jadwal kelas dan guru terkait.',
+            [(int) $request->id_kelas],
+            [(int) $request->id_guru],
+            ['id_jadwal' => $jadwal->id_jadwal, 'id_mapel' => (int) $request->id_mapel],
+        );
 
         return redirect()
             ->route('jadwal.index')
@@ -228,7 +241,7 @@ class JadwalController extends Controller
             return back()->withInput()->withErrors(['time_slot_id' => $bentrok]);
         }
 
-        $jadwal->update([
+        $dataBaru = [
             'hari' => $request->hari,
             'jam' => $slot->jam_teks,
             'time_slot_id' => $slot->id_slot,
@@ -236,7 +249,23 @@ class JadwalController extends Controller
             'id_mapel' => $request->id_mapel,
             'id_guru' => $request->id_guru,
             'id_rooms' => $request->id_kelas,
-        ]);
+        ];
+        $idKelasLama = (int) $jadwal->id_rooms;
+        $idGuruLama = (int) $jadwal->id_guru;
+        $jadwal->fill($dataBaru);
+        $berubah = $jadwal->isDirty();
+        $jadwal->save();
+
+        if ($berubah) {
+            $this->kirimNotifikasiPerubahan(
+                'jadwal_diperbarui',
+                'Jadwal pelajaran berubah',
+                'Jadwal pelajaran telah diperbarui. Periksa kembali waktu, mata pelajaran, dan kelas terkait.',
+                [$idKelasLama, (int) $jadwal->id_rooms],
+                [$idGuruLama, (int) $jadwal->id_guru],
+                ['id_jadwal' => $jadwal->id_jadwal, 'id_mapel' => (int) $jadwal->id_mapel],
+            );
+        }
 
         return redirect()
             ->route('jadwal.index')
@@ -248,10 +277,79 @@ class JadwalController extends Controller
     public function destroy($id)
     {
         $jadwal = Jadwal::findOrFail($id);
+        $idKelas = (int) $jadwal->id_rooms;
+        $idGuru = (int) $jadwal->id_guru;
+        $idMapel = (int) $jadwal->id_mapel;
         $jadwal->delete();
+
+        $this->kirimNotifikasiPerubahan(
+            'jadwal_dihapus',
+            'Jadwal pelajaran dihapus',
+            'Satu jadwal pelajaran telah dihapus. Periksa kembali jadwal kelas dan guru terkait.',
+            [$idKelas],
+            [$idGuru],
+            ['id_jadwal' => (int) $id],
+        );
 
         return redirect()
             ->route('jadwal.index')
             ->with('success', 'Jadwal berhasil dihapus.');
+    }
+
+    private function kirimNotifikasiPerubahan(
+        string $jenis,
+        string $judul,
+        string $pesan,
+        array $idKelas,
+        array $idGuru,
+        array $metadata,
+    ): void {
+        $idKelas = array_values(array_unique(array_filter($idKelas)));
+        $idGuru = array_values(array_unique(array_filter($idGuru)));
+        $data = $metadata + ['id_kelas' => $idKelas, 'id_guru' => $idGuru];
+
+        if ($idKelas !== []) {
+            $siswas = Siswa::query()->whereIn('id_rooms', $idKelas)->get();
+            $this->notifikasiService->kirim(
+                $siswas,
+                $jenis,
+                $judul,
+                $pesan,
+                route('siswa.jadwal_mapel.index', [], false),
+                $data,
+            );
+        }
+
+        $guru = collect();
+        foreach ($idKelas as $idRooms) {
+            $guru = $guru->merge($this->notifikasiService->guruUntukKelas($idRooms));
+        }
+        if ($idGuru !== []) {
+            $guru = $guru->merge(Guru::query()->whereIn('id_guru', $idGuru)->get());
+        }
+
+        $guru = $guru->unique('id_guru')->reject(
+            fn (Guru $penerima) => session('user_type') === 'guru'
+                && (int) session('user_id') === (int) $penerima->id_guru
+        );
+        $this->notifikasiService->kirim(
+            $guru,
+            $jenis,
+            $judul,
+            $pesan,
+            route('guru.jadwal.index', [], false),
+            $data,
+        );
+
+        $idAdminPelaku = session('user_type') === 'admin' ? (int) session('user_id') : null;
+        $admins = $this->notifikasiService->adminLain($idAdminPelaku);
+        $this->notifikasiService->kirim(
+            $admins,
+            $jenis,
+            $judul,
+            $pesan,
+            route('admin.dashboard', [], false),
+            $data,
+        );
     }
 }

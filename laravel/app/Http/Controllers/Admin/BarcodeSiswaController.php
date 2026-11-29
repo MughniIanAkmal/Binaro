@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Barcode;
 use App\Models\Kelas;
 use App\Models\Siswa;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 
 class BarcodeSiswaController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function index(Request $request)
     {
         $siswas = Siswa::with('barcode', 'kelas')
@@ -42,10 +45,19 @@ class BarcodeSiswaController extends Controller
     /** Buat QR untuk satu siswa (aman ditekan berulang: tidak membuat ganda). */
     public function store(Siswa $siswa)
     {
-        Barcode::firstOrCreate(
+        $barcode = Barcode::firstOrCreate(
             ['id_siswa' => $siswa->id_siswa],
             ['kode_barcode' => Barcode::buatKodeUnik()]
         );
+
+        if ($barcode->wasRecentlyCreated) {
+            $this->kirimKepadaAdmin(
+                'qr_siswa_dibuat',
+                'QR siswa dibuat',
+                "QR untuk siswa {$siswa->nm_siswa} berhasil dibuat.",
+                ['id_siswa' => $siswa->id_siswa],
+            );
+        }
 
         return back()->with('success', "QR code untuk {$siswa->nama_siswa} berhasil dibuat.");
     }
@@ -63,6 +75,15 @@ class BarcodeSiswaController extends Controller
             $dibuat++;
         });
 
+        if ($dibuat > 0) {
+            $this->kirimKepadaAdmin(
+                'qr_siswa_dibuat',
+                'QR siswa dibuat',
+                "{$dibuat} QR code siswa baru saja dibuat.",
+                ['jumlah' => $dibuat],
+            );
+        }
+
         return back()->with('success', "{$dibuat} QR code berhasil dibuat.");
     }
 
@@ -74,7 +95,27 @@ class BarcodeSiswaController extends Controller
             ['kode_barcode' => Barcode::buatKodeUnik()]
         );
 
+        $this->kirimKepadaAdmin(
+            'qr_siswa_diperbarui',
+            'QR siswa diperbarui',
+            "Kode QR untuk siswa {$siswa->nm_siswa} telah diganti. Kartu lama tidak lagi berlaku.",
+            ['id_siswa' => $siswa->id_siswa],
+        );
+
         return back()->with('success', "Kode baru untuk {$siswa->nama_siswa} dibuat. Kartu lama tidak bisa dipakai lagi.");
+    }
+
+    private function kirimKepadaAdmin(string $jenis, string $judul, string $pesan, array $metadata): void
+    {
+        $idAdminPelaku = session('user_type') === 'admin' ? (int) session('user_id') : null;
+        $this->notifikasiService->kirim(
+            $this->notifikasiService->adminLain($idAdminPelaku),
+            $jenis,
+            $judul,
+            $pesan,
+            route('admin.qr_absensi.index', [], false),
+            $metadata,
+        );
     }
 
     /** Kartu satu siswa. */

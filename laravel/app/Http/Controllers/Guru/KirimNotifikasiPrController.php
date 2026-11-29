@@ -7,10 +7,13 @@ use App\Models\Guru;
 use App\Models\Notifikasi;
 use App\Models\Pr;
 use App\Models\Siswa;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 
 class KirimNotifikasiPrController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     /**
      * Endpoint khusus untuk mengirim / menyiarkan (broadcast) notifikasi PR ke siswa kapan saja.
      */
@@ -50,6 +53,7 @@ class KirimNotifikasiPrController extends Controller
         $pesanTrimmed = trim($request->pesan);
         $countSent = 0;
         $countDuplicates = 0;
+        $siswas = Siswa::query()->whereIn('id_siswa', $siswaIds)->get()->keyBy('id_siswa');
 
         foreach ($siswaIds as $idSiswa) {
             // Human Error Guardrail: Cegah notifikasi yang sama persis
@@ -64,13 +68,29 @@ class KirimNotifikasiPrController extends Controller
                 continue;
             }
 
-            Notifikasi::create([
+            $notifikasiLama = Notifikasi::create([
                 'id_guru' => $guruId,
                 'id_siswa' => $idSiswa,
                 'id_pr' => $pr->id_pr,
                 'pesan' => $pesanTrimmed,
                 'status_baca' => 0,
             ]);
+
+            $siswa = $siswas->get($idSiswa);
+            if ($siswa) {
+                $this->notifikasiService->kirim(
+                    $siswa,
+                    'pr_instruksi',
+                    'Pesan baru untuk pekerjaan rumah',
+                    $pesanTrimmed,
+                    route('siswa.notifikasi_pr.show', $notifikasiLama->id_notifikasi, false),
+                    [
+                        'id_pr' => $pr->id_pr,
+                        'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
+                    ],
+                );
+            }
+
             $countSent++;
         }
 

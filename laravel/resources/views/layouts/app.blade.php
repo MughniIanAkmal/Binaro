@@ -165,11 +165,7 @@
                     <span>Semester {{ $semesterLabel }} {{ config('binaro.tahun_ajaran') }}</span>
                 </div>
 
-                <!-- Notification Bell -->
-                <div class="relative w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 text-sm transition cursor-pointer shrink-0">
-                    <i class="far fa-bell text-sm"></i>
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
-                </div>
+                <x-notifikasi-lonceng />
 
             </div>
         </header>

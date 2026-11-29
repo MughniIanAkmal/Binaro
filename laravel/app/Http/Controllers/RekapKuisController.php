@@ -6,10 +6,13 @@ use App\Models\Guru;
 use App\Models\HasilKuisSiswa;
 use App\Models\Notifikasi;
 use App\Models\Quiz;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 
 class RekapKuisController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function rekap(Request $request)
     {
         $quizzes = Quiz::with(['subBab.bab.mataPelajaran', 'mataPelajaran'])->orderBy('id_quiz', 'desc')->get();
@@ -134,19 +137,30 @@ class RekapKuisController extends Controller
             $pesan .= 'Pesan: '.$request->pesan_tambahan;
         }
 
-        Notifikasi::create([
-            'id_guru' => $guruId,
-            'id_siswa' => $hasil->id_siswa,
-            'id_pr' => null,
-            'pesan' => trim($pesan),
-            'status_baca' => false,
-        ]);
+        if (! $hasil->status_kirim) {
+            $hasil->update([
+                'status_kirim' => true,
+                'waktu_kirim' => now(),
+            ]);
 
-        // Tandai bahwa nilai telah dikirim/dirilis oleh guru
-        $hasil->update([
-            'status_kirim' => true,
-            'waktu_kirim' => now(),
-        ]);
+            Notifikasi::create([
+                'id_guru' => $guruId,
+                'id_siswa' => $hasil->id_siswa,
+                'id_pr' => null,
+                'pesan' => trim($pesan),
+                'status_baca' => false,
+            ]);
+
+            $this->notifikasiService->kirim(
+                $hasil->siswa,
+                'nilai_ujian_dirilis',
+                'Nilai ujian telah dirilis',
+                trim($pesan),
+                route('siswa.ujian.result', $hasil->quiz?->id_quiz, false),
+                ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $hasil->quiz?->id_quiz],
+            );
+
+        }
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -167,7 +181,7 @@ class RekapKuisController extends Controller
             return back()->with('error', 'Kuis materi pembelajaran tidak memerlukan rilis nilai. Fitur kirim nilai hanya tersedia untuk Ujian Online resmi.');
         }
 
-        $hasils = HasilKuisSiswa::where('id_quiz', $idQuiz)->get();
+        $hasils = HasilKuisSiswa::with('siswa')->where('id_quiz', $idQuiz)->get();
 
         $guruId = session('user_id');
         if (session('user_type') !== 'guru' || ! $guruId) {
@@ -176,10 +190,19 @@ class RekapKuisController extends Controller
 
         $terkirim = 0;
         foreach ($hasils as $h) {
+            if ($h->status_kirim) {
+                continue;
+            }
+
             $pesan = "Hasil Ujian [{$quiz->judul_quiz}]: Nilai akhir Anda adalah ".number_format($h->nilai_akhir, 0).'. ';
             if ($h->catatan_guru) {
                 $pesan .= "Catatan: {$h->catatan_guru}";
             }
+
+            $h->update([
+                'status_kirim' => true,
+                'waktu_kirim' => now(),
+            ]);
 
             Notifikasi::create([
                 'id_guru' => $guruId,
@@ -189,11 +212,14 @@ class RekapKuisController extends Controller
                 'status_baca' => false,
             ]);
 
-            // Tandai nilai telah dirilis ke siswa
-            $h->update([
-                'status_kirim' => true,
-                'waktu_kirim' => now(),
-            ]);
+            $this->notifikasiService->kirim(
+                $h->siswa,
+                'nilai_ujian_dirilis',
+                'Nilai ujian telah dirilis',
+                trim($pesan),
+                route('siswa.ujian.result', $quiz->id_quiz, false),
+                ['id_hasil' => $h->id_hasil, 'id_quiz' => $quiz->id_quiz],
+            );
 
             $terkirim++;
         }
@@ -210,7 +236,7 @@ class RekapKuisController extends Controller
             return back()->with('error', 'Kuis materi pembelajaran tidak menyediakan opsi remedial. Sesi remedial hanya berlaku untuk Ujian Online resmi.');
         }
 
-        $remedials = HasilKuisSiswa::where('id_quiz', $idQuiz)
+        $remedials = HasilKuisSiswa::with('siswa')->where('id_quiz', $idQuiz)
             ->where('nilai_akhir', '<', 70)
             ->get();
 
@@ -223,16 +249,33 @@ class RekapKuisController extends Controller
             $guruId = Guru::value('id_guru');
         }
 
+        $jumlahDijadwalkan = 0;
         foreach ($remedials as $h) {
+            $metadata = ['id_quiz' => (int) $idQuiz, 'id_siswa' => (int) $h->id_siswa];
+            if ($this->notifikasiService->sudahDikirim($h->siswa, 'remedial_dijadwalkan', $metadata)) {
+                continue;
+            }
+
+            $pesan = "Pemberitahuan Remedial [{$quiz->judul_quiz}]: Anda dijadwalkan mengikuti sesi remedial penguatan materi. Silakan pelajari kembali bab terkait di menu Pembelajaran.";
             Notifikasi::create([
                 'id_guru' => $guruId,
                 'id_siswa' => $h->id_siswa,
                 'id_pr' => null,
-                'pesan' => "Pemberitahuan Remedial [{$quiz->judul_quiz}]: Anda dijadwalkan mengikuti sesi remedial penguatan materi. Silakan pelajari kembali bab terkait di menu Pembelajaran.",
+                'pesan' => $pesan,
                 'status_baca' => false,
             ]);
+
+            $this->notifikasiService->kirim(
+                $h->siswa,
+                'remedial_dijadwalkan',
+                'Jadwal remedial',
+                $pesan,
+                route('siswa.ujian.index', [], false),
+                $metadata,
+            );
+            $jumlahDijadwalkan++;
         }
 
-        return back()->with('success', "Jadwal remedial berhasil diterbitkan dan dinotifikasikan ke {$remedials->count()} siswa.");
+        return back()->with('success', "Jadwal remedial berhasil diterbitkan dan dinotifikasikan ke {$jumlahDijadwalkan} siswa.");
     }
 }

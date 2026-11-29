@@ -6,29 +6,30 @@ use App\Http\Controllers\Admin\BarcodeSiswaController;
 use App\Http\Controllers\Admin\QrAbsensiController;
 use App\Http\Controllers\Admin\SemesterController;
 use App\Http\Controllers\Auth\AutentikasiController;
-use App\Http\Controllers\Guru\PindaiAbsensiController;
-use App\Http\Controllers\Guru\DataGuruController;
 use App\Http\Controllers\Guru\DashboardGuruController;
-use App\Http\Controllers\Guru\KelolaUjianController;
-use App\Http\Controllers\Guru\MateriGuruController;
-use App\Http\Controllers\Guru\NotifikasiPrController;
-use App\Http\Controllers\Guru\UjianGuruController;
-use App\Http\Controllers\JadwalController;
-use App\Http\Controllers\MataPelajaranController;
-use App\Http\Controllers\KuisController;
-use App\Http\Controllers\Siswa\SiswaController;
-use App\Http\Controllers\Siswa\PembelajaranSiswaController;
-use App\Http\Controllers\Siswa\NotifikasiPrSiswaController;
-use App\Http\Middleware\EnsureAuthenticated;
-use App\Http\Middleware\EnsureRole;
+use App\Http\Controllers\Guru\DataGuruController;
 use App\Http\Controllers\Guru\JelajahMateriController;
 use App\Http\Controllers\Guru\KelolaPrController;
+use App\Http\Controllers\Guru\KelolaUjianController;
 use App\Http\Controllers\Guru\KirimNotifikasiPrController;
+use App\Http\Controllers\Guru\MateriGuruController;
+use App\Http\Controllers\Guru\NotifikasiPrController;
+use App\Http\Controllers\Guru\PindaiAbsensiController;
 use App\Http\Controllers\Guru\RekapAbsensiController;
 use App\Http\Controllers\Guru\RilisNilaiUjianController;
 use App\Http\Controllers\Guru\SoalUjianController;
+use App\Http\Controllers\Guru\UjianGuruController;
+use App\Http\Controllers\JadwalController;
+use App\Http\Controllers\KuisController;
+use App\Http\Controllers\MataPelajaranController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\RekapKuisController;
 use App\Http\Controllers\Siswa\EvaluasiSiswaController;
+use App\Http\Controllers\Siswa\NotifikasiPrSiswaController;
+use App\Http\Controllers\Siswa\PembelajaranSiswaController;
+use App\Http\Controllers\Siswa\SiswaController;
+use App\Http\Middleware\EnsureAuthenticated;
+use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login', [AutentikasiController::class, 'showLogin'])->name('login');
@@ -79,6 +80,13 @@ Route::get('/dashboard', function () {
 
     return redirect('/guru/dashboard');
 })->name('dashboard');
+
+Route::middleware([EnsureAuthenticated::class, EnsureRole::class.':admin,guru,siswa'])->prefix('notifikasi')->name('notifikasi.')->group(function () {
+    Route::get('/jumlah', [NotifikasiController::class, 'jumlah'])->name('jumlah');
+    Route::get('/', [NotifikasiController::class, 'index'])->name('index');
+    Route::post('/{id}/baca', [NotifikasiController::class, 'tandaiBaca'])->name('baca');
+    Route::post('/baca-semua', [NotifikasiController::class, 'tandaiSemuaBaca'])->name('baca_semua');
+});
 
 Route::middleware([EnsureAuthenticated::class])->group(function () {
     // 1. Absensi Harian - Admin & Guru

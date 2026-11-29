@@ -7,12 +7,15 @@ use App\Models\Guru;
 use App\Models\JadwalMataPelajaran;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class DataGuruController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function dashboard()
     {
         $guru = null;
@@ -97,6 +100,21 @@ class DataGuruController extends Controller
         $guruBaru = Guru::create($data);
         $guruBaru->mapel()->sync($validated['mapel_ids'] ?? []);
 
+        $this->kirimKepadaAdmin(
+            'akun_guru_ditambahkan',
+            'Akun guru baru',
+            "Akun guru {$guruBaru->nama_guru} telah ditambahkan.",
+            ['id_guru' => $guruBaru->id_guru],
+        );
+        $this->notifikasiService->kirim(
+            $guruBaru,
+            'penugasan_guru_diperbarui',
+            'Akun dan penugasan guru',
+            'Akun guru Anda telah dibuat. Periksa kelas dan mata pelajaran yang ditugaskan.',
+            route('guru.dashboard', [], false),
+            ['id_rooms' => $guruBaru->id_rooms, 'id_mapel' => $validated['mapel_ids'] ?? []],
+        );
+
         return redirect()->route('guru.data.index')->with('success', 'Data guru berhasil ditambahkan.');
     }
 
@@ -111,6 +129,9 @@ class DataGuruController extends Controller
 
     public function update(Request $request, Guru $guru)
     {
+        $kelasLama = $guru->id_rooms;
+        $mapelLama = $guru->mapel()->pluck('mata_pelajaran.id_mapel')->map(fn ($id) => (int) $id)->sort()->values()->all();
+
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s]+$/u'],
             'nip' => ['nullable', 'string', 'max:15', 'regex:/^[0-9]*$/', Rule::unique('guru', 'nip')->ignore($guru->id_guru, 'id_guru')],
@@ -159,15 +180,59 @@ class DataGuruController extends Controller
         // Kosongkan checkbox = cabut semua mapel (sync([])), bukan "tidak diubah".
         $guru->mapel()->sync($request->has('mapel_ids') ? ($validated['mapel_ids'] ?? []) : []);
 
+        $mapelBaru = $guru->mapel()->pluck('mata_pelajaran.id_mapel')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $penugasanBerubah = (int) $kelasLama !== (int) $guru->id_rooms || $mapelLama !== $mapelBaru;
+        if ($guru->wasChanged() || $penugasanBerubah) {
+            $this->kirimKepadaAdmin(
+                'akun_guru_diperbarui',
+                'Data akun guru berubah',
+                "Data akun guru {$guru->nama_guru} telah diperbarui.",
+                ['id_guru' => $guru->id_guru, 'penugasan_berubah' => $penugasanBerubah],
+            );
+        }
+
+        if ($penugasanBerubah) {
+            $this->notifikasiService->kirim(
+                $guru,
+                'penugasan_guru_diperbarui',
+                'Penugasan guru diperbarui',
+                'Kelas atau mata pelajaran yang menjadi tanggung jawab Anda telah diperbarui.',
+                route('guru.jadwal.index', [], false),
+                ['id_rooms' => $guru->id_rooms, 'id_mapel' => $mapelBaru],
+            );
+        }
+
         return redirect()->route('guru.data.index')->with('success', 'Data guru berhasil diperbarui.');
     }
 
     public function destroy(Guru $guru)
     {
+        $namaGuru = $guru->nama_guru;
+        $idGuru = $guru->id_guru;
         $guru->mapel()->detach();
         $guru->delete();
 
+        $this->kirimKepadaAdmin(
+            'akun_guru_dihapus',
+            'Akun guru dihapus',
+            "Akun guru {$namaGuru} telah dihapus.",
+            ['id_guru' => $idGuru],
+        );
+
         return redirect()->route('guru.data.index')->with('success', 'Data guru berhasil dihapus.');
+    }
+
+    private function kirimKepadaAdmin(string $jenis, string $judul, string $pesan, array $metadata): void
+    {
+        $idAdminPelaku = session('user_type') === 'admin' ? (int) session('user_id') : null;
+        $this->notifikasiService->kirim(
+            $this->notifikasiService->adminLain($idAdminPelaku),
+            $jenis,
+            $judul,
+            $pesan,
+            route('admin.dashboard', [], false),
+            $metadata,
+        );
     }
 
     /**

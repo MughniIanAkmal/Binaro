@@ -8,11 +8,14 @@ use App\Models\Notifikasi;
 use App\Models\Quiz;
 use App\Models\Siswa;
 use App\Models\SoalQuiz;
+use App\Services\NotifikasiService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class EvaluasiSiswaController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function daftarUjian(Request $request)
     {
         $siswaId = session('user_id');
@@ -268,7 +271,7 @@ class EvaluasiSiswaController extends Controller
         $waktuMenit = max(1, (int) $waktuMenit);
 
         try {
-            HasilKuisSiswa::create([
+            $hasil = HasilKuisSiswa::create([
                 'id_quiz' => $idQuiz,
                 'id_siswa' => $siswaId,
                 'jumlah_benar' => $jumlahBenar,
@@ -281,6 +284,34 @@ class EvaluasiSiswaController extends Controller
         } catch (QueryException $e) {
             // Jika terjadi double submission simultan di tingkat database
             return redirect()->route($targetResultRoute, $idQuiz)->with('info', 'Lembar jawaban Anda telah tersimpan sebelumnya.');
+        }
+
+        $siswa = Siswa::find($siswaId);
+        $guru = $this->notifikasiService->guruUntukKuis((int) $idQuiz);
+        if ($siswa && $guru->isNotEmpty()) {
+            $this->notifikasiService->kirim(
+                $guru,
+                $isKuis ? 'kuis_dikumpulkan' : 'ujian_dikumpulkan',
+                $isKuis ? 'Pengumpulan kuis baru' : 'Pengumpulan ujian baru',
+                "{$siswa->nm_siswa} telah mengumpulkan {$quiz->judul_quiz}. Silakan periksa hasilnya.",
+                route('rekap_ujian.index', ['quiz_id' => $idQuiz], false),
+                [
+                    'id_hasil' => $hasil->id_hasil,
+                    'id_quiz' => (int) $idQuiz,
+                    'id_siswa' => (int) $siswaId,
+                ],
+            );
+        }
+
+        if ($siswa && $isKuis) {
+            $this->notifikasiService->kirim(
+                $siswa,
+                'nilai_kuis_dirilis',
+                'Nilai kuis telah tersedia',
+                "Nilai {$quiz->judul_quiz} Anda adalah ".number_format($nilaiAkhir, 0).'.',
+                route('siswa.quiz.result', $idQuiz, false),
+                ['id_hasil' => $hasil->id_hasil, 'id_quiz' => (int) $idQuiz],
+            );
         }
 
         session()->flash('quiz_review_'.$idQuiz, $reviewDetails);

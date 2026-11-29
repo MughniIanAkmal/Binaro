@@ -9,6 +9,7 @@ use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Services\AbsensiService;
+use App\Services\NotifikasiService;
 use App\Services\RekapAbsensiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class PindaiAbsensiController extends Controller
     public function __construct(
         private AbsensiService $absensiService,
         private RekapAbsensiService $rekapAbsensiService,
+        private NotifikasiService $notifikasiService,
     ) {}
 
     public function index(Request $request)
@@ -196,12 +198,22 @@ class PindaiAbsensiController extends Controller
         }
 
         // Siswa kelas ini yang belum discan langsung menjadi Alpa saat dikunci.
-        $this->absensiService->ensureAlphaOtomatis($today, $kelas->id_rooms);
+        $jumlahAlpaBaru = $this->absensiService->ensureAlphaOtomatis($today, $kelas->id_rooms);
 
         AbsensiKunci::updateOrCreate(
             ['tanggal' => $today, 'id_rooms' => $kelas->id_rooms],
             ['id_guru' => $guru?->id_guru, 'kunci_pada' => now()]
         );
+
+        if ($jumlahAlpaBaru > 0) {
+            $this->kirimAbsensiPenting(
+                $kelas->id_rooms,
+                'presensi_dikunci',
+                'Presensi kelas dikunci',
+                "Presensi kelas {$kelas->pararel} dikunci. {$jumlahAlpaBaru} siswa yang belum tercatat ditetapkan Alpa.",
+                ['id_kelas' => $kelas->id_rooms, 'tanggal' => $today, 'jumlah_alpa' => $jumlahAlpaBaru],
+            );
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -232,7 +244,7 @@ class PindaiAbsensiController extends Controller
         $tanggal = $data['tanggal'] ?? today()->toDateString();
 
         // Presensi kelas yang sudah dikunci tidak bisa diubah lagi.
-        $siswa = Siswa::find($data['id_siswa']);
+        $siswa = Siswa::with('kelas')->find($data['id_siswa']);
         if ($this->absensiService->isTerkunci($tanggal, $siswa?->id_rooms)) {
             return response()->json([
                 'status' => 'terkunci',
@@ -252,6 +264,9 @@ class PindaiAbsensiController extends Controller
         $waktu = now();
 
         $keterangan = $data['keterangan'] ?? $data['status'];
+        $absenSebelumnya = Absen::where('id_siswa', $siswa->id_siswa)
+            ->whereDate('tanggal', $tanggal)
+            ->first();
 
         $payload = [
             'id_guru' => $guruId,
@@ -272,6 +287,21 @@ class PindaiAbsensiController extends Controller
             ],
             $payload
         );
+
+        if (! $absenSebelumnya || $absenSebelumnya->status !== $data['status'] || $absenSebelumnya->keterangan !== $keterangan) {
+            $this->kirimAbsensiPenting(
+                (int) $siswa->id_rooms,
+                'status_absensi_berubah',
+                'Status absensi siswa berubah',
+                "Status absensi {$siswa->nm_siswa} berubah menjadi {$data['status']}.",
+                [
+                    'id_siswa' => $siswa->id_siswa,
+                    'id_kelas' => $siswa->id_rooms,
+                    'status' => $data['status'],
+                    'tanggal' => $tanggal,
+                ],
+            );
+        }
 
         return response()->json([
             'status' => 'ok',
@@ -326,6 +356,26 @@ class PindaiAbsensiController extends Controller
             ], 200);
         }
 
+        if (($hasil['statusTampil'] ?? null) === 'Terlambat' || ($hasil['upgrade'] ?? false)) {
+            $siswa = $hasil['siswa'];
+            $status = $hasil['upgrade'] ? 'hadir_dari_alpa' : 'terlambat';
+            $pesan = $hasil['upgrade']
+                ? "Absensi {$siswa->nm_siswa} diperbarui dari Alpa menjadi Hadir melalui pemindaian QR."
+                : "Absensi {$siswa->nm_siswa} tercatat terlambat melalui pemindaian QR.";
+            $this->kirimAbsensiPenting(
+                (int) $siswa->id_rooms,
+                'absensi_qr_penting',
+                'Perubahan penting absensi',
+                $pesan,
+                [
+                    'id_siswa' => $siswa->id_siswa,
+                    'id_kelas' => $siswa->id_rooms,
+                    'status' => $status,
+                    'tanggal' => today()->toDateString(),
+                ],
+            );
+        }
+
         return response()->json([
             'status' => 'ok',
             'success' => true,
@@ -341,5 +391,30 @@ class PindaiAbsensiController extends Controller
             'keterangan' => $hasil['keterangan'],
             'metode' => $metode,
         ]);
+    }
+
+    private function kirimAbsensiPenting(int $idRooms, string $jenis, string $judul, string $pesan, array $metadata): void
+    {
+        $idGuruPelaku = session('user_type') === 'guru' ? (int) session('user_id') : null;
+        $guru = $this->notifikasiService->guruUntukKelas($idRooms, $idGuruPelaku);
+        $this->notifikasiService->kirim(
+            $guru,
+            $jenis,
+            $judul,
+            $pesan,
+            route('guru.absen.index', [], false),
+            $metadata,
+        );
+
+        $idAdminPelaku = session('user_type') === 'admin' ? (int) session('user_id') : null;
+        $admins = $this->notifikasiService->adminLain($idAdminPelaku);
+        $this->notifikasiService->kirim(
+            $admins,
+            $jenis,
+            $judul,
+            $pesan,
+            route('admin.qr_absensi.index', [], false),
+            $metadata,
+        );
     }
 }

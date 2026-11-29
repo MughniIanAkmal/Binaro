@@ -6,10 +6,13 @@ use App\Http\Controllers\Api\ApiController;
 use App\Models\HasilKuisSiswa;
 use App\Models\Quiz;
 use App\Models\Siswa;
+use App\Services\NotifikasiService;
 use Illuminate\Http\Request;
 
 class PengerjaanUjianController extends ApiController
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function ujianPlay(Request $request, $id)
     {
         $quiz = Quiz::with(['mataPelajaran', 'soal'])->find($id);
@@ -89,7 +92,7 @@ class PengerjaanUjianController extends ApiController
         $nilai = $totalSoal > 0 ? round(($benar / $totalSoal) * 100) : 0;
         $waktuMenit = $request->input('waktu_menit', 10);
 
-        HasilKuisSiswa::updateOrCreate(
+        $hasil = HasilKuisSiswa::updateOrCreate(
             ['id_quiz' => (int) $quiz->id_quiz, 'id_siswa' => $idSiswa],
             [
                 'jumlah_benar' => $benar,
@@ -101,6 +104,22 @@ class PengerjaanUjianController extends ApiController
                 'waktu_kirim' => null,
             ]
         );
+
+        if ($hasil->wasRecentlyCreated) {
+            $siswa = Siswa::find($idSiswa);
+            $guru = $this->notifikasiService->guruUntukKuis((int) $quiz->id_quiz);
+
+            if ($siswa && $guru->isNotEmpty()) {
+                $this->notifikasiService->kirim(
+                    $guru,
+                    'ujian_dikumpulkan',
+                    'Pengumpulan ujian baru',
+                    "{$siswa->nm_siswa} telah mengumpulkan {$quiz->judul_quiz}. Silakan periksa hasilnya.",
+                    route('rekap_ujian.index', ['quiz_id' => $quiz->id_quiz], false),
+                    ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $quiz->id_quiz, 'id_siswa' => $idSiswa],
+                );
+            }
+        }
 
         return $this->success([
             'id_quiz' => (int) $quiz->id_quiz,

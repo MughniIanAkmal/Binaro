@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Siswa\StoreSiswaRequest;
+use App\Http\Requests\Siswa\UpdateSiswaRequest;
 use App\Models\Barcode;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Notifikasi;
 use App\Models\Siswa;
-use App\Http\Requests\Siswa\StoreSiswaRequest;
-use App\Http\Requests\Siswa\UpdateSiswaRequest;
+use App\Services\NotifikasiService;
 use Carbon\Carbon;
 use chillerlan\QRCode\QRCode;
 use Illuminate\Http\Request;
@@ -19,6 +20,8 @@ use Illuminate\Validation\Rule;
 
 class SiswaController extends Controller
 {
+    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+
     public function dashboard()
     {
         $siswa = Siswa::with(['kelas'])->find(session('user_id'));
@@ -239,6 +242,14 @@ class SiswaController extends Controller
             ['kode_barcode' => Barcode::buatKodeUnik()]
         );
 
+        $this->kirimPerubahanAkunSiswa(
+            'akun_siswa_ditambahkan',
+            'Akun siswa baru',
+            "Akun siswa {$newSiswa->nm_siswa} telah ditambahkan.",
+            $newSiswa,
+            ['id_siswa' => $newSiswa->id_siswa, 'id_rooms' => $newSiswa->id_rooms],
+        );
+
         return redirect()->route('siswa.data.index')->with('success', 'Data siswa berhasil ditambahkan.');
     }
 
@@ -251,6 +262,9 @@ class SiswaController extends Controller
 
     public function update(UpdateSiswaRequest $request, Siswa $siswa)
     {
+        $kelasLama = $siswa->id_rooms;
+        $dataLama = $siswa->only(['nm_siswa', 'nisn', 'email', 'no_hp', 'jenis_kelamin', 'alamat', 'username', 'id_rooms']);
+
         $validated = $request->validated();
 
         $data = [
@@ -270,13 +284,77 @@ class SiswaController extends Controller
 
         $siswa->update($data);
 
+        if ($siswa->wasChanged()) {
+            $this->kirimPerubahanAkunSiswa(
+                'akun_siswa_diperbarui',
+                'Data akun siswa berubah',
+                "Data akun siswa {$siswa->nm_siswa} telah diperbarui.",
+                $siswa,
+                [
+                    'id_siswa' => $siswa->id_siswa,
+                    'id_rooms_lama' => $kelasLama,
+                    'id_rooms' => $siswa->id_rooms,
+                    'field_diubah' => array_keys(array_diff_assoc($siswa->only(array_keys($dataLama)), $dataLama)),
+                ],
+            );
+        }
+
         return redirect()->route('siswa.data.index')->with('success', 'Data siswa berhasil diperbarui.');
     }
 
     public function destroy(Siswa $siswa)
     {
+        $namaSiswa = $siswa->nm_siswa;
+        $idSiswa = $siswa->id_siswa;
+        $idRooms = $siswa->id_rooms;
         $siswa->delete();
 
+        $this->notifikasiService->kirim(
+            $this->notifikasiService->adminLain(session('user_type') === 'admin' ? (int) session('user_id') : null),
+            'akun_siswa_dihapus',
+            'Akun siswa dihapus',
+            "Akun siswa {$namaSiswa} telah dihapus.",
+            route('admin.dashboard', [], false),
+            ['id_siswa' => $idSiswa, 'id_rooms' => $idRooms],
+        );
+        $this->kirimGuruKelas($idRooms, 'akun_siswa_dihapus', 'Siswa keluar dari kelas', "{$namaSiswa} tidak lagi terdaftar sebagai siswa di kelas Anda.", ['id_siswa' => $idSiswa]);
+
         return redirect()->route('siswa.data.index')->with('success', 'Data siswa berhasil dihapus.');
+    }
+
+    private function kirimPerubahanAkunSiswa(string $jenis, string $judul, string $pesan, Siswa $siswa, array $metadata): void
+    {
+        $this->notifikasiService->kirim(
+            $this->notifikasiService->adminLain(session('user_type') === 'admin' ? (int) session('user_id') : null),
+            $jenis,
+            $judul,
+            $pesan,
+            route('admin.dashboard', [], false),
+            $metadata,
+        );
+
+        $idKelas = array_unique(array_filter([
+            $siswa->id_rooms,
+            $metadata['id_rooms_lama'] ?? null,
+        ]));
+        foreach ($idKelas as $idRooms) {
+            $this->kirimGuruKelas((int) $idRooms, $jenis, $judul, $pesan, $metadata);
+        }
+    }
+
+    private function kirimGuruKelas(?int $idRooms, string $jenis, string $judul, string $pesan, array $metadata): void
+    {
+        if (! $idRooms) {
+            return;
+        }
+
+        $this->notifikasiService->kirim(
+            $this->notifikasiService->guruUntukKelas($idRooms),
+            $jenis,
+            $judul,
+            $pesan,
+            route('guru.dashboard', [], false),
+            $metadata,
+        );
     }
 }
