@@ -24,9 +24,6 @@ use App\Http\Controllers\KuisController;
 use App\Http\Controllers\MataPelajaranController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\RekapKuisController;
-use App\Http\Controllers\Siswa\EvaluasiSiswaController;
-use App\Http\Controllers\Siswa\NotifikasiPrSiswaController;
-use App\Http\Controllers\Siswa\PembelajaranSiswaController;
 use App\Http\Controllers\Siswa\SiswaController;
 use App\Http\Middleware\EnsureAuthenticated;
 use App\Http\Middleware\EnsureRole;
@@ -44,11 +41,12 @@ Route::get('/beranda', function () {
     if ($type === 'admin') {
         return redirect('/admin/dashboard');
     }
-    if ($type === 'siswa') {
-        return redirect('/siswa/dashboard');
+    if ($type === 'guru') {
+        return redirect('/guru/dashboard');
     }
 
-    return redirect('/guru/dashboard');
+    session()->flush();
+    return redirect('/login');
 })->name('beranda');
 
 Route::get('/', function () {
@@ -59,11 +57,12 @@ Route::get('/', function () {
     if ($type === 'admin') {
         return redirect('/admin/dashboard');
     }
-    if ($type === 'siswa') {
-        return redirect('/siswa/dashboard');
+    if ($type === 'guru') {
+        return redirect('/guru/dashboard');
     }
 
-    return redirect('/guru/dashboard');
+    session()->flush();
+    return redirect('/login');
 });
 
 Route::get('/dashboard', function () {
@@ -74,11 +73,12 @@ Route::get('/dashboard', function () {
     if ($type === 'admin') {
         return redirect('/admin/dashboard');
     }
-    if ($type === 'siswa') {
-        return redirect('/siswa/dashboard');
+    if ($type === 'guru') {
+        return redirect('/guru/dashboard');
     }
 
-    return redirect('/guru/dashboard');
+    session()->flush();
+    return redirect('/login');
 })->name('dashboard');
 
 Route::middleware([EnsureAuthenticated::class, EnsureRole::class.':admin,guru,siswa'])->prefix('notifikasi')->name('notifikasi.')->group(function () {
@@ -215,45 +215,6 @@ Route::middleware([EnsureAuthenticated::class])->group(function () {
         Route::get('/data/{guru}/edit', [DataGuruController::class, 'edit'])->name('data.edit');
         Route::put('/data/{guru}', [DataGuruController::class, 'update'])->name('data.update');
         Route::delete('/data/{guru}', [DataGuruController::class, 'destroy'])->name('data.destroy');
-    });
-
-    // 6. Siswa Dashboard & Learning Engine (Role: Siswa)
-    Route::middleware([EnsureRole::class.':siswa'])->prefix('siswa')->name('siswa.')->group(function () {
-        Route::get('/dashboard', [SiswaController::class, 'dashboard'])->name('dashboard');
-        Route::get('/beranda', [SiswaController::class, 'dashboard']);
-        Route::get('/profil', [SiswaController::class, 'profile'])->name('profile');
-        Route::put('/profil', [SiswaController::class, 'updateProfile'])->name('profile.update');
-        Route::put('/password', [SiswaController::class, 'updatePassword'])->name('password.update');
-        Route::get('/mapel', [PembelajaranSiswaController::class, 'mapelIndex'])->name('mapel.index');
-        Route::get('/mapel/{idMapel}', [PembelajaranSiswaController::class, 'materiIndex'])->name('materi.index');
-        Route::get('/sub-bab/{idSubBab}/materi', [PembelajaranSiswaController::class, 'subBabMateri'])->name('sub_bab.materi');
-        Route::get('/materi/{idMateri}', [PembelajaranSiswaController::class, 'viewMateri'])->name('materi.view');
-        Route::get('/materi/{idMateri}/download', [PembelajaranSiswaController::class, 'downloadPdf'])->name('materi.download');
-
-        // Ujian Online Resmi CBT Siswa (Sahabat Belajar)
-        Route::get('/ujian', [EvaluasiSiswaController::class, 'daftarUjian'])->name('ujian.index');
-        Route::get('/ujian/{idQuiz}/petunjuk', [EvaluasiSiswaController::class, 'petunjukUjian'])->name('ujian.petunjuk');
-        Route::get('/ujian/{idQuiz}/play', [EvaluasiSiswaController::class, 'playUjian'])->name('ujian.play');
-        Route::post('/ujian/{idQuiz}/submit', [EvaluasiSiswaController::class, 'submitUjian'])->name('ujian.submit');
-        Route::get('/ujian/{idQuiz}/result', [EvaluasiSiswaController::class, 'resultUjian'])->name('ujian.result');
-
-        // Kuis Evaluasi Materi Pembelajaran (Sub-Bab)
-        Route::get('/quiz/{idQuiz}/play', [EvaluasiSiswaController::class, 'playQuiz'])->name('quiz.play');
-        Route::post('/quiz/{idQuiz}/submit', [EvaluasiSiswaController::class, 'submitQuiz'])->name('quiz.submit');
-        Route::get('/quiz/{idQuiz}/result', [EvaluasiSiswaController::class, 'resultQuiz'])->name('quiz.result');
-
-        // Jadwal Mapel Siswa (read-only)
-        Route::get('/jadwal-mapel', [PembelajaranSiswaController::class, 'jadwalIndex'])->name('jadwal_mapel.index');
-        Route::get('/jadwal', [PembelajaranSiswaController::class, 'jadwalIndex'])->name('jadwal.index');
-
-    }); // end siswa group
-
-    // Notifikasi PR Siswa (Role: Siswa, serta Guru & Admin untuk pengujian portal siswa)
-    Route::middleware([EnsureRole::class.':siswa,guru,admin'])->prefix('siswa/notifikasi-pr')->name('siswa.notifikasi_pr.')->group(function () {
-        Route::get('/', [NotifikasiPrSiswaController::class, 'index'])->name('index');
-        Route::get('/{id}', [NotifikasiPrSiswaController::class, 'show'])->name('show');
-        Route::post('/{id}/baca', [NotifikasiPrSiswaController::class, 'tandaiBaca'])->name('tandai_baca');
-        Route::post('/baca-semua', [NotifikasiPrSiswaController::class, 'tandaiBacaSemua'])->name('baca_semua');
     });
 
     // 7. Akun Siswa CRUD (Role: Admin & Guru)
