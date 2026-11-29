@@ -50,6 +50,11 @@ class Siswa extends Authenticatable
         return $this->belongsTo(Kelas::class, 'id_rooms', 'id_rooms');
     }
 
+    public function mataPelajaran()
+    {
+        return $this->hasMany(MataPelajaran::class, 'id_rooms', 'id_rooms');
+    }
+
     public function notifikasis()
     {
         return $this->hasMany(Notifikasi::class, 'id_siswa', 'id_siswa');

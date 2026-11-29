@@ -19,9 +19,8 @@ class AutentikasiController extends Controller
         if (session()->has('user_id')) {
             return match (session('user_type')) {
                 'admin' => redirect()->route('admin.dashboard'),
-                'siswa' => redirect()->route('siswa.dashboard'),
                 'guru' => redirect()->route('guru.dashboard'),
-                default => redirect()->route('login'),
+                default => tap(redirect()->route('login'), fn () => Session::flush()),
             };
         }
 
@@ -81,7 +80,7 @@ class AutentikasiController extends Controller
         }
         if ($rawUsername === '') {
             return back()
-                ->withErrors(['identity' => 'NISN / NIP / Username wajib diisi.'])
+                ->withErrors(['identity' => 'NIP / Username wajib diisi.'])
                 ->withInput();
         }
 
@@ -97,23 +96,11 @@ class AutentikasiController extends Controller
             return back()->with('error', "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.");
         }
 
-        // 1. Siswa Check (10 Digit NISN)
-        if (($selectedRole === null || $selectedRole === 'siswa') && $len === 10 && ctype_digit($rawUsername)) {
-            $siswa = Siswa::where('nisn', $rawUsername)->first();
-            if ($siswa && $this->verifyPassword($password, $siswa->password)) {
-                RateLimiter::clear($throttleKey);
-                Session::put([
-                    'user_id' => $siswa->id_siswa,
-                    'user_type' => 'siswa',
-                    'user_name' => $siswa->nm_siswa,
-                    'id_user' => $siswa->id_siswa,
-                ]);
-
-                return redirect('/siswa/dashboard');
-            }
+        if ($selectedRole === 'siswa') {
+            return back()->with('error', 'Login siswa hanya tersedia di aplikasi mobile Binaro.')->withInput();
         }
 
-        // 2. Guru Check (18 Digit NIP)
+        // 1. Guru Check (18 Digit NIP)
         if (($selectedRole === null || $selectedRole === 'guru') && $len === 18 && ctype_digit($rawUsername)) {
             $guru = Guru::where('nip', $rawUsername)->first();
             if ($guru && $this->verifyPassword($password, $guru->password)) {
@@ -183,42 +170,20 @@ class AutentikasiController extends Controller
             return redirect('/guru/dashboard');
         }
 
-        // 5. Siswa Flexible Check (nisn, username, email, nm_siswa, or shortcut)
-        $siswa = null;
-        if ($selectedRole === null || $selectedRole === 'siswa') {
-            $siswa = Siswa::where('nisn', $rawUsername)
+        // 4. Tolak login siswa di portal web (siswa hanya memakai aplikasi mobile)
+        if ($selectedRole === null) {
+            $isSiswa = Siswa::where('nisn', $rawUsername)
                 ->orWhere('username', $rawUsername)
                 ->orWhere('email', $rawUsername)
-                ->orWhereRaw('LOWER(nisn) = ?', [$lowerUsername])
-                ->orWhereRaw('LOWER(username) = ?', [$lowerUsername])
-                ->orWhereRaw('LOWER(email) = ?', [$lowerUsername])
-                ->first();
-
-            if (! $siswa && in_array($lowerUsername, ['siswa', 'siswa demo', 'murid'])) {
-                $siswa = Siswa::first();
+                ->exists();
+            if ($isSiswa || in_array($lowerUsername, ['siswa', 'siswa demo', 'murid'])) {
+                return back()->with('error', 'Login siswa hanya tersedia di aplikasi mobile Binaro.')->withInput();
             }
         }
 
-        if ($siswa && $this->verifyPassword($password, $siswa->password)) {
-            RateLimiter::clear($throttleKey);
-            Session::put([
-                'user_id' => $siswa->id_siswa,
-                'user_type' => 'siswa',
-                'user_name' => $siswa->nm_siswa,
-                'login' => true,
-                'role' => 'siswa',
-                'id_user' => $siswa->id_siswa,
-                'nama' => $siswa->nm_siswa,
-                'nis' => $siswa->nisn,
-                'id_rooms' => $siswa->id_rooms ?? null,
-            ]);
+        RateLimiter::hit($throttleKey, 30);
 
-            return redirect('/siswa/dashboard');
-        }
-
-        RateLimiter::hit($throttleKey, 900);
-
-        return back()->with('error', 'NISN / NIP / Username atau Password salah.')->withInput();
+        return back()->with('error', 'NIP / Username atau Password salah.')->withInput();
     }
 
     public function logout()

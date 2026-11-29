@@ -152,7 +152,7 @@ class AutentikasiApiController extends ApiController
             ], 'Login admin berhasil! Selamat datang, '.$admin->nama_admin);
         }
 
-        RateLimiter::hit($throttleKey, 60);
+        RateLimiter::hit($throttleKey, 30);
 
         return $this->error('NISN atau Password salah.', 401);
     }
