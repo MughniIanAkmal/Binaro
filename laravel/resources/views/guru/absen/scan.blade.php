@@ -27,7 +27,7 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <h1 class="text-xl font-black text-slate-900 leading-tight">
-                Absensi & Presensi Siswa {{ $kelas->pararel ?? 'Tanpa Kelas' }}
+                Absensi & Presensi Siswa {{ $kelas->paralel ?? 'Tanpa Kelas' }}
             </h1>
             <p class="text-xs text-slate-500 mt-1">
                 Pindai QR code siswa atau status kehadiran siswa
@@ -38,10 +38,10 @@
             {{-- Pilih kelas: guru ter-lock hanya melihat kelasnya --}}
             <form method="GET" action="{{ route('guru.absen.index') }}" class="flex items-center gap-2">
                 <label class="text-[11px] font-bold text-slate-500">Kelas</label>
-                <select name="id_rooms" onchange="this.form.submit()" {{ count($kelasList) <= 1 ? 'disabled title="Guru ini ter-lock ke satu kelas"' : '' }}
+                <select name="id_kelas" onchange="this.form.submit()" {{ count($kelasList) <= 1 ? 'disabled title="Guru ini ter-lock ke satu kelas"' : '' }}
                         class="px-3 py-2 text-xs bg-white border border-slate-200/90 rounded-xl text-slate-700 font-semibold focus:outline-none focus:border-primary {{ count($kelasList) <= 1 ? 'opacity-70 cursor-not-allowed' : '' }}">
                     @foreach($kelasList as $k)
-                        <option value="{{ $k->id_rooms }}" {{ ($kelasId ?? null) === $k->id_rooms ? 'selected' : '' }}>{{ $k->pararel }}</option>
+                        <option value="{{ $k->id_kelas }}" {{ ($kelasId ?? null) === $k->id_kelas ? 'selected' : '' }}>{{ $k->paralel }}</option>
                     @endforeach
                 </select>
             </form>
@@ -69,7 +69,7 @@
     <div class="bg-slate-900 text-white rounded-2xl px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
         <p class="text-xs font-bold">
             <i class="fas fa-lock text-[11px] mr-1.5"></i>
-            Presensi {{ $kelas->pararel }} tanggal {{ $selectedDate ? \Carbon\Carbon::parse($selectedDate)->translatedFormat('d F Y') : $tanggalAbsen }} telah dikunci
+            Presensi {{ $kelas->paralel }} tanggal {{ $selectedDate ? \Carbon\Carbon::parse($selectedDate)->translatedFormat('d F Y') : $tanggalAbsen }} telah dikunci
             @if($absensiKunci->guru)
                 &mdash; oleh {{ $absensiKunci->guru->nama_guru }} pukul {{ \Carbon\Carbon::parse($absensiKunci->kunci_pada)->format('H.i') }} WIB
             @endif

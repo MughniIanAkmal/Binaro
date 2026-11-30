@@ -104,7 +104,7 @@ class AbsensiService
             return false;
         }
 
-        return AbsensiKunci::where('tanggal', $tanggal)->where('id_rooms', $idRooms)->exists();
+        return AbsensiKunci::where('tanggal', $tanggal)->where('id_kelas', $idRooms)->exists();
     }
 
     /**
@@ -148,7 +148,7 @@ class AbsensiService
         if ($existing && $existing->status !== 'Alpa') {
             return [
                 'hasil' => 'duplikat',
-                'message' => "{$siswa->nm_siswa} sudah absen hari ini.",
+                'message' => "{$siswa->nama_siswa} sudah absen hari ini.",
                 'siswa' => $siswa,
                 'absen' => $existing,
             ];
@@ -168,7 +168,7 @@ class AbsensiService
                 'waktu_absen' => $waktu,
             ]);
             $absen = $existing;
-            $message = "Hadir: {$siswa->nm_siswa} (Alpa otomatis diperbarui)";
+            $message = "Hadir: {$siswa->nama_siswa} (Alpa otomatis diperbarui)";
         } else {
             $absen = Absen::create([
                 'id_guru' => $idGuru,
@@ -180,7 +180,7 @@ class AbsensiService
                 'tanggal' => $today,
                 'waktu_absen' => $waktu,
             ]);
-            $message = "Hadir: {$siswa->nm_siswa}";
+            $message = "Hadir: {$siswa->nama_siswa}";
         }
 
         return [
@@ -225,10 +225,10 @@ class AbsensiService
         }
 
         $existingIds = Absen::whereDate('tanggal', $tanggal)
-            ->when($idRooms, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_rooms', $idRooms)))
+            ->when($idRooms, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_kelas', $idRooms)))
             ->pluck('id_siswa')->toArray();
 
-        $missing = Siswa::when($idRooms, fn ($q) => $q->where('id_rooms', $idRooms))
+        $missing = Siswa::when($idRooms, fn ($q) => $q->where('id_kelas', $idRooms))
             ->when(! empty($existingIds), fn ($q) => $q->whereNotIn('id_siswa', $existingIds))
             ->get(['id_siswa']);
 

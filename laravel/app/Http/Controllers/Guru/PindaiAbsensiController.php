@@ -31,19 +31,19 @@ class PindaiAbsensiController extends Controller
 
         // Kelas dinamis: default kelas yang di-lock guru, bisa diganti via
         // dropdown kalau guru tidak di-lock. Tidak ada lagi hardcode 4B.
-        $kelasId = (int) $request->input('id_rooms', $guru?->lockedKelasId() ?? 0);
-        $kelas = $kelasId ? Kelas::find($kelasId) : Kelas::orderBy('tingkat')->orderBy('pararel')->first();
-        $kelasId = $kelas?->id_rooms;
+        $kelasId = (int) $request->input('id_kelas', $guru?->lockedKelasId() ?? 0);
+        $kelas = $kelasId ? Kelas::find($kelasId) : Kelas::orderBy('tingkat')->orderBy('paralel')->first();
+        $kelasId = $kelas?->id_kelas;
 
         // Dropdown kelas: guru yang di-lock hanya melihat kelasnya.
         $kelasList = ($guru?->lockedKelasId())
-            ? Kelas::where('id_rooms', $guru->lockedKelasId())->orderBy('pararel')->get()
-            : Kelas::orderBy('tingkat')->orderBy('pararel')->get();
+            ? Kelas::where('id_kelas', $guru->lockedKelasId())->orderBy('paralel')->get()
+            : Kelas::orderBy('tingkat')->orderBy('paralel')->get();
 
         // Siswa kelas ini — tanpa fallback campur kelas.
         $siswas = Siswa::with('kelas', 'barcode')
-            ->when($kelasId, fn ($q) => $q->where('id_rooms', $kelasId))
-            ->orderBy('nm_siswa')->get();
+            ->when($kelasId, fn ($q) => $q->where('id_kelas', $kelasId))
+            ->orderBy('nama_siswa')->get();
 
         // Ambil data absensi hari ini
         $hariIni = Absen::with('siswa.kelas')
@@ -69,7 +69,7 @@ class PindaiAbsensiController extends Controller
             return [
                 'id_siswa' => $s->id_siswa,
                 'no_urut' => $noUrut,
-                'nama' => $s->nm_siswa,
+                'nama' => $s->nama_siswa,
                 'nisn' => $s->nisn,
                 'kelas' => $s->nama_kelas,
                 'status' => $status,
@@ -102,7 +102,7 @@ class PindaiAbsensiController extends Controller
         $namaBelumAbsen = $siswaBelum ? $siswaBelum['nama'] : 'Semua sudah presensi';
 
         // Pindaian terakhir yang nyata untuk kelas ini (waktu_absen paling akhir) — tanpa data demo
-        $absenTerakhir = $hariIni->first(fn ($a) => $a->siswa && $a->siswa->id_rooms === $kelasId);
+        $absenTerakhir = $hariIni->first(fn ($a) => $a->siswa && $a->siswa->id_kelas === $kelasId);
         $terakhirPindai = $absenTerakhir ? $daftarKehadiran->firstWhere('id_siswa', $absenTerakhir->id_siswa) : null;
 
         $tercatatCount = $hariIni->count();
@@ -111,13 +111,13 @@ class PindaiAbsensiController extends Controller
         // Status kunci finalisasi dari database (per tanggal + kelas)
         $absensiKunci = AbsensiKunci::with('guru')
             ->where('tanggal', $today)
-            ->when($kelasId, fn ($q) => $q->where('id_rooms', $kelasId))
+            ->when($kelasId, fn ($q) => $q->where('id_kelas', $kelasId))
             ->first();
         $isLocked = (bool) $absensiKunci;
 
         $daftarNama = $siswas->map(fn ($s) => [
             'id' => $s->id_siswa,
-            'nama' => $s->nm_siswa,
+            'nama' => $s->nama_siswa,
             'nisn' => $s->nisn,
             'kelas' => $s->nama_kelas,
         ])->values();
@@ -188,8 +188,8 @@ class PindaiAbsensiController extends Controller
         $today = today()->toDateString();
         $guru = Guru::find(session('user_id')) ?? Guru::first();
 
-        $idRooms = (int) ($request->input('id_rooms') ?: ($guru?->lockedKelasId() ?? 0));
-        $kelas = $idRooms ? Kelas::find($idRooms) : Kelas::orderBy('tingkat')->orderBy('pararel')->first();
+        $idRooms = (int) ($request->input('id_kelas') ?: ($guru?->lockedKelasId() ?? 0));
+        $kelas = $idRooms ? Kelas::find($idRooms) : Kelas::orderBy('tingkat')->orderBy('paralel')->first();
         if (! $kelas) {
             return response()->json([
                 'status' => 'error',
@@ -198,20 +198,20 @@ class PindaiAbsensiController extends Controller
         }
 
         // Siswa kelas ini yang belum discan langsung menjadi Alpa saat dikunci.
-        $jumlahAlpaBaru = $this->absensiService->ensureAlphaOtomatis($today, $kelas->id_rooms);
+        $jumlahAlpaBaru = $this->absensiService->ensureAlphaOtomatis($today, $kelas->id_kelas);
 
         AbsensiKunci::updateOrCreate(
-            ['tanggal' => $today, 'id_rooms' => $kelas->id_rooms],
+            ['tanggal' => $today, 'id_kelas' => $kelas->id_kelas],
             ['id_guru' => $guru?->id_guru, 'kunci_pada' => now()]
         );
 
         if ($jumlahAlpaBaru > 0) {
             $this->kirimAbsensiPenting(
-                $kelas->id_rooms,
+                $kelas->id_kelas,
                 'presensi_dikunci',
                 'Presensi kelas dikunci',
-                "Presensi kelas {$kelas->pararel} dikunci. {$jumlahAlpaBaru} siswa yang belum tercatat ditetapkan Alpa.",
-                ['id_kelas' => $kelas->id_rooms, 'tanggal' => $today, 'jumlah_alpa' => $jumlahAlpaBaru],
+                "Presensi kelas {$kelas->paralel} dikunci. {$jumlahAlpaBaru} siswa yang belum tercatat ditetapkan Alpa.",
+                ['id_kelas' => $kelas->id_kelas, 'tanggal' => $today, 'jumlah_alpa' => $jumlahAlpaBaru],
             );
         }
 
@@ -219,11 +219,11 @@ class PindaiAbsensiController extends Controller
             return response()->json([
                 'status' => 'ok',
                 'success' => true,
-                'message' => 'Presensi '.$kelas->pararel.' hari ini berhasil disimpan & dikunci. Siswa yang belum discan ditetapkan Alpa.',
+                'message' => 'Presensi '.$kelas->paralel.' hari ini berhasil disimpan & dikunci. Siswa yang belum discan ditetapkan Alpa.',
             ]);
         }
 
-        return back()->with('success', 'Presensi kelas '.$kelas->pararel.' berhasil disimpan dan dikunci.');
+        return back()->with('success', 'Presensi kelas '.$kelas->paralel.' berhasil disimpan dan dikunci.');
     }
 
     /**
@@ -245,10 +245,10 @@ class PindaiAbsensiController extends Controller
 
         // Presensi kelas yang sudah dikunci tidak bisa diubah lagi.
         $siswa = Siswa::with('kelas')->find($data['id_siswa']);
-        if ($this->absensiService->isTerkunci($tanggal, $siswa?->id_rooms)) {
+        if ($this->absensiService->isTerkunci($tanggal, $siswa?->id_kelas)) {
             return response()->json([
                 'status' => 'terkunci',
-                'message' => 'Presensi '.$siswa->kelas->pararel.' tanggal tersebut sudah dikunci — status tidak dapat diubah.',
+                'message' => 'Presensi '.$siswa->kelas->paralel.' tanggal tersebut sudah dikunci — status tidak dapat diubah.',
             ], 423);
         }
 
@@ -290,13 +290,13 @@ class PindaiAbsensiController extends Controller
 
         if (! $absenSebelumnya || $absenSebelumnya->status !== $data['status'] || $absenSebelumnya->keterangan !== $keterangan) {
             $this->kirimAbsensiPenting(
-                (int) $siswa->id_rooms,
+                (int) $siswa->id_kelas,
                 'status_absensi_berubah',
                 'Status absensi siswa berubah',
-                "Status absensi {$siswa->nm_siswa} berubah menjadi {$data['status']}.",
+                "Status absensi {$siswa->nama_siswa} berubah menjadi {$data['status']}.",
                 [
                     'id_siswa' => $siswa->id_siswa,
-                    'id_kelas' => $siswa->id_rooms,
+                    'id_kelas' => $siswa->id_kelas,
                     'status' => $data['status'],
                     'tanggal' => $tanggal,
                 ],
@@ -306,10 +306,10 @@ class PindaiAbsensiController extends Controller
         return response()->json([
             'status' => 'ok',
             'success' => true,
-            'message' => "Status presensi {$siswa->nm_siswa} diperbarui menjadi {$data['status']}.",
+            'message' => "Status presensi {$siswa->nama_siswa} diperbarui menjadi {$data['status']}.",
             'siswa' => [
                 'id_siswa' => $siswa->id_siswa,
-                'nama' => $siswa->nm_siswa,
+                'nama' => $siswa->nama_siswa,
                 'status' => $data['status'],
                 'jam' => $waktu->format('H.i').' WIB',
                 'keterangan' => $keterangan,
@@ -331,10 +331,10 @@ class PindaiAbsensiController extends Controller
         // Presensi kelas yang sudah dikunci tidak bisa menerima scan baru.
         $barcodeAwal = $this->absensiService->resolusiBarcode($data['kode']);
         $siswaAwal = $barcodeAwal?->siswa;
-        if ($siswaAwal && $this->absensiService->isTerkunci(today()->toDateString(), $siswaAwal->id_rooms)) {
+        if ($siswaAwal && $this->absensiService->isTerkunci(today()->toDateString(), $siswaAwal->id_kelas)) {
             return response()->json([
                 'status' => 'terkunci',
-                'message' => 'Presensi '.$siswaAwal->kelas->pararel.' hari ini sudah dikunci — scan tidak dapat dicatat lagi.',
+                'message' => 'Presensi '.$siswaAwal->kelas->paralel.' hari ini sudah dikunci — scan tidak dapat dicatat lagi.',
             ], 423);
         }
 
@@ -360,16 +360,16 @@ class PindaiAbsensiController extends Controller
             $siswa = $hasil['siswa'];
             $status = $hasil['upgrade'] ? 'hadir_dari_alpa' : 'terlambat';
             $pesan = $hasil['upgrade']
-                ? "Absensi {$siswa->nm_siswa} diperbarui dari Alpa menjadi Hadir melalui pemindaian QR."
-                : "Absensi {$siswa->nm_siswa} tercatat terlambat melalui pemindaian QR.";
+                ? "Absensi {$siswa->nama_siswa} diperbarui dari Alpa menjadi Hadir melalui pemindaian QR."
+                : "Absensi {$siswa->nama_siswa} tercatat terlambat melalui pemindaian QR.";
             $this->kirimAbsensiPenting(
-                (int) $siswa->id_rooms,
+                (int) $siswa->id_kelas,
                 'absensi_qr_penting',
                 'Perubahan penting absensi',
                 $pesan,
                 [
                     'id_siswa' => $siswa->id_siswa,
-                    'id_kelas' => $siswa->id_rooms,
+                    'id_kelas' => $siswa->id_kelas,
                     'status' => $status,
                     'tanggal' => today()->toDateString(),
                 ],
@@ -382,7 +382,7 @@ class PindaiAbsensiController extends Controller
             'message' => $hasil['message'],
             'siswa' => [
                 'id' => $hasil['siswa']->id_siswa,
-                'nama' => $hasil['siswa']->nm_siswa,
+                'nama' => $hasil['siswa']->nama_siswa,
                 'nisn' => $hasil['siswa']->nisn,
                 'kelas' => $hasil['siswa']->nama_kelas,
             ],

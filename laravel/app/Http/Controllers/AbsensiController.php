@@ -24,7 +24,7 @@ class AbsensiController extends Controller
     {
         $guru = Guru::find(session('user_id'));
         $selectedDate = $request->input('tanggal', now()->toDateString());
-        $selectedKelas = $request->input('id_rooms');
+        $selectedKelas = $request->input('id_kelas');
         $selectedStatus = $request->input('status');
 
         // Alpha otomatis untuk hari ini (lewat batas tutup) & hari lalu
@@ -33,10 +33,10 @@ class AbsensiController extends Controller
         // Status finalisasi (kunci) untuk tanggal+kelas yang sedang dilihat
         $isTerkunciRekap = $this->absensiService->isTerkunci($selectedDate, $selectedKelas ? (int) $selectedKelas : null);
 
-        $totalSiswa = Siswa::when($selectedKelas, fn ($q) => $q->where('id_rooms', $selectedKelas))->count();
+        $totalSiswa = Siswa::when($selectedKelas, fn ($q) => $q->where('id_kelas', $selectedKelas))->count();
 
         $absensToday = Absen::whereDate('tanggal', $selectedDate)
-            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_rooms', $selectedKelas)))
+            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_kelas', $selectedKelas)))
             ->get();
 
         $hadir = $absensToday->where('status', 'Hadir')->count();
@@ -59,21 +59,21 @@ class AbsensiController extends Controller
                 $join->on('siswa.id_siswa', '=', 'absen.id_siswa')->whereDate('absen.tanggal', $selectedDate);
             })
             ->leftJoin('guru as pencatat', 'absen.id_guru', '=', 'pencatat.id_guru')
-            ->leftJoin('kelas', 'siswa.id_rooms', '=', 'kelas.id_rooms')
+            ->leftJoin('kelas', 'siswa.id_kelas', '=', 'kelas.id_kelas')
             ->select([
-                'siswa.id_siswa', 'siswa.nm_siswa', 'siswa.nisn', 'siswa.id_rooms',
-                'kelas.pararel as nama_kelas', 'absen.id_absen', 'absen.metode',
+                'siswa.id_siswa', 'siswa.nama_siswa', 'siswa.nisn', 'siswa.id_kelas',
+                'kelas.paralel as nama_kelas', 'absen.id_absen', 'absen.metode',
                 'absen.status', 'absen.keterangan', 'absen.waktu_absen', 'pencatat.nama_guru as nama_guru_pencatat',
             ]);
 
         if ($selectedKelas) {
-            $query->where('siswa.id_rooms', $selectedKelas);
+            $query->where('siswa.id_kelas', $selectedKelas);
         }
         if ($selectedStatus) {
             $query->where('absen.status', $selectedStatus);
         }
 
-        $siswaList = $query->orderBy('siswa.nm_siswa')->paginate(20)->withQueryString();
+        $siswaList = $query->orderBy('siswa.nama_siswa')->paginate(20)->withQueryString();
 
         $alpaAlertSiswaIds = Absen::where('status', 'Alpa')
             ->where('tanggal', '>=', now()->subDays(7)->toDateString())
@@ -92,7 +92,7 @@ class AbsensiController extends Controller
     {
         $guru = Guru::find(session('user_id'));
         $selectedDate = $request->input('tanggal', now()->toDateString());
-        $selectedKelas = $request->input('id_rooms');
+        $selectedKelas = $request->input('id_kelas');
         $selectedStatus = $request->input('status');
 
         $this->absensiService->ensureAlphaOtomatis($selectedDate);
@@ -102,24 +102,24 @@ class AbsensiController extends Controller
                 $join->on('siswa.id_siswa', '=', 'absen.id_siswa')->whereDate('absen.tanggal', $selectedDate);
             })
             ->leftJoin('guru as pencatat', 'absen.id_guru', '=', 'pencatat.id_guru')
-            ->leftJoin('kelas', 'siswa.id_rooms', '=', 'kelas.id_rooms')
+            ->leftJoin('kelas', 'siswa.id_kelas', '=', 'kelas.id_kelas')
             ->select([
-                'siswa.id_siswa', 'siswa.nm_siswa', 'siswa.nisn', 'siswa.id_rooms',
-                'kelas.pararel as nama_kelas', 'absen.metode',
+                'siswa.id_siswa', 'siswa.nama_siswa', 'siswa.nisn', 'siswa.id_kelas',
+                'kelas.paralel as nama_kelas', 'absen.metode',
                 'absen.status', 'absen.keterangan', 'absen.waktu_absen',
                 'pencatat.nama_guru as nama_guru_pencatat',
             ]);
 
         if ($selectedKelas) {
-            $query->where('siswa.id_rooms', $selectedKelas);
+            $query->where('siswa.id_kelas', $selectedKelas);
         }
         if ($selectedStatus) {
             $query->where('absen.status', $selectedStatus);
         }
 
-        $rows = $query->orderBy('siswa.nm_siswa')->get();
+        $rows = $query->orderBy('siswa.nama_siswa')->get();
 
-        $namaKelas = Kelas::find($selectedKelas)?->pararel ?? 'Semua Kelas';
+        $namaKelas = Kelas::find($selectedKelas)?->paralel ?? 'Semua Kelas';
         $filename = "Rekap_Absensi_{$namaKelas}_".str_replace('-', '', $selectedDate).'.csv';
 
         $headers = [
@@ -148,7 +148,7 @@ class AbsensiController extends Controller
                 fputcsv($output, [
                     $no++,
                     "'".$row->nisn,
-                    $row->nm_siswa,
+                    $row->nama_siswa,
                     $row->nama_kelas ?? '-',
                     $row->status,
                     $row->waktu_absen ? Carbon::parse($row->waktu_absen)->format('H:i:s') : '-',
@@ -170,14 +170,14 @@ class AbsensiController extends Controller
     {
         $guru = Guru::find(session('user_id'));
         $selectedDate = $request->input('tanggal', now()->toDateString());
-        $selectedKelas = $request->input('id_rooms');
+        $selectedKelas = $request->input('id_kelas');
         $selectedStatus = $request->input('status');
 
         $this->absensiService->ensureAlphaOtomatis($selectedDate);
 
-        $totalSiswa = Siswa::when($selectedKelas, fn ($q) => $q->where('id_rooms', $selectedKelas))->count();
+        $totalSiswa = Siswa::when($selectedKelas, fn ($q) => $q->where('id_kelas', $selectedKelas))->count();
         $absensToday = Absen::whereDate('tanggal', $selectedDate)
-            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_rooms', $selectedKelas)))
+            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_kelas', $selectedKelas)))
             ->get();
 
         $hadir = $absensToday->where('status', 'Hadir')->count();
@@ -190,22 +190,22 @@ class AbsensiController extends Controller
                 $join->on('siswa.id_siswa', '=', 'absen.id_siswa')->whereDate('absen.tanggal', $selectedDate);
             })
             ->leftJoin('guru as pencatat', 'absen.id_guru', '=', 'pencatat.id_guru')
-            ->leftJoin('kelas', 'siswa.id_rooms', '=', 'kelas.id_rooms')
+            ->leftJoin('kelas', 'siswa.id_kelas', '=', 'kelas.id_kelas')
             ->select([
-                'siswa.id_siswa', 'siswa.nm_siswa', 'siswa.nisn', 'siswa.id_rooms',
-                'kelas.pararel as nama_kelas', 'absen.metode',
+                'siswa.id_siswa', 'siswa.nama_siswa', 'siswa.nisn', 'siswa.id_kelas',
+                'kelas.paralel as nama_kelas', 'absen.metode',
                 'absen.status', 'absen.keterangan', 'absen.waktu_absen',
                 'pencatat.nama_guru as nama_guru_pencatat',
             ]);
 
         if ($selectedKelas) {
-            $query->where('siswa.id_rooms', $selectedKelas);
+            $query->where('siswa.id_kelas', $selectedKelas);
         }
         if ($selectedStatus) {
             $query->where('absen.status', $selectedStatus);
         }
 
-        $rows = $query->orderBy('siswa.nm_siswa')->get();
+        $rows = $query->orderBy('siswa.nama_siswa')->get();
 
         return view('admin.absensi.rekap_pdf', compact(
             'rows', 'selectedDate', 'selectedKelas', 'selectedStatus',

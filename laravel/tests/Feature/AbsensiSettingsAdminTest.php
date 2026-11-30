@@ -77,7 +77,7 @@ class AbsensiSettingsAdminTest extends TestCase
         $response->assertDontSee(route('admin.absensi.settings'), false);
     }
 
-    public function test_admin_can_update_absensi_settings_successfully()
+    public function test_admin_can_update_pengaturan_absensi_successfully()
     {
         $response = $this->withSession($this->sessionAdmin())
             ->from(route('admin.qr_absensi.index'))

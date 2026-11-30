@@ -13,7 +13,7 @@ class GuruSeeder extends Seeder
         Guru::create([
             'nip' => '19880101',
             'nama_guru' => 'Ibu Sarah Wijaya, S.Pd.',
-            'no_hp' => '08123456789',
+            'nomor_hp' => '08123456789',
             'password' => Hash::make('password123'),
         ]);
     }

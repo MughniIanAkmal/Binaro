@@ -16,7 +16,7 @@ class AuthApiTest extends TestCase
     {
         return Siswa::create([
             'nisn' => $nisn,
-            'nm_siswa' => 'Siswa '.$nisn,
+            'nama_siswa' => 'Siswa '.$nisn,
             'password' => Hash::make($password),
         ]);
     }
@@ -48,7 +48,7 @@ class AuthApiTest extends TestCase
         // simpan plain password
         $siswa = Siswa::create([
             'nisn' => '222333444',
-            'nm_siswa' => 'Legacy',
+            'nama_siswa' => 'Legacy',
             'password' => 'plainpass', // plain
         ]);
         $this->postJson('/api/login', [

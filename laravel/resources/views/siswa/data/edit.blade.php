@@ -1,7 +1,7 @@
 @extends(session('user_type') === 'siswa' ? 'layouts.siswa' : 'layouts.app')
 
 @section('page_title', 'Edit Data Siswa')
-@section('page_subtitle', 'Ubah informasi siswa ' . ($siswa->nm_siswa ?? '') . '.')
+@section('page_subtitle', 'Ubah informasi siswa ' . ($siswa->nama_siswa ?? '') . '.')
 
 @section('header_actions')
     <a href="{{ route('siswa.data.index') }}"

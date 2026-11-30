@@ -180,7 +180,7 @@
                 <div class="py-2.5 flex items-center justify-between">
                     <div>
                         <p class="font-bold text-slate-800">{{ $g->nama_guru }}</p>
-                        <p class="text-[10px] text-slate-400">NIP: {{ $g->nip ?? '-' }} &bull; {{ $g->no_hp ?? '-' }}</p>
+                        <p class="text-[10px] text-slate-400">NIP: {{ $g->nip ?? '-' }} &bull; {{ $g->nomor_hp ?? '-' }}</p>
                     </div>
                     <a href="{{ route('guru.data.edit', $g->id_guru) }}" class="p-1.5 text-slate-400 hover:text-primary rounded-lg">
                         <i class="fas fa-pen text-[10px]"></i>
@@ -213,8 +213,8 @@
                 @forelse($recentSiswa as $s)
                 <div class="py-2.5 flex items-center justify-between">
                     <div>
-                        <p class="font-bold text-slate-800">{{ $s->nm_siswa }}</p>
-                        <p class="text-[10px] text-slate-400">NISN: {{ $s->nisn }} &bull; {{ $s->kelas?->pararel ?? 'Kelas Aktif' }}</p>
+                        <p class="font-bold text-slate-800">{{ $s->nama_siswa }}</p>
+                        <p class="text-[10px] text-slate-400">NISN: {{ $s->nisn }} &bull; {{ $s->kelas?->paralel ?? 'Kelas Aktif' }}</p>
                     </div>
                     <a href="{{ route('siswa.data.edit', $s->id_siswa) }}" data-open-edit-siswa="{{ $s->id_siswa }}" title="Edit Siswa" aria-label="Edit {{ $s->nm_siswa }}"
                        class="p-1.5 text-slate-400 hover:text-primary rounded-lg transition">

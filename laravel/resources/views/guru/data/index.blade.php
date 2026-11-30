@@ -59,30 +59,34 @@
                         <th class="p-3.5 pl-6">NO</th>
                         <th class="p-3.5">NAMA GURU</th>
                         <th class="p-3.5">NIP</th>
-                        <th class="p-3.5">KELAS (LOCK)</th>
+                        <th class="p-3.5">WALI KELAS</th>
                         <th class="p-3.5">MAPEL DIAJAR</th>
-                        <th class="p-3.5">KONTAK (EMAIL / HP)</th>
+                        <th class="p-3.5 whitespace-nowrap">EMAIL</th>
+                        <th class="p-3.5 whitespace-nowrap">NO. HP</th>
                         <th class="p-3.5">USERNAME</th>
-                        <th class="p-3.5 text-center">AKSI</th>
+                        <th class="p-3.5 whitespace-nowrap">ALAMAT</th>
+                        <th class="p-3.5 text-center sticky right-0 bg-slate-50 z-10 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">AKSI</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @forelse($guru as $index => $item)
-                    <tr class="hover:bg-slate-50/80 transition">
+                    <tr class="group hover:bg-slate-50/80 transition">
                         <td class="p-3.5 pl-6 text-slate-400 font-semibold">{{ $guru->firstItem() + $index }}</td>
-                        <td class="p-3.5">
+                        <td class="p-3.5 whitespace-nowrap">
                             <div class="font-bold text-slate-900">{{ $item->nama_guru }}</div>
-                            <div class="text-[11px] text-slate-400">{{ $item->alamat ? Str::limit($item->alamat, 30) : 'Alamat belum diatur' }}</div>
                         </td>
-                        <td class="p-3.5 font-mono text-slate-700">{{ $item->nip ?? '-' }}</td>
-                        <td class="p-3.5">{{ $item->kelas ? $item->kelas->nama_kelas : '-' }}</td>
-                        <td class="p-3.5">{{ $item->mapel->isNotEmpty() ? $item->mapel->pluck('nama_mapel')->join(', ') : '-' }}</td>
-                        <td class="p-3.5">
-                            <div><i class="fas fa-envelope text-slate-400 mr-1 text-[10px]"></i>{{ $item->email ?? '-' }}</div>
-                            <div class="text-[11px] text-slate-500"><i class="fas fa-phone text-slate-400 mr-1 text-[10px]"></i>{{ $item->no_hp ?? '-' }}</div>
+                        <td class="p-3.5 font-mono text-slate-700 whitespace-nowrap">{{ $item->nip ?? '-' }}</td>
+                        <td class="p-3.5 whitespace-nowrap">{{ $item->kelas ? $item->kelas->nama_kelas : '-' }}</td>
+                        <td class="p-3.5 min-w-[160px]">{{ $item->mapel->isNotEmpty() ? $item->mapel->pluck('nama_mapel')->join(', ') : '-' }}</td>
+                        <td class="p-3.5 whitespace-nowrap">
+                            <i class="fas fa-envelope text-slate-400 mr-1 text-[10px]"></i>{{ $item->email ?? '-' }}
                         </td>
-                        <td class="p-3.5 font-mono text-slate-600">{{ $item->username ?? '-' }}</td>
-                        <td class="p-3.5 text-center">
+                        <td class="p-3.5 font-mono text-slate-600 whitespace-nowrap">
+                            <i class="fas fa-phone text-slate-400 mr-1 text-[10px]"></i>{{ $item->nomor_hp ?? '-' }}
+                        </td>
+                        <td class="p-3.5 font-mono text-slate-600 whitespace-nowrap">{{ $item->username ?? '-' }}</td>
+                        <td class="p-3.5 text-slate-600 min-w-[200px] max-w-[260px]">{{ $item->alamat ?: '-' }}</td>
+                        <td class="p-3.5 text-center sticky right-0 bg-white group-hover:bg-slate-50 z-10 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)] whitespace-nowrap">
                             <div class="inline-flex gap-1.5">
                                 <a href="{{ route('guru.data.edit', $item->id_guru) }}" data-open-edit-guru="{{ $item->id_guru }}" class="px-2.5 py-1 bg-amber-500 hover:bg-accent-deep text-white rounded text-xs font-semibold transition">
                                     <i class="fas fa-edit mr-1"></i>Edit
@@ -100,7 +104,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="p-2"><x-empty-state icon="fa-inbox" title="Belum ada data guru terdaftar." /></td>
+                        <td colspan="10" class="p-2"><x-empty-state icon="fa-inbox" title="Belum ada data guru terdaftar." /></td>
                     </tr>
                     @endforelse
                 </tbody>

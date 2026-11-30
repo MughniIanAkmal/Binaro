@@ -21,7 +21,7 @@ class SemesterController extends Controller
     public function index()
     {
         $semesterAktif = (int) Pengaturan::ambil('semester_aktif', 1);
-        $kelasList = Kelas::orderBy('id_rooms')->get();
+        $kelasList = Kelas::orderBy('id_kelas')->get();
 
         return view('admin.semester.index', compact('semesterAktif', 'kelasList'));
     }

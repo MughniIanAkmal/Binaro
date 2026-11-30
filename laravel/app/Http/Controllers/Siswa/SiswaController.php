@@ -15,17 +15,17 @@ class SiswaController extends Controller
     public function index(Request $request)
     {
         $search = $request->get('search') ?? $request->get('q');
-        $idRooms = $request->get('id_rooms');
+        $idRooms = $request->get('id_kelas');
 
         $siswa = Siswa::with(['kelas', 'barcode'])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('nm_siswa', 'like', "%{$search}%")
+                    $q->where('nama_siswa', 'like', "%{$search}%")
                         ->orWhere('nisn', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%");
                 });
             })
-            ->when($idRooms, fn ($q) => $q->where('id_rooms', $idRooms))
+            ->when($idRooms, fn ($q) => $q->where('id_kelas', $idRooms))
             ->latest('id_siswa')
             ->paginate(10)
             ->withQueryString();
@@ -48,15 +48,15 @@ class SiswaController extends Controller
         $validated = $request->validated();
 
         $data = [
-            'nm_siswa' => trim($validated['nama']),
+            'nama_siswa' => trim($validated['nama']),
             'nisn' => trim($validated['nis']),
             'email' => $validated['email'],
-            'no_hp' => $validated['no_hp'] ?? null,
+            'nomor_hp' => $validated['nomor_hp'] ?? null,
             'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
             'alamat' => $validated['alamat'] ?? null,
             'username' => $validated['username'],
             'password' => $validated['password'], // store plain-text password for backward compatibility
-            'id_rooms' => $validated['id_rooms'] ?? null,
+            'id_kelas' => $validated['id_kelas'] ?? null,
         ];
 
         $newSiswa = Siswa::create($data);
@@ -82,14 +82,14 @@ class SiswaController extends Controller
         $validated = $request->validated();
 
         $data = [
-            'nm_siswa' => trim($validated['nama']),
+            'nama_siswa' => trim($validated['nama']),
             'nisn' => trim($validated['nis']),
             'email' => $validated['email'],
-            'no_hp' => $validated['no_hp'] ?? null,
+            'nomor_hp' => $validated['nomor_hp'] ?? null,
             'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
             'alamat' => $validated['alamat'] ?? null,
             'username' => $validated['username'],
-            'id_rooms' => $validated['id_rooms'] ?? null,
+            'id_kelas' => $validated['id_kelas'] ?? null,
         ];
 
         if (! empty($validated['password'])) {

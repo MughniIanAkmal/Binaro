@@ -22,7 +22,7 @@
                 </div>
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">Rincian Pekerjaan Rumah (PR)</h2>
-                    <p class="text-[11px] text-slate-400">Atribut standar database: nama_pr, id_mapel, tgl_tenggat, deskripsi</p>
+                    <p class="text-[11px] text-slate-400">Atribut standar database: nama_pr, id_mapel, tanggal_tenggat, deskripsi</p>
                 </div>
             </div>
 
@@ -131,7 +131,7 @@
                     <select name="target_kelas" id="target_kelas" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary">
                         <option value="">-- Pilih Kelas --</option>
                         @foreach($kelas as $k)
-                            <option value="{{ $k->id_rooms }}">{{ $k->pararel }} ({{ $k->siswas_count }} Siswa)</option>
+                            <option value="{{ $k->id_kelas }}">{{ $k->paralel }} ({{ $k->siswas_count }} Siswa)</option>
                         @endforeach
                     </select>
                 </div>
@@ -143,8 +143,8 @@
                         @foreach($siswas as $s)
                         <label class="flex items-center gap-2.5 p-1.5 hover:bg-white rounded-lg text-xs cursor-pointer">
                             <input type="checkbox" name="target_siswa[]" value="{{ $s->id_siswa }}" class="rounded text-primary">
-                            <span class="font-bold text-slate-800">{{ $s->nm_siswa }}</span>
-                            <span class="text-[10px] text-slate-400">NISN: {{ $s->nisn }} &bull; {{ $s->kelas->pararel ?? 'Siswa' }}</span>
+                            <span class="font-bold text-slate-800">{{ $s->nama_siswa }}</span>
+                            <span class="text-[10px] text-slate-400">NISN: {{ $s->nisn }} &bull; {{ $s->kelas->paralel ?? 'Siswa' }}</span>
                         </label>
                         @endforeach
                     </div>
@@ -277,7 +277,7 @@ function syncDateTimeAndPreview() {
     const menit = document.getElementById('select_menit').value || '00';
 
     if (tgl) {
-        document.getElementById('tgl_tenggat').value = `${tgl} ${jam}:${menit}:00`;
+        document.getElementById('tanggal_tenggat').value = `${tgl} ${jam}:${menit}:00`;
     }
 
     validateDateTimeLive();

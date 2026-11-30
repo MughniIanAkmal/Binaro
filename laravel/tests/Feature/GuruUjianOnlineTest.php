@@ -43,29 +43,29 @@ class GuruUjianOnlineTest extends TestCase
         );
 
         $this->kelas = Kelas::firstOrCreate(
-            ['pararel' => 'Kelas 4-A'],
+            ['paralel' => 'Kelas 4-A'],
             ['tingkat' => 4]
         );
 
         // Jadwal ampuan: guru mengampu mapel tersebut agar lolos validasi ampuan.
         JadwalMataPelajaran::firstOrCreate(
-            ['id_guru' => $this->guru->id_guru, 'id_mapel' => $this->mapel->id_mapel, 'id_rooms' => $this->kelas->id_rooms],
+            ['id_guru' => $this->guru->id_guru, 'id_mapel' => $this->mapel->id_mapel, 'id_kelas' => $this->kelas->id_kelas],
             ['hari' => 'Senin', 'jam' => '07:00-08:00']
         );
 
         $this->siswa1 = Siswa::create([
-            'nm_siswa' => 'Ahmad Fauzi',
+            'nama_siswa' => 'Ahmad Fauzi',
             'nisn' => '0012345678',
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'jk' => 'L',
             'tgl_lahir' => '2012-05-10',
             'password' => 'password',
         ]);
 
         $this->siswa2 = Siswa::create([
-            'nm_siswa' => 'Siti Nurhaliza',
+            'nama_siswa' => 'Siti Nurhaliza',
             'nisn' => '0012345679',
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'jk' => 'P',
             'tgl_lahir' => '2012-08-15',
             'password' => 'password',

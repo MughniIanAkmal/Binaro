@@ -50,7 +50,7 @@
                 <!-- Footer Summary: paginasi 5 siswa per halaman + lihat semua -->
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
                     <span id="footerCountText">
-                        Menampilkan {{ $totalSiswa }} siswa kelas {{ $kelas->pararel ?? '-' }}
+                        Menampilkan {{ $totalSiswa }} siswa kelas {{ $kelas->paralel ?? '-' }}
                     </span>
                     <div class="flex items-center gap-1.5">
                         <button type="button" id="btnRosterPrev" onclick="gantiHalamanRoster(-1)" aria-label="Halaman sebelumnya"

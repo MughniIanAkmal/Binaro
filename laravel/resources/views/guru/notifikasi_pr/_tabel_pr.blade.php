@@ -24,8 +24,8 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($prs as $idx => $pr)
                     @php
-                        $isExpired = \Carbon\Carbon::parse($pr->tgl_tenggat)->isPast();
-                        $diffForHumans = \Carbon\Carbon::parse($pr->tgl_tenggat)->diffForHumans();
+                        $isExpired = \Carbon\Carbon::parse($pr->tanggal_tenggat)->isPast();
+                        $diffForHumans = \Carbon\Carbon::parse($pr->tanggal_tenggat)->diffForHumans();
                     @endphp
                     <tr class="hover:bg-slate-50/80 transition">
                         <td class="py-3 px-4 text-center font-bold text-slate-400">
@@ -51,7 +51,7 @@
                         </td>
                         <td class="py-3 px-4">
                             <div class="font-bold text-slate-800">
-                                {{ \Carbon\Carbon::parse($pr->tgl_tenggat)->translatedFormat('d M Y') }}, {{ \Carbon\Carbon::parse($pr->tgl_tenggat)->format('H:i') }} WIB
+                                {{ \Carbon\Carbon::parse($pr->tanggal_tenggat)->translatedFormat('d M Y') }}, {{ \Carbon\Carbon::parse($pr->tanggal_tenggat)->format('H:i') }} WIB
                             </div>
                             <div class="mt-0.5">
                                 @if($isExpired)

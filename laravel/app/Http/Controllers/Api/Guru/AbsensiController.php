@@ -33,7 +33,7 @@ class AbsensiController extends ApiController
         }
 
         return $this->success([
-            'siswa' => $hasil['siswa']->nm_siswa,
+            'siswa' => $hasil['siswa']->nama_siswa,
             'nisn' => $hasil['siswa']->nisn,
             'status' => 'Hadir',
             'keterangan' => $hasil['keterangan'],

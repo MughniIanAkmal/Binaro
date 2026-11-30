@@ -109,7 +109,7 @@ class KuisController extends ApiController
                     $guru,
                     'kuis_dikumpulkan',
                     'Pengumpulan kuis baru',
-                    "{$siswa->nm_siswa} telah mengumpulkan {$quiz->judul_quiz}. Silakan periksa hasilnya.",
+                    "{$siswa->nama_siswa} telah mengumpulkan {$quiz->judul_quiz}. Silakan periksa hasilnya.",
                     route('rekap_ujian.index', ['quiz_id' => $quiz->id_quiz], false),
                     ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $quiz->id_quiz, 'id_siswa' => $idSiswa],
                 );

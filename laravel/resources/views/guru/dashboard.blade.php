@@ -166,7 +166,7 @@
                         <p class="font-bold text-slate-800 truncate">{{ $pr->nama_pr ?? $pr->judul ?? 'Tugas PR' }}</p>
                         <p class="text-[10px] text-slate-400">
                             {{ $pr->mataPelajaran?->nama_mapel ?? 'PR' }} &bull;
-                            {{ $pr->tgl_tenggat ? \Carbon\Carbon::parse($pr->tgl_tenggat)->format('d M Y') : '-' }}
+                            {{ $pr->tanggal_tenggat ? \Carbon\Carbon::parse($pr->tanggal_tenggat)->format('d M Y') : '-' }}
                         </p>
                         <p class="text-[10px] text-slate-400">{{ $pr->notifikasi_count }} Notifikasi terkirim</p>
                     </div>

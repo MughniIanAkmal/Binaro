@@ -234,7 +234,7 @@
                             @forelse($kelas->siswas as $siswa)
                             <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-100 hover:border-slate-300 cursor-pointer text-xs transition">
                                 <input type="checkbox" name="target_siswa[]" value="{{ $siswa->id_siswa }}" class="rounded text-primary focus:ring-0 siswa-cb kelas-{{ $kelas->id_kelas }}" {{ in_array($siswa->id_siswa, old('target_siswa', [])) ? 'checked' : '' }}>
-                                <span class="truncate font-medium text-slate-700" title="{{ $siswa->nm_siswa }}">{{ $siswa->nm_siswa }}</span>
+                                <span class="truncate font-medium text-slate-700" title="{{ $siswa->nama_siswa }}">{{ $siswa->nama_siswa }}</span>
                             </label>
                             @empty
                             <span class="text-[11px] text-slate-400 italic col-span-3">Tidak ada data siswa di kelas ini.</span>

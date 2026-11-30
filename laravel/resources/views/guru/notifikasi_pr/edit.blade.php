@@ -72,7 +72,7 @@
                 </div>
 
                 @php
-                    $dt = \Carbon\Carbon::parse($pr->tgl_tenggat);
+                    $dt = \Carbon\Carbon::parse($pr->tanggal_tenggat);
                     $currTanggal = old('tanggal_tenggat', $dt->format('Y-m-d'));
                     $currJam = $dt->format('H');
                     $currMenit = $dt->format('i');
@@ -86,7 +86,7 @@
                     'tanggalValue' => $currTanggal,
                     'jamSelected' => $currJam,
                     'menitSelected' => $currMenit,
-                    'tglTenggatValue' => old('tgl_tenggat', $dt->format('Y-m-d H:i:s')),
+                    'tanggalTenggatValue' => old('tanggal_tenggat', $dt->format('Y-m-d H:i:s')),
                     'showSchoolInfo' => false,
                 ])
 
@@ -207,7 +207,7 @@ function syncEditDateTime() {
     const menit = document.getElementById('select_menit').value || '00';
 
     if (tgl) {
-        document.getElementById('tgl_tenggat').value = `${tgl} ${jam}:${menit}:00`;
+        document.getElementById('tanggal_tenggat').value = `${tgl} ${jam}:${menit}:00`;
     }
 
     validateEditDateTimeLive();

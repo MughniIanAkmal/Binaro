@@ -87,7 +87,7 @@ class AutentikasiApiController extends ApiController
             ->first();
         if ($siswa && $this->verifyPassword($password, $siswa->password)) {
             if (! empty($namaLengkap)) {
-                $dbName = strtolower(trim($siswa->nm_siswa));
+                $dbName = strtolower(trim($siswa->nama_siswa));
                 $inputName = strtolower($namaLengkap);
                 if (! str_contains($dbName, $inputName) && ! str_contains($inputName, $dbName)) {
                     return $this->error('Nama lengkap tidak sesuai dengan data NISN terdaftar.', 401);
@@ -103,15 +103,15 @@ class AutentikasiApiController extends ApiController
                 'user' => [
                     'id_siswa' => $siswa->id_siswa,
                     'nisn' => $siswa->nisn,
-                    'nm_siswa' => $siswa->nm_siswa,
-                    'nama_siswa' => $siswa->nm_siswa,
-                    'nama' => $siswa->nm_siswa,
+                    'nama_siswa' => $siswa->nama_siswa,
+                    'nama_siswa' => $siswa->nama_siswa,
+                    'nama' => $siswa->nama_siswa,
                     'email' => $siswa->email,
-                    'no_hp' => $siswa->no_hp,
+                    'nomor_hp' => $siswa->nomor_hp,
                     'kelas' => $siswa->nama_kelas,
                     'foto_profil' => $siswa->foto_profil,
                 ],
-            ], "Login berhasil! Selamat datang, {$siswa->nm_siswa}");
+            ], "Login berhasil! Selamat datang, {$siswa->nama_siswa}");
         }
 
         // 2. Fallback cek Guru

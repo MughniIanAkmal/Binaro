@@ -44,7 +44,7 @@
                                                     {{ $item->mataPelajaran->nama_mapel ?? '-' }}
                                                 </div>
                                                 <div class="text-[10px] text-slate-600 mt-0.5">
-                                                    {{ $item->kelas->pararel ?? '-' }}
+                                                    {{ $item->kelas->paralel ?? '-' }}
                                                 </div>
                                                 <div class="text-[10px] text-slate-500 truncate">
                                                     {{ $item->guru->nama_guru ?? '-' }}
@@ -109,7 +109,7 @@
                             </td>
                             <td class="p-3.5">
                                 <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-primary">
-                                    {{ $jadwal->kelas->pararel ?? $jadwal->nama_kelas ?? 'Belum Set' }}
+                                    {{ $jadwal->kelas->paralel ?? $jadwal->nama_kelas ?? 'Belum Set' }}
                                 </span>
                                 @if ($jadwal->ruang)
                                     <div class="text-[10px] text-slate-400 mt-1">

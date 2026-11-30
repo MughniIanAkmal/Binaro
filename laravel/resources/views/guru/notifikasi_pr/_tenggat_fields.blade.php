@@ -7,7 +7,7 @@
     $tanggalValue = $tanggalValue ?? old('tanggal_tenggat', $defaultTanggal ?? date('Y-m-d', strtotime('+1 day')));
     $jamSelected = $jamSelected ?? '07';
     $menitSelected = $menitSelected ?? '30';
-    $tglTenggatValue = $tglTenggatValue ?? old('tgl_tenggat', '');
+    $tanggalTenggatValue = $tanggalTenggatValue ?? old('tanggal_tenggat', '');
     $showSchoolInfo = $showSchoolInfo ?? true;
     $menitPilihan = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 @endphp
@@ -69,8 +69,8 @@
         </div>
     </div>
 
-    <!-- Hidden input tgl_tenggat final (Format YYYY-MM-DD HH:mm:ss) -->
-    <input type="hidden" name="tgl_tenggat" id="{{ $prefix }}tgl_tenggat" value="{{ $tglTenggatValue }}">
+    <!-- Hidden input tanggal_tenggat final (Format YYYY-MM-DD HH:mm:ss) -->
+    <input type="hidden" name="tanggal_tenggat" id="{{ $prefix }}tanggal_tenggat" value="{{ $tanggalTenggatValue }}">
 
     @if($showSchoolInfo)
     <!-- Info Ketentuan Jam Operasi Sekolah -->

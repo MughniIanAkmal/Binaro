@@ -25,17 +25,17 @@ class AbsensiRekapTest extends TestCase
             'email' => 'guru.rekap@example.test',
             'password' => 'password',
         ]);
-        $kelas = Kelas::create(['pararel' => 'Kelas Rekap']);
+        $kelas = Kelas::create(['paralel' => 'Kelas Rekap']);
         $siswaTercatat = Siswa::create([
-            'nm_siswa' => 'Siswa Sudah Dicatat',
+            'nama_siswa' => 'Siswa Sudah Dicatat',
             'nisn' => '9000000001',
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
             'password' => 'password',
         ]);
         $siswaBelumTercatat = Siswa::create([
-            'nm_siswa' => 'Siswa Belum Dicatat',
+            'nama_siswa' => 'Siswa Belum Dicatat',
             'nisn' => '9000000002',
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
             'password' => 'password',
         ]);
 

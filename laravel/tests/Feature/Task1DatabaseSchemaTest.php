@@ -22,10 +22,21 @@ class Task1DatabaseSchemaTest extends TestCase
 
     public function test_table_columns_and_defaults(): void
     {
-        $this->assertTrue(Schema::hasColumns('guru', ['id_guru', 'nip', 'nama_guru', 'no_hp', 'password']));
-        $this->assertTrue(Schema::hasColumns('siswa', ['id_siswa', 'id_rooms', 'nisn', 'nm_siswa', 'no_hp', 'password', 'foto_profil']));
+        $this->assertTrue(Schema::hasColumns('guru', ['id_guru', 'nip', 'nama_guru', 'nomor_hp', 'password']));
+        $this->assertTrue(Schema::hasColumns('siswa', ['id_siswa', 'id_kelas', 'nisn', 'nama_siswa', 'nomor_hp', 'password', 'foto_profil']));
         $this->assertFalse(Schema::hasColumn('siswa', 'id_mapel'));
-        $this->assertTrue(Schema::hasColumns('barcode', ['id_barcode', 'id_siswa', 'kode_barcode', 'qr_image_path', 'is_active']));
+        $this->assertTrue(Schema::hasColumns('kelas', ['id_kelas', 'paralel']));
+        $this->assertTrue(Schema::hasColumns('barcode', ['id_barcode', 'id_siswa', 'kode_barcode']));
+        $this->assertFalse(Schema::hasColumn('barcode', 'qr_image_path'));
+        $this->assertFalse(Schema::hasColumn('barcode', 'is_active'));
+        $this->assertTrue(Schema::hasTable('pengaturan_absensi'));
+        $this->assertTrue(Schema::hasTable('slot_waktu'));
+        $this->assertTrue(Schema::hasTable('guru_mata_pelajaran'));
+        $this->assertFalse(Schema::hasTable('absensi_settings'));
+        $this->assertFalse(Schema::hasTable('time_slots'));
+        $this->assertFalse(Schema::hasTable('guru_mapel'));
+        $this->assertFalse(Schema::hasTable('nilai'));
+        $this->assertFalse(Schema::hasTable('hasil_nilai'));
         $this->assertTrue(Schema::hasColumns('absen', ['id_absen', 'id_guru', 'id_siswa', 'id_barcode', 'status', 'keterangan', 'berkas_surat', 'metode', 'waktu_absen', 'tanggal']));
     }
 
@@ -33,13 +44,12 @@ class Task1DatabaseSchemaTest extends TestCase
     {
         $siswa = Siswa::create([
             'nisn' => '1234567890',
-            'nm_siswa' => 'Budi Santoso',
+            'nama_siswa' => 'Budi Santoso',
             'password' => bcrypt('password'),
         ]);
 
         $this->assertDatabaseHas('barcode', [
             'id_siswa' => $siswa->id_siswa,
-            'is_active' => true,
         ]);
 
         $barcode = Barcode::where('id_siswa', $siswa->id_siswa)->first();

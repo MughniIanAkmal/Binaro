@@ -56,7 +56,7 @@
             const params = new URLSearchParams({
                 bulan: bulan,
                 tahun: rekapBulananTahun,
-                id_rooms: REKAP_BULANAN_KELAS_ID,
+                id_kelas: REKAP_BULANAN_KELAS_ID,
             });
             const res = await fetch(ENDPOINT_REKAP_BULANAN + '?' + params.toString(), {
                 headers: { 'Accept': 'application/json' },
@@ -194,13 +194,13 @@
     async function kunciAbsensiHariIni(kunciUlang = false) {
         const pesan = kunciUlang
             ? 'Kunci ulang presensi hari ini? Siswa yang belum discan akan ditetapkan Alpa dan scan/ubah status tetap diblokir.'
-            : 'Simpan dan kunci presensi kelas {{ ($kelas->pararel ?? '-') }} untuk hari ini?\n\nSiswa yang belum discan akan langsung ditetapkan Alpa, dan setelah dikunci scan serta ubah status tidak bisa dilakukan lagi.';
+            : 'Simpan dan kunci presensi kelas {{ ($kelas->paralel ?? '-') }} untuk hari ini?\n\nSiswa yang belum discan akan langsung ditetapkan Alpa, dan setelah dikunci scan serta ubah status tidak bisa dilakukan lagi.';
         if (!confirm(pesan)) return;
         try {
             const res = await fetch(ENDPOINT_KUNCI, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
-                body: JSON.stringify({ id_rooms: {{ (int) ($kelasId ?? 0) }} })
+                body: JSON.stringify({ id_kelas: {{ (int) ($kelasId ?? 0) }} })
             });
             const data = await res.json();
             if (data.status === 'ok') {

@@ -51,14 +51,14 @@ class QuizVsUjianSeparationTest extends TestCase
         );
 
         $this->kelas = Kelas::firstOrCreate(
-            ['pararel' => 'Kelas 4-B'],
+            ['paralel' => 'Kelas 4-B'],
             ['tingkat' => 4]
         );
 
         $this->siswa = Siswa::create([
-            'nm_siswa' => 'Rizky Pratama',
+            'nama_siswa' => 'Rizky Pratama',
             'nisn' => '0098765432',
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'jk' => 'L',
             'tgl_lahir' => '2013-02-14',
             'password' => 'password',
@@ -126,7 +126,7 @@ class QuizVsUjianSeparationTest extends TestCase
 
     public function test_daftar_ujian_siswa_only_contains_official_exams_not_materi_quizzes()
     {
-        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa];
+        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa];
 
         $response = $this->withSession($session)->get(route('siswa.ujian.index'));
         $response->assertStatus(200);
@@ -154,7 +154,7 @@ class QuizVsUjianSeparationTest extends TestCase
 
     public function test_student_taking_materi_quiz_enters_kuis_materi_flow_not_ujian_cbt()
     {
-        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa];
+        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa];
 
         // 1. Dari halaman materi, siswa melihat opsi pengerjaan kuis materi
         $materiRes = $this->withSession($session)->get(route('siswa.materi.view', $this->materiKuis->id_materi));
@@ -200,7 +200,7 @@ class QuizVsUjianSeparationTest extends TestCase
 
     public function test_student_taking_official_exam_enters_cbt_flow_and_waits_for_teacher_score_release()
     {
-        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa];
+        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa];
 
         // 1. Masuk ke petunjuk ujian resmi
         $petunjukRes = $this->withSession($session)->get(route('siswa.ujian.petunjuk', $this->ujianOnline->id_quiz));
@@ -232,7 +232,7 @@ class QuizVsUjianSeparationTest extends TestCase
 
     public function test_sidebar_highlights_pembelajaran_during_quiz_and_ujian_during_exam()
     {
-        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa];
+        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa];
 
         // 1. Saat siswa membuka kuis materi (play maupun result), sidebar HARUS mengaktifkan Pembelajaran, BUKAN Ujian Online
         $quizPlayRes = $this->withSession($session)->get(route('siswa.quiz.play', $this->quizMateri->id_quiz));

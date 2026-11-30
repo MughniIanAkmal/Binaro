@@ -25,7 +25,7 @@
                         {{ $jadwal->mataPelajaran->nama_mapel ?? 'Mata Pelajaran Tidak Ditemukan' }}
                     </h2>
                     <span class="text-xs text-gray-500">
-                        Kelas: <strong class="text-blue-700">{{ $jadwal->kelas->pararel ?? 'Belum ditentukan' }}</strong>
+                        Kelas: <strong class="text-blue-700">{{ $jadwal->kelas->paralel ?? 'Belum ditentukan' }}</strong>
                     </span>
                 </div>
             </div>
@@ -99,7 +99,7 @@
                         <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">Ruang / Kelas</span>
                         <div class="flex items-center gap-2 text-base font-bold text-gray-800 mt-1">
                             <i class="fas fa-chalkboard-user text-purple-600"></i>
-                            <span>{{ $jadwal->kelas->pararel ?? 'Belum ada kelas' }}</span>
+                            <span>{{ $jadwal->kelas->paralel ?? 'Belum ada kelas' }}</span>
                         </div>
                         @if(!empty($jadwal->kelas->tingkat))
                             <p class="text-xs text-gray-500 mt-1">

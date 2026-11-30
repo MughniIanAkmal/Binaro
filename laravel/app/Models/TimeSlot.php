@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class TimeSlot extends Model
 {
-    protected $table = 'time_slots';
+    protected $table = 'slot_waktu';
 
     protected $primaryKey = 'id_slot';
 
@@ -40,6 +40,6 @@ class TimeSlot extends Model
 
     public function jadwals()
     {
-        return $this->hasMany(JadwalMataPelajaran::class, 'time_slot_id', 'id_slot');
+        return $this->hasMany(JadwalMataPelajaran::class, 'id_slot_waktu', 'id_slot');
     }
 }

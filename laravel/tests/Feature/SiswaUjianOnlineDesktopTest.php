@@ -40,14 +40,14 @@ class SiswaUjianOnlineDesktopTest extends TestCase
         ]);
 
         $this->kelas = Kelas::create([
-            'pararel' => 'Kelas 5-B',
+            'paralel' => 'Kelas 5-B',
             'tingkat' => 5,
         ]);
 
         $this->siswa = Siswa::create([
-            'nm_siswa' => 'Rian Hidayat',
+            'nama_siswa' => 'Rian Hidayat',
             'nisn' => '1234567890',
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'password' => 'siswa123',
         ]);
     }
@@ -75,7 +75,7 @@ class SiswaUjianOnlineDesktopTest extends TestCase
             'bobot_nilai' => 20,
         ]);
 
-        $response = $this->withSession(['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa])
+        $response = $this->withSession(['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa])
             ->get(route('siswa.ujian.index'));
 
         $response->assertOk();
@@ -135,7 +135,7 @@ class SiswaUjianOnlineDesktopTest extends TestCase
             'bobot_nilai' => 10,
         ]);
 
-        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa];
+        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa];
 
         $response = $this->withSession($session)
             ->get(route('siswa.quiz.play', $quiz->id_quiz));
@@ -192,7 +192,7 @@ class SiswaUjianOnlineDesktopTest extends TestCase
             'bobot_nilai' => 10,
         ]);
 
-        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa];
+        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa];
 
         // Submit: answer 1 correct (A), answer 2 wrong (C)
         $submitRes = $this->withSession($session)
@@ -277,7 +277,7 @@ class SiswaUjianOnlineDesktopTest extends TestCase
             'tingkat_kesulitan' => 'sulit',
         ]);
 
-        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nm_siswa];
+        $session = ['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $this->siswa->nama_siswa];
 
         // 1. Petunjuk page shows difficulty choices and counts (only 3 options: mudah, sedang, sulit)
         $petunjukRes = $this->withSession($session)

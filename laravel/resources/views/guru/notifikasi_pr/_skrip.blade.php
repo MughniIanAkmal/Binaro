@@ -187,7 +187,7 @@ function syncDateTimeAndPreview() {
     var menit = document.getElementById('modal-select_menit').value || '00';
 
     if (tgl) {
-        document.getElementById('modal-tgl_tenggat').value = tgl + ' ' + jam + ':' + menit + ':00';
+        document.getElementById('modal-tanggal_tenggat').value = tgl + ' ' + jam + ':' + menit + ':00';
     }
 
     validateDateTimeLive();

@@ -30,7 +30,7 @@ class RoutingAuditTest extends TestCase
     {
         parent::setUp();
 
-        $this->kelas = Kelas::create(['pararel' => '4A']);
+        $this->kelas = Kelas::create(['paralel' => '4A']);
         $this->mapel = MataPelajaran::create(['nama_mapel' => 'Matematika']);
 
         $this->guru = Guru::create([
@@ -42,10 +42,10 @@ class RoutingAuditTest extends TestCase
         ]);
 
         $this->siswa = Siswa::create([
-            'nm_siswa' => 'Siswa Penguji',
+            'nama_siswa' => 'Siswa Penguji',
             'nisn' => '9988776655',
             'email' => 'siswa.test@school.id',
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'username' => 'siswatest',
             'password' => bcrypt('password123'),
         ]);
@@ -120,7 +120,7 @@ class RoutingAuditTest extends TestCase
 
         $this->assertDatabaseHas('siswa', [
             'nisn' => '0012345601',
-            'nm_siswa' => 'Aditya Pratama',
+            'nama_siswa' => 'Aditya Pratama',
         ]);
         $this->assertSame(5, Siswa::whereIn('nisn', [
             '0012345601',
@@ -137,7 +137,7 @@ class RoutingAuditTest extends TestCase
         $session = [
             'user_id' => $this->siswa->id_siswa,
             'user_type' => 'siswa',
-            'user_name' => $this->siswa->nm_siswa,
+            'user_name' => $this->siswa->nama_siswa,
         ];
 
         // Access Siswa Dashboard
@@ -273,14 +273,14 @@ class RoutingAuditTest extends TestCase
         JadwalMataPelajaran::create([
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'hari' => 'Selasa',
             'jam' => '07:00-08:00',
         ]);
         JadwalMataPelajaran::create([
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'hari' => 'Senin',
             'jam' => '09:00-10:00',
         ]);
@@ -308,13 +308,13 @@ class RoutingAuditTest extends TestCase
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
             'nama_pr' => 'PR Masih Berjalan',
-            'tgl_tenggat' => Carbon::now()->addDay(),
+            'tanggal_tenggat' => Carbon::now()->addDay(),
         ]);
         Pr::create([
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
             'nama_pr' => 'PR Sudah Berakhir',
-            'tgl_tenggat' => Carbon::now()->subMinute(),
+            'tanggal_tenggat' => Carbon::now()->subMinute(),
         ]);
         $guruLain = Guru::create([
             'nama_guru' => 'Guru Lain',
@@ -325,7 +325,7 @@ class RoutingAuditTest extends TestCase
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $guruLain->id_guru,
             'nama_pr' => 'PR Guru Lain',
-            'tgl_tenggat' => Carbon::now()->addDay(),
+            'tanggal_tenggat' => Carbon::now()->addDay(),
         ]);
 
         foreach (['Notifikasi pertama', 'Notifikasi kedua'] as $pesan) {

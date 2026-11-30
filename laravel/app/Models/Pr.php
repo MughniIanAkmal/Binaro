@@ -13,7 +13,7 @@ class Pr extends Model
     protected $guarded = ['id_pr'];
 
     protected $casts = [
-        'tgl_tenggat' => 'datetime',
+        'tanggal_tenggat' => 'datetime',
     ];
 
     public function mataPelajaran()

@@ -22,7 +22,7 @@ class KirimNotifikasiPrController extends Controller
         $request->validate([
             'id_pr' => 'required|exists:pr,id_pr',
             'target_tipe' => 'required|in:semua,kelas,siswa',
-            'target_kelas' => 'nullable|exists:kelas,id_rooms',
+            'target_kelas' => 'nullable|exists:kelas,id_kelas',
             'target_siswa' => 'nullable|array',
             'target_siswa.*' => 'exists:siswa,id_siswa',
             'pesan' => 'required|string|max:1000',
@@ -38,7 +38,7 @@ class KirimNotifikasiPrController extends Controller
 
         $siswaIds = [];
         if ($request->target_tipe === 'kelas' && $request->filled('target_kelas')) {
-            $siswaIds = Siswa::where('id_rooms', $request->target_kelas)->pluck('id_siswa')->toArray();
+            $siswaIds = Siswa::where('id_kelas', $request->target_kelas)->pluck('id_siswa')->toArray();
         } elseif ($request->target_tipe === 'siswa' && ! empty($request->target_siswa)) {
             $siswaIds = $request->target_siswa;
         } else {

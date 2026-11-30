@@ -38,13 +38,12 @@ class ProfilController extends ApiController
             'nisn' => $siswa->nisn,
             'siswa' => [
                 'id_siswa' => $siswa->id_siswa,
-                'nama' => $siswa->nm_siswa,
-                'nm_siswa' => $siswa->nm_siswa,
-                'nama_siswa' => $siswa->nm_siswa,
+                'nama' => $siswa->nama_siswa,
+                'nama_siswa' => $siswa->nama_siswa,
                 'kelas' => $siswa->nama_kelas.' • SDN Kalitapen 01',
                 'nisn' => $siswa->nisn,
                 'email' => $siswa->email,
-                'no_hp' => $siswa->no_hp,
+                'nomor_hp' => $siswa->nomor_hp,
                 'foto_profil' => $siswa->foto_profil,
                 'foto_url' => $this->fotoProfilUrl($siswa->foto_profil),
                 'barcode' => $barcodeCode,
@@ -83,15 +82,15 @@ class ProfilController extends ApiController
         }
 
         $data = $request->validate([
-            'nm_siswa' => 'sometimes|string|max:255',
+            'nama_siswa' => 'sometimes|string|max:255',
             'nama' => 'sometimes|string|max:255',
-            'no_hp' => 'sometimes|string|max:20',
+            'nomor_hp' => 'sometimes|string|max:20',
             'email' => 'sometimes|email|max:100',
             'foto_profil' => 'sometimes|nullable|string',
         ]);
 
-        if (isset($data['nama']) && ! isset($data['nm_siswa'])) {
-            $data['nm_siswa'] = $data['nama'];
+        if (isset($data['nama']) && ! isset($data['nama_siswa'])) {
+            $data['nama_siswa'] = $data['nama'];
         }
 
         $siswa->update($data);

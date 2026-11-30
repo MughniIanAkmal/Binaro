@@ -11,7 +11,7 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label class="block font-bold text-slate-700 mb-1">Nama Lengkap Siswa <span class="text-rose-500">*</span></label>
-            <input type="text" name="nama" required maxlength="100" value="{{ $nilaiLama('nama', data_get($s, 'nama_siswa', data_get($s, 'nm_siswa', '')) ) }}"
+            <input type="text" name="nama" required maxlength="100" value="{{ $nilaiLama('nama', data_get($s, 'nama_siswa', data_get($s, 'nama_siswa', '')) ) }}"
                    placeholder="Contoh: Aditya Pratama"
                    oninput="this.value=this.value.replace(/[^A-Za-z\s]/g,'')"
                    class="w-full px-3 py-2 border border-line rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 bg-white transition">
@@ -36,16 +36,16 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
             <label class="block font-bold text-slate-700 mb-1">Kelas / Rombel</label>
-            <select name="id_rooms" class="w-full px-3 py-2 border border-line rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 bg-white transition">
+            <select name="id_kelas" class="w-full px-3 py-2 border border-line rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 bg-white transition">
                 <option value="">-- Pilih Kelas --</option>
                 @foreach($kelas as $k)
-                    <option value="{{ $k->id_rooms }}" {{ $nilaiLama('id_rooms', data_get($s, 'id_rooms')) == $k->id_rooms ? 'selected' : '' }}>
-                        {{ $k->pararel }}
+                    <option value="{{ $k->id_kelas }}" {{ $nilaiLama('id_kelas', data_get($s, 'id_kelas')) == $k->id_kelas ? 'selected' : '' }}>
+                        {{ $k->paralel }}
                     </option>
                 @endforeach
             </select>
             @if($pakaiOld)
-                @error('id_rooms') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
+                @error('id_kelas') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
             @endif
         </div>
     </div>
@@ -63,13 +63,13 @@
         </div>
         <div>
             <label class="block font-bold text-slate-700 mb-1">Nomor HP / WhatsApp Wali</label>
-            <input type="text" name="no_hp" value="{{ $nilaiLama('no_hp', data_get($s, 'no_hp', '')) }}"
+            <input type="text" name="nomor_hp" value="{{ $nilaiLama('nomor_hp', data_get($s, 'nomor_hp', '')) }}"
                    placeholder="Contoh: 081234567890"
                    inputmode="numeric" pattern="[0-9]{0,12}" maxlength="12" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12)"
                    class="w-full px-3 py-2 border border-line rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 bg-white transition">
             <p class="text-[10px] text-slate-400 mt-1">Hanya angka, maksimal 12 digit.</p>
             @if($pakaiOld)
-                @error('no_hp') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
+                @error('nomor_hp') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
             @endif
         </div>
     </div>

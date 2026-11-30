@@ -135,7 +135,7 @@
         <p>SD Negeri Karanganyar 01</p>
         <p>Tanggal: {{ \Carbon\Carbon::parse($selectedDate)->translatedFormat('l, d F Y') }}</p>
         @if($selectedKelas)
-            <p>Kelas: {{ \App\Models\Kelas::find($selectedKelas)?->pararel ?? '-' }}</p>
+            <p>Kelas: {{ \App\Models\Kelas::find($selectedKelas)?->paralel ?? '-' }}</p>
         @endif
         @if($selectedStatus)
             <p>Status: {{ $selectedStatus }}</p>
@@ -187,7 +187,7 @@
                 <tr>
                     <td>{{ $idx + 1 }}</td>
                     <td style="font-family: monospace;">{{ $row->nisn }}</td>
-                    <td><strong>{{ $row->nm_siswa }}</strong></td>
+                    <td><strong>{{ $row->nama_siswa }}</strong></td>
                     <td>{{ $row->nama_kelas ?? '-' }}</td>
                     <td>
                         @if($isTerlambat)

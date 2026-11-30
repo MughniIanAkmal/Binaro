@@ -38,10 +38,10 @@ class NotifikasiPrController extends Controller
             ->withCount('notifikasi');
 
         if ($dashboardFilter === 'riwayat') {
-            $prQuery->where('tgl_tenggat', '<', Carbon::now());
+            $prQuery->where('tanggal_tenggat', '<', Carbon::now());
         } elseif ($dashboardFilter !== 'all') {
             // Default & filter=active: hanya PR yang belum lewat tenggat
-            $prQuery->where('tgl_tenggat', '>=', Carbon::now());
+            $prQuery->where('tanggal_tenggat', '>=', Carbon::now());
         }
 
         if ($search) {
@@ -64,7 +64,7 @@ class NotifikasiPrController extends Controller
         if ($search) {
             $notifikasiQuery->where(function ($q) use ($search) {
                 $q->where('pesan', 'like', "%{$search}%")
-                    ->orWhereHas('siswa', fn ($s) => $s->where('nm_siswa', 'like', "%{$search}%")->orWhere('nisn', 'like', "%{$search}%"))
+                    ->orWhereHas('siswa', fn ($s) => $s->where('nama_siswa', 'like', "%{$search}%")->orWhere('nisn', 'like', "%{$search}%"))
                     ->orWhereHas('pr', fn ($p) => $p->where('nama_pr', 'like', "%{$search}%"));
             });
         }
@@ -78,7 +78,7 @@ class NotifikasiPrController extends Controller
         if ($search) {
             $grupQuery->where(function ($q) use ($search) {
                 $q->where('pesan', 'like', "%{$search}%")
-                    ->orWhereHas('siswa', fn ($s) => $s->where('nm_siswa', 'like', "%{$search}%")->orWhere('nisn', 'like', "%{$search}%"))
+                    ->orWhereHas('siswa', fn ($s) => $s->where('nama_siswa', 'like', "%{$search}%")->orWhere('nisn', 'like', "%{$search}%"))
                     ->orWhereHas('pr', fn ($p) => $p->where('nama_pr', 'like', "%{$search}%"));
             });
         }
@@ -89,14 +89,14 @@ class NotifikasiPrController extends Controller
             return ($n->id_pr ?? 0).'||'.trim($n->pesan ?? '');
         })->map(function ($items) {
             $pertama = $items->first();
-            $daftarKelas = $items->map(fn ($i) => $i->siswa->kelas->pararel ?? null)->filter()->unique()->values();
+            $daftarKelas = $items->map(fn ($i) => $i->siswa->kelas->paralel ?? null)->filter()->unique()->values();
             $total = $items->count();
             $dibaca = $items->where('status_baca', 1)->count();
             $waktuKirim = $items->min('created_at');
 
             if ($total === 1) {
-                $label = $pertama->siswa->nm_siswa ?? 'Siswa';
-                $subLabel = 'NISN: '.($pertama->siswa->nisn ?? '-').' • '.($pertama->siswa->kelas->pararel ?? 'Kelas');
+                $label = $pertama->siswa->nama_siswa ?? 'Siswa';
+                $subLabel = 'NISN: '.($pertama->siswa->nisn ?? '-').' • '.($pertama->siswa->kelas->paralel ?? 'Kelas');
             } elseif ($daftarKelas->count() === 1) {
                 $label = 'Siswa kelas '.$daftarKelas->first();
                 $subLabel = $total.' siswa penerima • '.$dibaca.' sudah dibaca';
@@ -121,9 +121,9 @@ class NotifikasiPrController extends Controller
                 'daftar_kelas' => $daftarKelas,
                 'items' => $items->map(fn ($i) => [
                     'id_notifikasi' => $i->id_notifikasi,
-                    'nama' => $i->siswa->nm_siswa ?? 'Siswa',
+                    'nama' => $i->siswa->nama_siswa ?? 'Siswa',
                     'nisn' => $i->siswa->nisn ?? '-',
-                    'kelas' => $i->siswa->kelas->pararel ?? '-',
+                    'kelas' => $i->siswa->kelas->paralel ?? '-',
                     'status_baca' => (bool) $i->status_baca,
                     'waktu' => $i->created_at ? $i->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
                 ])->sortBy('nama')->values(),
@@ -132,14 +132,14 @@ class NotifikasiPrController extends Controller
 
         // 3. KPI Statistics
         $totalPr = Pr::count();
-        $prAktif = Pr::where('tgl_tenggat', '>=', Carbon::now())->count();
-        $prRiwayat = Pr::where('tgl_tenggat', '<', Carbon::now())->count();
+        $prAktif = Pr::where('tanggal_tenggat', '>=', Carbon::now())->count();
+        $prRiwayat = Pr::where('tanggal_tenggat', '<', Carbon::now())->count();
         $totalNotifikasi = Notifikasi::count();
 
         // Data Master untuk Form & Modal
         $mapels = MataPelajaran::orderBy('nama_mapel')->get();
         $kelas = Kelas::withCount('siswas')->get();
-        $siswas = Siswa::with('kelas')->orderBy('nm_siswa')->get();
+        $siswas = Siswa::with('kelas')->orderBy('nama_siswa')->get();
 
         // Hitung default tanggal tenggat (besok atau hari sekolah terdekat, lewati Minggu)
         $defaultDate = Carbon::now()->addDay();
@@ -176,7 +176,7 @@ class NotifikasiPrController extends Controller
         $guru = $guruId ? Guru::find($guruId) : Guru::first();
         $mapels = MataPelajaran::orderBy('nama_mapel')->get();
         $kelas = Kelas::withCount('siswas')->get();
-        $siswas = Siswa::with('kelas')->orderBy('nm_siswa')->get();
+        $siswas = Siswa::with('kelas')->orderBy('nama_siswa')->get();
 
         // Hitung default tanggal tenggat (besok atau hari sekolah terdekat, lewati Minggu)
         $defaultDate = Carbon::now()->addDay();
@@ -197,7 +197,7 @@ class NotifikasiPrController extends Controller
         $guruId = session('user_id');
         $guru = $guruId ? Guru::find($guruId) : Guru::first();
         $kelas = Kelas::withCount('siswas')->get();
-        $siswas = Siswa::with('kelas')->orderBy('nm_siswa')->get();
+        $siswas = Siswa::with('kelas')->orderBy('nama_siswa')->get();
 
         return view('guru.notifikasi_pr.show', compact('pr', 'guru', 'kelas', 'siswas'));
     }

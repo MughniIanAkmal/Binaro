@@ -37,7 +37,7 @@ class ProfilController extends ApiController
 
         $data = $request->validate([
             'nama_guru' => 'sometimes|string|max:255',
-            'no_hp' => 'sometimes|string|max:20',
+            'nomor_hp' => 'sometimes|string|max:20',
             'nip' => 'sometimes|string|max:50',
             'email' => 'sometimes|email|max:100',
         ]);

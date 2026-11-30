@@ -33,17 +33,17 @@ class JadwalMataPelajaran extends Model
 
     public function kelas()
     {
-        return $this->belongsTo(Kelas::class, 'id_rooms', 'id_rooms');
+        return $this->belongsTo(Kelas::class, 'id_kelas', 'id_kelas');
     }
 
     public function timeSlot()
     {
-        return $this->belongsTo(TimeSlot::class, 'time_slot_id', 'id_slot');
+        return $this->belongsTo(TimeSlot::class, 'id_slot_waktu', 'id_slot');
     }
 
     /**
      * Rentang jam siap tampil. Utamakan slot; fallback ke kolom `jam` lama
-     * agar data lama (yang belum punya time_slot_id) tetap tampil.
+     * agar data lama (yang belum punya id_slot_waktu) tetap tampil.
      */
     public function getJamRentangAttribute(): string
     {

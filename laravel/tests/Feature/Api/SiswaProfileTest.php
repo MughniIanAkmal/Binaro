@@ -18,7 +18,7 @@ class SiswaProfileTest extends TestCase
     {
         return Siswa::create([
             'nisn' => $nisn,
-            'nm_siswa' => 'Siswa '.$nisn,
+            'nama_siswa' => 'Siswa '.$nisn,
             'password' => Hash::make('rahasia123'),
         ]);
     }
@@ -75,11 +75,24 @@ class SiswaProfileTest extends TestCase
         $siswaB = $this->buatSiswa('999888777');
         Sanctum::actingAs($siswaA);
 
-        $this->postJson('/api/siswa/profile', ['no_hp' => '0811111111'])
+        $this->postJson('/api/siswa/profile', ['nomor_hp' => '0811111111'])
             ->assertOk();
 
-        $this->assertSame('0811111111', $siswaA->fresh()->no_hp);
-        $this->assertNull($siswaB->fresh()->no_hp);
+        $this->assertSame('0811111111', $siswaA->fresh()->nomor_hp);
+        $this->assertNull($siswaB->fresh()->nomor_hp);
+    }
+
+    public function test_api_keeps_legacy_field_names_for_existing_mobile_clients(): void
+    {
+        $siswa = $this->buatSiswa('111222333');
+        Sanctum::actingAs($siswa);
+
+        $this->postJson('/api/siswa/profile', ['no_hp' => '0811111111'])
+            ->assertOk()
+            ->assertJsonPath('data.no_hp', '0811111111')
+            ->assertJsonPath('data.nm_siswa', 'Siswa 111222333');
+
+        $this->assertSame('0811111111', $siswa->fresh()->nomor_hp);
     }
 
     public function test_login_kemudian_token_dipakai_tanpa_session(): void

@@ -29,7 +29,7 @@ class BinaroLearningPrdTest extends TestCase
     public function test_smart_auth_detects_siswa_with_10_digits()
     {
         $siswa = Siswa::create([
-            'nm_siswa' => 'Budi Santoso',
+            'nama_siswa' => 'Budi Santoso',
             'nisn' => '1234567890', // exactly 10 digits
             'password' => 'password123',
         ]);
@@ -240,7 +240,7 @@ class BinaroLearningPrdTest extends TestCase
             'url_video' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         ]);
 
-        $siswa = Siswa::create(['nm_siswa' => 'Rina', 'nisn' => '1234512345', 'password' => '123']);
+        $siswa = Siswa::create(['nama_siswa' => 'Rina', 'nisn' => '1234512345', 'password' => '123']);
         $session = ['user_id' => $siswa->id_siswa, 'user_type' => 'siswa'];
 
         // 1. Siswa opens Mapel -> sees Bab and Sub-Bab list
@@ -284,12 +284,12 @@ class BinaroLearningPrdTest extends TestCase
         }
 
         $siswa = Siswa::create([
-            'nm_siswa' => 'Citra Lestari',
+            'nama_siswa' => 'Citra Lestari',
             'nisn' => '9988776655',
             'password' => 'siswa123',
         ]);
 
-        $session = ['user_id' => $siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $siswa->nm_siswa];
+        $session = ['user_id' => $siswa->id_siswa, 'user_type' => 'siswa', 'user_name' => $siswa->nama_siswa];
 
         // 1. Siswa plays quiz -> receives exactly 5 questions
         $playRes = $this->withSession($session)->get("/siswa/quiz/{$quiz->id_quiz}/play");
@@ -348,7 +348,7 @@ class BinaroLearningPrdTest extends TestCase
         $subBab = SubBab::create(['id_bab' => $bab->id_bab, 'nama_sub_bab' => 'Sub Gaya Gesek']);
         $quiz = Quiz::create(['id_sub_bab' => $subBab->id_sub_bab, 'judul_quiz' => 'Kuis Gaya']);
 
-        $siswa = Siswa::create(['nm_siswa' => 'Doni', 'nisn' => '1122334455', 'password' => '123']);
+        $siswa = Siswa::create(['nama_siswa' => 'Doni', 'nisn' => '1122334455', 'password' => '123']);
         HasilKuisSiswa::create([
             'id_quiz' => $quiz->id_quiz,
             'id_siswa' => $siswa->id_siswa,
@@ -405,7 +405,7 @@ class BinaroLearningPrdTest extends TestCase
         ]);
 
         // 2. Feedback note with symbols
-        $siswa = Siswa::create(['nm_siswa' => 'Siti Aljabar', 'nisn' => '9988776655', 'password' => '123']);
+        $siswa = Siswa::create(['nama_siswa' => 'Siti Aljabar', 'nisn' => '9988776655', 'password' => '123']);
         $hasil = HasilKuisSiswa::create([
             'id_quiz' => $quiz->id_quiz,
             'id_siswa' => $siswa->id_siswa,
@@ -444,7 +444,7 @@ class BinaroLearningPrdTest extends TestCase
             'file_pdf' => $pdfPath,
         ]);
 
-        $siswa = Siswa::create(['nm_siswa' => 'Budi Download', 'nisn' => '1122334455', 'password' => '123']);
+        $siswa = Siswa::create(['nama_siswa' => 'Budi Download', 'nisn' => '1122334455', 'password' => '123']);
         $session = ['user_id' => $siswa->id_siswa, 'user_type' => 'siswa', 'user' => $siswa];
 
         $response = $this->withSession($session)->get('/siswa/materi/'.$materi->id_materi.'/download');

@@ -61,7 +61,7 @@ class RekapKuisController extends Controller
                 fputcsv($file, [
                     $idx + 1,
                     $row->siswa?->nisn ?? '-',
-                    $row->siswa?->nm_siswa ?? '-',
+                    $row->siswa?->nama_siswa ?? '-',
                     $row->jumlah_benar,
                     $row->jumlah_salah,
                     $row->nilai_akhir,

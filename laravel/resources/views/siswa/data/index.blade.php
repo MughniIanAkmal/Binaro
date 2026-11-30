@@ -60,27 +60,31 @@
                         <th class="p-3.5">Nama Siswa</th>
                         <th class="p-3.5">NISN</th>
                         <th class="p-3.5">Kelas</th>
-                        <th class="p-3.5">Kontak (Email / HP)</th>
+                        <th class="p-3.5 whitespace-nowrap">Email</th>
+                        <th class="p-3.5 whitespace-nowrap">No. HP</th>
                         <th class="p-3.5">Username</th>
-                        <th class="p-3.5 text-center">Aksi</th>
+                        <th class="p-3.5 whitespace-nowrap">Alamat</th>
+                        <th class="p-3.5 text-center sticky right-0 bg-slate-50 z-10 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)]">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @forelse($siswa as $index => $item)
-                    <tr class="hover:bg-slate-50/80 transition">
+                    <tr class="group hover:bg-slate-50/80 transition">
                         <td class="p-3.5 pl-6 text-slate-400 font-semibold">{{ $siswa->firstItem() + $index }}</td>
-                        <td class="p-3.5">
-                            <div class="font-bold text-slate-900">{{ $item->nm_siswa }}</div>
-                            <div class="text-[11px] text-slate-400">{{ $item->alamat ? Str::limit($item->alamat, 30) : 'Alamat belum diatur' }}</div>
+                        <td class="p-3.5 whitespace-nowrap">
+                            <div class="font-bold text-slate-900">{{ $item->nama_siswa }}</div>
                         </td>
-                        <td class="p-3.5 font-mono text-slate-700">{{ $item->nisn ?? '-' }}</td>
-                        <td class="p-3.5">{{ $item->nama_kelas }}</td>
-                        <td class="p-3.5">
-                            <div><i class="fas fa-envelope text-slate-400 mr-1 text-[10px]"></i>{{ $item->email ?? '-' }}</div>
-                            <div class="text-[11px] text-slate-500"><i class="fas fa-phone text-slate-400 mr-1 text-[10px]"></i>{{ $item->no_hp ?? '-' }}</div>
+                        <td class="p-3.5 font-mono text-slate-700 whitespace-nowrap">{{ $item->nisn ?? '-' }}</td>
+                        <td class="p-3.5 whitespace-nowrap">{{ $item->nama_kelas }}</td>
+                        <td class="p-3.5 whitespace-nowrap">
+                            <i class="fas fa-envelope text-slate-400 mr-1 text-[10px]"></i>{{ $item->email ?? '-' }}
                         </td>
-                        <td class="p-3.5 font-mono text-slate-600">{{ $item->username ?? '-' }}</td>
-                        <td class="p-3.5 text-center">
+                        <td class="p-3.5 font-mono text-slate-600 whitespace-nowrap">
+                            <i class="fas fa-phone text-slate-400 mr-1 text-[10px]"></i>{{ $item->nomor_hp ?? '-' }}
+                        </td>
+                        <td class="p-3.5 font-mono text-slate-600 whitespace-nowrap">{{ $item->username ?? '-' }}</td>
+                        <td class="p-3.5 text-slate-600 min-w-[200px] max-w-[260px]">{{ $item->alamat ?: '-' }}</td>
+                        <td class="p-3.5 text-center sticky right-0 bg-white group-hover:bg-slate-50 z-10 shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.08)] whitespace-nowrap">
                             <div class="inline-flex gap-1.5">
                                 <a href="{{ route('siswa.data.edit', $item->id_siswa) }}" data-open-edit-siswa="{{ $item->id_siswa }}"
                                    class="px-2.5 py-1 bg-amber-500 hover:bg-accent-deep text-white rounded-lg text-xs font-semibold transition">
@@ -99,7 +103,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="p-2"><x-empty-state icon="fa-inbox" title="Belum ada data siswa terdaftar." /></td>
+                        <td colspan="9" class="p-2"><x-empty-state icon="fa-inbox" title="Belum ada data siswa terdaftar." /></td>
                     </tr>
                     @endforelse
                 </tbody>

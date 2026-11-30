@@ -34,7 +34,7 @@ class AkunModalEditTest extends TestCase
             'password' => 'password123',
         ]);
 
-        $this->kelas = Kelas::create(['pararel' => 'Kelas 4A']);
+        $this->kelas = Kelas::create(['paralel' => 'Kelas 4A']);
 
         $this->mapel = MataPelajaran::create(['nama_mapel' => 'Matematika']);
 
@@ -47,10 +47,10 @@ class AkunModalEditTest extends TestCase
         ]);
 
         $this->siswa = Siswa::create([
-            'nm_siswa' => 'Ahmad Rizki',
+            'nama_siswa' => 'Ahmad Rizki',
             'nisn' => '0012345678',
             'email' => 'ahmad@sekolah.sch.id',
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'username' => 'ahmad123',
             'password' => 'password123',
         ]);

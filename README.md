@@ -27,9 +27,11 @@ php artisan storage:link
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-Database default proyek ini adalah **SQLite** (`laravel/database/database.sqlite`),
-jadi tidak perlu menjalankan service MySQL. Bila ingin memakai MySQL, salin
-kembali konfigurasi dari `.env.backup-mysql-*` ke `.env`.
+Database yang digunakan ditentukan oleh `laravel/.env`. Template `.env.example`
+memakai SQLite, sedangkan konfigurasi workspace saat ini memakai MySQL dengan
+nama `project_smster_331`. Jalankan migration untuk menyelaraskan skema; file
+SQL export lama adalah snapshot dan bukan sumber skema terbaru. Tes Laravel
+menggunakan SQLite in-memory.
 
 Akun demo siswa: NISN `0012345678`, kata sandi `siswa123`.
 

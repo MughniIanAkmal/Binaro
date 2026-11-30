@@ -15,7 +15,7 @@ class SiswaDashboardTest extends TestCase
     {
         $siswa = Siswa::create([
             'nisn' => '111222333',
-            'nm_siswa' => 'Siswa Uji',
+            'nama_siswa' => 'Siswa Uji',
             'password' => 'rahasia123',
         ]);
         Sanctum::actingAs($siswa);

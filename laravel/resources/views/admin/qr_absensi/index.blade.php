@@ -50,10 +50,10 @@
             <form action="{{ route('admin.qr_absensi.index') }}" method="GET" class="flex gap-2 items-center flex-wrap">
                 <input type="date" name="tanggal" value="{{ $selectedDate }}" onchange="this.form.submit()"
                        class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-slate-50 font-semibold text-slate-700 focus:outline-none">
-                <select name="id_rooms" onchange="this.form.submit()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-slate-50 font-semibold text-slate-700 focus:outline-none">
+                <select name="id_kelas" onchange="this.form.submit()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-slate-50 font-semibold text-slate-700 focus:outline-none">
                     <option value="">Semua Kelas</option>
                     @foreach($kelasList as $kelas)
-                        <option value="{{ $kelas->id_rooms }}" {{ (string) $selectedKelas === (string) $kelas->id_rooms ? 'selected' : '' }}>Kelas {{ $kelas->nama_kelas }}</option>
+                        <option value="{{ $kelas->id_kelas }}" {{ (string) $selectedKelas === (string) $kelas->id_kelas ? 'selected' : '' }}>Kelas {{ $kelas->nama_kelas }}</option>
                     @endforeach
                 </select>
                 <select name="status" onchange="this.form.submit()" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-slate-50 font-semibold text-slate-700 focus:outline-none">
@@ -101,7 +101,7 @@
                         @endphp
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="p-3.5 pl-6">
-                                <div class="font-bold text-slate-900">{{ $s->nm_siswa }}</div>
+                                <div class="font-bold text-slate-900">{{ $s->nama_siswa }}</div>
                                 <div class="text-[11px] text-slate-400">NISN: {{ $s->nisn }}</div>
                             </td>
                             <td class="p-3.5">{{ $s->nama_kelas ?? '-' }}</td>
@@ -133,7 +133,7 @@
                                             <button class="px-2.5 py-1 bg-primary hover:opacity-90 text-white rounded text-xs font-semibold">Buat QR</button>
                                         </form>
                                     @endif
-                                    <a href="{{ route('absensi.rekap', ['tanggal' => $selectedDate, 'id_rooms' => $selectedKelas]) }}" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold">Ubah Absen</a>
+                                    <a href="{{ route('absensi.rekap', ['tanggal' => $selectedDate, 'id_kelas' => $selectedKelas]) }}" class="px-2.5 py-1 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold">Ubah Absen</a>
                                 </div>
                             </td>
                         </tr>

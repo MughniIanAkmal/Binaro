@@ -68,12 +68,12 @@
                     @forelse($hasils as $idx => $row)
                     @php
                         $isLulus = ($row->nilai_akhir ?? 0) >= 70;
-                        $namaInisial = strtoupper(substr($row->siswa?->nm_siswa ?? 'S', 0, 2));
+                        $namaInisial = strtoupper(substr($row->siswa?->nama_siswa ?? 'S', 0, 2));
                         $colors = ['bg-sky-500', 'bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-pink-500'];
                         $avatarColor = $colors[$idx % count($colors)];
                     @endphp
                     <tr class="hover:bg-slate-50/70 transition rekap-row {{ $isLulus ? 'row-lulus' : 'row-remedial' }}"
-                        data-nama="{{ strtolower($row->siswa?->nm_siswa ?? '') }}"
+                        data-nama="{{ strtolower($row->siswa?->nama_siswa ?? '') }}"
                         data-nilai="{{ $row->nilai_akhir ?? 0 }}">
                         {{-- No --}}
                         <td class="px-4 py-3.5 text-center font-bold text-slate-300 text-[11px]">{{ $idx + 1 }}</td>
@@ -85,7 +85,7 @@
                                     {{ $namaInisial }}
                                 </div>
                                 <div>
-                                    <div class="font-semibold text-slate-900 text-xs">{{ $row->siswa?->nm_siswa ?? '-' }}</div>
+                                    <div class="font-semibold text-slate-900 text-xs">{{ $row->siswa?->nama_siswa ?? '-' }}</div>
                                     <div class="text-[10px] text-slate-400 font-mono">{{ $row->siswa?->nisn ?? '-' }}</div>
                                 </div>
                             </div>
@@ -191,7 +191,7 @@
                                 <button title="Lihat Detail"
                                     onclick="openDetailModal({
                                         id: {{ $row->id_hasil }},
-                                        nama: '{{ addslashes($row->siswa?->nm_siswa ?? '-') }}',
+                                        nama: '{{ addslashes($row->siswa?->nama_siswa ?? '-') }}',
                                         nisn: '{{ $row->siswa?->nisn ?? '-' }}',
                                         nilai: '{{ number_format($row->nilai_akhir ?? 0, 0) }}',
                                         benar: {{ $row->jumlah_benar ?? 0 }},
@@ -205,13 +205,13 @@
                                     <i class="fas fa-eye text-[10px]"></i>
                                 </button>
                                 <button title="Beri Umpan Balik"
-                                    onclick="openFeedbackModal({{ $row->id_hasil }}, '{{ addslashes($row->siswa?->nm_siswa ?? '-') }}', '{{ addslashes($row->catatan_guru ?? '') }}')"
+                                    onclick="openFeedbackModal({{ $row->id_hasil }}, '{{ addslashes($row->siswa?->nama_siswa ?? '-') }}', '{{ addslashes($row->catatan_guru ?? '') }}')"
                                     class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 flex items-center justify-center transition border border-amber-100">
                                     <i class="fas fa-pen text-[10px]"></i>
                                 </button>
                                 @if($isUjian)
                                 <button title="Kirim Nilai / Pesan"
-                                    onclick="openKirimModal({{ $row->id_hasil }}, '{{ addslashes($row->siswa?->nm_siswa ?? '-') }}')"
+                                    onclick="openKirimModal({{ $row->id_hasil }}, '{{ addslashes($row->siswa?->nama_siswa ?? '-') }}')"
                                     class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 flex items-center justify-center transition border border-emerald-100">
                                     <i class="fas fa-paper-plane text-[10px]"></i>
                                 </button>

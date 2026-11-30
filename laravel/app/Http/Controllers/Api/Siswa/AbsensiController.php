@@ -70,7 +70,7 @@ class AbsensiController extends ApiController
         $siswa = Siswa::find($userId);
 
         return $this->success([
-            'siswa' => $siswa?->nm_siswa ?? 'Siswa',
+            'siswa' => $siswa?->nama_siswa ?? 'Siswa',
             'nisn' => $siswa?->nisn,
             'status' => 'Hadir',
             'keterangan' => $hasil['keterangan'] ?? 'Hadir Tepat Waktu',

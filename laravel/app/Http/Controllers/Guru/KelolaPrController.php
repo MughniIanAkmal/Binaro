@@ -63,11 +63,11 @@ class KelolaPrController extends Controller
                 'regex:/^[a-zA-Z0-9\s\-_.,()]+$/u',
             ],
             'id_mapel' => 'required|exists:mata_pelajaran,id_mapel',
-            'tgl_tenggat' => 'required|date',
+            'tanggal_tenggat' => 'required|date',
             'deskripsi' => 'nullable|string|max:1000',
             'kirim_notifikasi' => 'nullable|boolean',
             'target_tipe' => 'nullable|in:semua,kelas,siswa',
-            'target_kelas' => 'nullable|exists:kelas,id_rooms',
+            'target_kelas' => 'nullable|exists:kelas,id_kelas',
             'target_siswa' => 'nullable|array',
             'target_siswa.*' => 'exists:siswa,id_siswa',
             'pesan_kustom' => 'nullable|string|max:1000',
@@ -80,7 +80,7 @@ class KelolaPrController extends Controller
         ]);
 
         // Human Error Guardrail: Validasi Tenggat Waktu
-        $errorTenggat = $this->validateTenggatWaktu($request->tgl_tenggat);
+        $errorTenggat = $this->validateTenggatWaktu($request->tanggal_tenggat);
         if ($errorTenggat) {
             return back()->withInput()->with('error', $errorTenggat);
         }
@@ -88,7 +88,7 @@ class KelolaPrController extends Controller
         // Human Error Guardrail: Cegah PR yang sama persis pada mata pelajaran yang sama jika masih aktif
         $isPrDuplicate = Pr::where('id_mapel', $request->id_mapel)
             ->where('nama_pr', trim($request->nama_pr))
-            ->where('tgl_tenggat', '>=', Carbon::now())
+            ->where('tanggal_tenggat', '>=', Carbon::now())
             ->exists();
 
         if ($isPrDuplicate) {
@@ -108,7 +108,7 @@ class KelolaPrController extends Controller
                 'id_guru' => $guruId,
                 'nama_pr' => trim($request->nama_pr),
                 'deskripsi' => $request->deskripsi,
-                'tgl_tenggat' => Carbon::parse($request->tgl_tenggat)->format('Y-m-d H:i:s'),
+                'tanggal_tenggat' => Carbon::parse($request->tanggal_tenggat)->format('Y-m-d H:i:s'),
             ]);
 
             $countSent = 0;
@@ -119,7 +119,7 @@ class KelolaPrController extends Controller
                 $siswaIds = [];
 
                 if ($request->target_tipe === 'kelas' && $request->filled('target_kelas')) {
-                    $siswaIds = Siswa::where('id_rooms', $request->target_kelas)->pluck('id_siswa')->toArray();
+                    $siswaIds = Siswa::where('id_kelas', $request->target_kelas)->pluck('id_siswa')->toArray();
                 } elseif ($request->target_tipe === 'siswa' && ! empty($request->target_siswa)) {
                     $siswaIds = $request->target_siswa;
                 } else {
@@ -130,7 +130,7 @@ class KelolaPrController extends Controller
                 if (! empty($siswaIds)) {
                     $mapel = MataPelajaran::find($request->id_mapel);
                     $mapelNama = $mapel ? $mapel->nama_mapel : 'Mata Pelajaran';
-                    $tenggatCarbon = Carbon::parse($pr->tgl_tenggat);
+                    $tenggatCarbon = Carbon::parse($pr->tanggal_tenggat);
                     $tenggatFormat = $tenggatCarbon->translatedFormat('d M Y').', '.$tenggatCarbon->format('H:i').' WIB';
 
                     $pesanDefault = "Tugas PR Baru: '{$pr->nama_pr}' ({$mapelNama}). Batas pengumpulan: {$tenggatFormat}. Silakan periksa instruksi tugas dan kumpulkan tepat waktu.";
@@ -207,7 +207,7 @@ class KelolaPrController extends Controller
                 'regex:/^[a-zA-Z0-9\s\-_.,()]+$/u',
             ],
             'id_mapel' => 'required|exists:mata_pelajaran,id_mapel',
-            'tgl_tenggat' => 'required|date',
+            'tanggal_tenggat' => 'required|date',
             'deskripsi' => 'nullable|string|max:1000',
             'kirim_notifikasi_update' => 'nullable|boolean',
             'pesan_update' => 'nullable|string|max:1000',
@@ -220,7 +220,7 @@ class KelolaPrController extends Controller
         ]);
 
         // Human Error Guardrail: Validasi Tenggat Waktu
-        $errorTenggat = $this->validateTenggatWaktu($request->tgl_tenggat);
+        $errorTenggat = $this->validateTenggatWaktu($request->tanggal_tenggat);
         if ($errorTenggat) {
             return back()->withInput()->with('error', $errorTenggat);
         }
@@ -230,7 +230,7 @@ class KelolaPrController extends Controller
             $pr->update([
                 'nama_pr' => trim($request->nama_pr),
                 'id_mapel' => $request->id_mapel,
-                'tgl_tenggat' => Carbon::parse($request->tgl_tenggat)->format('Y-m-d H:i:s'),
+                'tanggal_tenggat' => Carbon::parse($request->tanggal_tenggat)->format('Y-m-d H:i:s'),
                 'deskripsi' => $request->deskripsi,
             ]);
 
@@ -247,7 +247,7 @@ class KelolaPrController extends Controller
                 }
 
                 $mapel = MataPelajaran::find($pr->id_mapel);
-                $tenggatCarbon = Carbon::parse($pr->tgl_tenggat);
+                $tenggatCarbon = Carbon::parse($pr->tanggal_tenggat);
                 $tenggatFormat = $tenggatCarbon->translatedFormat('d M Y').', '.$tenggatCarbon->format('H:i').' WIB';
                 $pesanDefault = "Pembaruan Tugas: PR '{$pr->nama_pr}' ({$mapel?->nama_mapel}) diperbarui. Tenggat pengumpulan: {$tenggatFormat}. Silakan cek catatan tugas terbaru.";
                 $pesanFinal = $request->filled('pesan_update') ? trim($request->pesan_update) : $pesanDefault;

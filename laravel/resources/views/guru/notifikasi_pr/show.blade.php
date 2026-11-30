@@ -26,8 +26,8 @@
                         {{ $pr->mataPelajaran->nama_mapel ?? 'Mata Pelajaran' }}
                     </span>
                     @php
-                        $isExpired = \Carbon\Carbon::parse($pr->tgl_tenggat)->isPast();
-                        $diffForHumans = \Carbon\Carbon::parse($pr->tgl_tenggat)->diffForHumans();
+                        $isExpired = \Carbon\Carbon::parse($pr->tanggal_tenggat)->isPast();
+                        $diffForHumans = \Carbon\Carbon::parse($pr->tanggal_tenggat)->diffForHumans();
                     @endphp
                     @if($isExpired)
                         <span class="bg-rose-100 text-rose-800 font-extrabold text-xs px-2.5 py-0.5 rounded-lg flex items-center gap-1">
@@ -50,7 +50,7 @@
                 <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Batas Waktu Pengumpulan</div>
                 <div class="text-sm font-black text-slate-900 flex items-center gap-1.5 text-rose-600">
                     <i class="fas fa-calendar-alt text-xs"></i>
-                    {{ \Carbon\Carbon::parse($pr->tgl_tenggat)->translatedFormat('l, d F Y') }} - Pukul {{ \Carbon\Carbon::parse($pr->tgl_tenggat)->format('H:i') }} WIB
+                    {{ \Carbon\Carbon::parse($pr->tanggal_tenggat)->translatedFormat('l, d F Y') }} - Pukul {{ \Carbon\Carbon::parse($pr->tanggal_tenggat)->format('H:i') }} WIB
                 </div>
             </div>
         </div>
@@ -110,13 +110,13 @@
                             {{ $idx + 1 }}
                         </td>
                         <td class="py-3 px-4">
-                            <div class="font-extrabold text-slate-900">{{ $notif->siswa->nm_siswa ?? 'Siswa' }}</div>
+                            <div class="font-extrabold text-slate-900">{{ $notif->siswa->nama_siswa ?? 'Siswa' }}</div>
                             <div class="text-[10px] text-slate-400">{{ $notif->siswa->email ?? '-' }}</div>
                         </td>
                         <td class="py-3 px-4 font-semibold text-slate-600">
                             <div>NISN: {{ $notif->siswa->nisn ?? '-' }}</div>
                             <span class="bg-slate-100 text-slate-700 text-[10px] px-2 py-0.5 rounded font-bold mt-0.5 inline-block">
-                                {{ $notif->siswa->kelas->pararel ?? 'Kelas' }}
+                                {{ $notif->siswa->kelas->paralel ?? 'Kelas' }}
                             </span>
                         </td>
                         <td class="py-3 px-4 max-w-xs">

@@ -47,7 +47,7 @@ class GuruRekapNilaiTest extends TestCase
         ]);
 
         $this->kelas = Kelas::create([
-            'pararel' => 'Kelas 5-A',
+            'paralel' => 'Kelas 5-A',
             'tingkat' => 5,
         ]);
 
@@ -63,9 +63,9 @@ class GuruRekapNilaiTest extends TestCase
         ]);
 
         $this->siswa = Siswa::create([
-            'nm_siswa' => 'Budi Pratama',
+            'nama_siswa' => 'Budi Pratama',
             'nisn' => '1234567890',
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
             'password' => 'siswa123',
         ]);
     }

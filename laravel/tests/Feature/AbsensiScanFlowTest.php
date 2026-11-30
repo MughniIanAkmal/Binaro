@@ -24,7 +24,7 @@ class AbsensiScanFlowTest extends TestCase
     {
         parent::setUp();
 
-        $kelas = Kelas::create(['pararel' => 'Kelas Uji 1A']);
+        $kelas = Kelas::create(['paralel' => 'Kelas Uji 1A']);
         $this->guru = Guru::create([
             'nip' => 'GURU-UJI-001',
             'nama_guru' => 'Guru Uji Scan',
@@ -32,9 +32,9 @@ class AbsensiScanFlowTest extends TestCase
         ]);
         $this->siswa = Siswa::create([
             'nisn' => '0099990001',
-            'nm_siswa' => 'Siswa Scan Uji',
+            'nama_siswa' => 'Siswa Scan Uji',
             'password' => bcrypt('password'),
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
         // SiswaObserver otomatis membuat barcode saat siswa dibuat.
         $this->kode = $this->siswa->barcode->kode_barcode;
@@ -52,21 +52,21 @@ class AbsensiScanFlowTest extends TestCase
         $response->assertOk()
             ->assertViewHas('rekapBulanan', function ($rekap) {
                 return $rekap->count() === 1
-                    && $rekap->first()['nama'] === $this->siswa->nm_siswa;
+                    && $rekap->first()['nama'] === $this->siswa->nama_siswa;
             });
     }
 
     public function test_monthly_absensi_endpoint_returns_the_shared_summary(): void
     {
         $response = $this->sebagaiGuru()->getJson(route('guru.absen.rekap_bulanan', [
-            'id_rooms' => $this->siswa->id_rooms,
+            'id_kelas' => $this->siswa->id_kelas,
             'bulan' => now()->month,
             'tahun' => now()->year,
         ]));
 
         $response->assertOk()
             ->assertJsonPath('status', 'ok')
-            ->assertJsonPath('rekap.0.nama', $this->siswa->nm_siswa);
+            ->assertJsonPath('rekap.0.nama', $this->siswa->nama_siswa);
     }
 
     public function test_scan_web_jam_tepat_waktu_mencatat_keterangan_tepat_waktu(): void
@@ -79,7 +79,7 @@ class AbsensiScanFlowTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('status', 'ok')
             ->assertJsonPath('statusAbsen', 'Hadir')
-            ->assertJsonPath('message', 'Hadir: '.$this->siswa->nm_siswa);
+            ->assertJsonPath('message', 'Hadir: '.$this->siswa->nama_siswa);
 
         $this->assertDatabaseHas('absen', [
             'id_siswa' => $this->siswa->id_siswa,
@@ -203,9 +203,9 @@ class AbsensiScanFlowTest extends TestCase
         ]);
         $siswaLain = Siswa::create([
             'nisn' => '0099990002',
-            'nm_siswa' => 'Siswa Bolos Kemarin',
+            'nama_siswa' => 'Siswa Bolos Kemarin',
             'password' => bcrypt('password'),
-            'id_rooms' => $this->siswa->id_rooms,
+            'id_kelas' => $this->siswa->id_kelas,
         ]);
 
         $service = app(AbsensiService::class);

@@ -13,7 +13,7 @@ class Barcode extends Model
 
     public $timestamps = true;
 
-    protected $fillable = ['id_siswa', 'kode_barcode', 'qr_image_path'];
+    protected $fillable = ['id_siswa', 'kode_barcode'];
 
     protected $casts = [
         'created_at' => 'datetime',

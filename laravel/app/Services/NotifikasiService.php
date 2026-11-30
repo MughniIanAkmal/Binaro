@@ -54,8 +54,8 @@ class NotifikasiService
     {
         return Guru::query()
             ->where(function ($query) use ($idRooms) {
-                $query->where('id_rooms', $idRooms)
-                    ->orWhereHas('jadwalMataPelajaran', fn ($jadwal) => $jadwal->where('id_rooms', $idRooms));
+                $query->where('id_kelas', $idRooms)
+                    ->orWhereHas('jadwalMataPelajaran', fn ($jadwal) => $jadwal->where('id_kelas', $idRooms));
             })
             ->when($kecualiGuruId, fn ($query) => $query->where('id_guru', '!=', $kecualiGuruId))
             ->distinct()

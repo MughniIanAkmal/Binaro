@@ -19,12 +19,12 @@ class Siswa extends Authenticatable
     protected $hidden = ['password'];
 
     protected $fillable = [
-        'id_rooms',
+        'id_kelas',
         'nisn',
-        'nm_siswa',
+        'nama_siswa',
         'nama',
         'nis',
-        'no_hp',
+        'nomor_hp',
         'email',
         'alamat',
         'jenis_kelamin',
@@ -47,12 +47,12 @@ class Siswa extends Authenticatable
 
     public function kelas()
     {
-        return $this->belongsTo(Kelas::class, 'id_rooms', 'id_rooms');
+        return $this->belongsTo(Kelas::class, 'id_kelas', 'id_kelas');
     }
 
     public function mataPelajaran()
     {
-        return $this->hasMany(MataPelajaran::class, 'id_rooms', 'id_rooms');
+        return $this->hasMany(MataPelajaran::class, 'id_kelas', 'id_kelas');
     }
 
     public function notifikasis()
@@ -62,17 +62,17 @@ class Siswa extends Authenticatable
 
     public function getNamaSiswaAttribute()
     {
-        return $this->attributes['nm_siswa'] ?? null;
+        return $this->attributes['nama_siswa'] ?? null;
     }
 
     public function getNamaAttribute()
     {
-        return $this->attributes['nm_siswa'] ?? null;
+        return $this->attributes['nama_siswa'] ?? null;
     }
 
     public function setNamaAttribute($value)
     {
-        $this->attributes['nm_siswa'] = $value;
+        $this->attributes['nama_siswa'] = $value;
     }
 
     public function getNisnAccessorAttribute()
@@ -97,6 +97,6 @@ class Siswa extends Authenticatable
 
     public function getNamaKelasAttribute()
     {
-        return $this->kelas?->pararel ?? $this->kelas?->nama_kelas ?? '-';
+        return $this->kelas?->paralel ?? $this->kelas?->nama_kelas ?? '-';
     }
 }

@@ -28,7 +28,7 @@ class LoginRoleTest extends TestCase
     public function test_login_siswa_with_role_and_identity()
     {
         $siswa = Siswa::create([
-            'nm_siswa' => 'Budi Santoso',
+            'nama_siswa' => 'Budi Santoso',
             'nisn' => '1234567890',
             'password' => Hash::make('password123'),
         ]);

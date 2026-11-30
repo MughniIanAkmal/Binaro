@@ -22,7 +22,7 @@ class RekapAbsensiService
         $absenBulanan = collect();
         $hariTercatat = 0;
         if ($kelasId) {
-            $absenBulanan = Absen::whereHas('siswa', fn ($query) => $query->where('id_rooms', $kelasId))
+            $absenBulanan = Absen::whereHas('siswa', fn ($query) => $query->where('id_kelas', $kelasId))
                 ->whereBetween('tanggal', [$mulaiBulan->toDateString(), $akhirBulan->toDateString()])
                 ->get();
             $hariTercatat = $absenBulanan->pluck('tanggal')
@@ -31,7 +31,7 @@ class RekapAbsensiService
                 ->count();
         }
 
-        $siswas = Siswa::where('id_rooms', $kelasId)->orderBy('nm_siswa')->get();
+        $siswas = Siswa::where('id_kelas', $kelasId)->orderBy('nama_siswa')->get();
         $rekap = $siswas->map(function ($siswa) use ($absenBulanan, $hariTercatat) {
             $rows = $absenBulanan->where('id_siswa', (int) $siswa->getKey());
             $hadir = $rows->where('status', 'Hadir')->count();
@@ -41,7 +41,7 @@ class RekapAbsensiService
             $persen = $hariTercatat > 0 ? round($hadir / $hariTercatat * 100) : 0;
 
             return [
-                'nama' => (string) $siswa->getAttribute('nm_siswa'),
+                'nama' => (string) $siswa->getAttribute('nama_siswa'),
                 'nisn' => (string) $siswa->getAttribute('nisn'),
                 'hadir' => $hadir,
                 'izin' => $izin,

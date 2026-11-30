@@ -101,7 +101,7 @@ class NotifikasiLoncengTest extends TestCase
         $guru = Guru::create(['nip' => 'GURU-TEST-2', 'nama_guru' => 'Guru Uji']);
         $siswa = Siswa::create([
             'nisn' => 'SISWA-TEST-2',
-            'nm_siswa' => 'Siswa Uji',
+            'nama_siswa' => 'Siswa Uji',
             'password' => 'password123',
         ]);
         $layanan = app(NotifikasiService::class);
@@ -185,7 +185,7 @@ class NotifikasiLoncengTest extends TestCase
         $guru = Guru::create(['nip' => 'GURU-TEST-1', 'nama_guru' => 'Guru Uji']);
         $siswa = Siswa::create([
             'nisn' => 'SISWA-TEST-1',
-            'nm_siswa' => 'Siswa Uji',
+            'nama_siswa' => 'Siswa Uji',
             'password' => 'password123',
         ]);
 
@@ -214,7 +214,7 @@ class NotifikasiLoncengTest extends TestCase
     {
         $siswa = Siswa::create([
             'nisn' => 'SISWA-TEST-4',
-            'nm_siswa' => 'Siswa Uji',
+            'nama_siswa' => 'Siswa Uji',
             'password' => 'password123',
         ]);
         $notifikasi = Notifikasi::create([
@@ -235,7 +235,7 @@ class NotifikasiLoncengTest extends TestCase
         $guru = Guru::create(['nip' => 'GURU-TEST-3', 'nama_guru' => 'Guru Uji']);
         $siswa = Siswa::create([
             'nisn' => 'SISWA-TEST-3',
-            'nm_siswa' => 'Siswa Uji',
+            'nama_siswa' => 'Siswa Uji',
             'password' => 'password123',
         ]);
         $mapel = MataPelajaran::create(['nama_mapel' => 'Matematika']);
@@ -245,7 +245,7 @@ class NotifikasiLoncengTest extends TestCase
             ->post(route('guru.notifikasi_pr.store'), [
                 'nama_pr' => 'Latihan Matematika',
                 'id_mapel' => $mapel->id_mapel,
-                'tgl_tenggat' => $tenggat,
+                'tanggal_tenggat' => $tenggat,
                 'deskripsi' => 'Kerjakan soal latihan.',
                 'kirim_notifikasi' => true,
                 'target_tipe' => 'siswa',
@@ -279,7 +279,7 @@ class NotifikasiLoncengTest extends TestCase
         $guru = Guru::create(['nip' => 'GURU-TEST-4', 'nama_guru' => 'Guru Uji']);
         $siswa = Siswa::create([
             'nisn' => 'SISWA-TEST-5',
-            'nm_siswa' => 'Siswa Uji',
+            'nama_siswa' => 'Siswa Uji',
             'password' => 'password123',
         ]);
         $mapel = MataPelajaran::create(['nama_mapel' => 'Bahasa Indonesia']);
@@ -313,7 +313,7 @@ class NotifikasiLoncengTest extends TestCase
         $guru = Guru::create(['nip' => 'GURU-TEST-5', 'nama_guru' => 'Guru Uji']);
         $siswa = Siswa::create([
             'nisn' => 'SISWA-TEST-6',
-            'nm_siswa' => 'Siswa Uji',
+            'nama_siswa' => 'Siswa Uji',
             'password' => 'password123',
         ]);
         $mapel = MataPelajaran::create(['nama_mapel' => 'Ilmu Pengetahuan Alam']);

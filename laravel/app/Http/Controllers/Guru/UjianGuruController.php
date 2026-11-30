@@ -156,7 +156,7 @@ class UjianGuruController extends DasarUjianGuruController
 
     /**
      * Mata pelajaran yang diampu guru.
-     * Revisi 3: kalau admin sudah mengatur pivot guru_mapel, pivot itu yang
+     * Revisi 3: kalau admin sudah mengatur pivot guru_mata_pelajaran, pivot itu yang
      * berlaku; kalau belum, fallback ke mapel dari jadwal mengajar.
      */
     private function mapelAmpuan(): Collection

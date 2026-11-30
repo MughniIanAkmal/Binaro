@@ -42,7 +42,7 @@ class JadwalCrudTest extends TestCase
         );
 
         $this->kelas = Kelas::firstOrCreate(
-            ['pararel' => 'Kelas 1-A Test'],
+            ['paralel' => 'Kelas 1-A Test'],
             ['tingkat' => 1]
         );
     }
@@ -70,14 +70,14 @@ class JadwalCrudTest extends TestCase
             'jam' => '07.30-08.00',
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
         Jadwal::create([
             'hari' => 'Senin',
             'jam' => '09.00-10.00',
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $guruLain->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
 
         $response = $this->withSession(['user_type' => 'guru', 'user_id' => $this->guru->id_guru])
@@ -95,7 +95,7 @@ class JadwalCrudTest extends TestCase
             'jam' => '07.30-08.00',
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
 
         $response = $this->withSession(['user_type' => 'guru', 'user_id' => 999999])
@@ -113,7 +113,7 @@ class JadwalCrudTest extends TestCase
             'jam' => '07.30-09.00',
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
 
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
@@ -134,10 +134,10 @@ class JadwalCrudTest extends TestCase
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->post(route('jadwal.store'), [
                 'hari' => 'Selasa',
-                'time_slot_id' => $slot->id_slot,
+                'id_slot_waktu' => $slot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
-                'id_kelas' => $this->kelas->id_rooms,
+                'id_kelas' => $this->kelas->id_kelas,
             ]);
 
         $response->assertRedirect(route('jadwal.index'));
@@ -146,11 +146,11 @@ class JadwalCrudTest extends TestCase
         $this->assertDatabaseHas('jadwal_mata_pelajaran', [
             'hari' => 'Selasa',
             'jam' => $slot->jam_teks,
-            'time_slot_id' => $slot->id_slot,
+            'id_slot_waktu' => $slot->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
         ]);
 
-        Jadwal::where('time_slot_id', $slot->id_slot)->delete();
+        Jadwal::where('id_slot_waktu', $slot->id_slot)->delete();
     }
 
     public function test_admin_cannot_select_a_nonexistent_time_slot()
@@ -159,14 +159,14 @@ class JadwalCrudTest extends TestCase
             ->from(route('jadwal.create'))
             ->post(route('jadwal.store'), [
                 'hari' => 'Rabu',
-                'time_slot_id' => 999999,
+                'id_slot_waktu' => 999999,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
-                'id_kelas' => $this->kelas->id_rooms,
+                'id_kelas' => $this->kelas->id_kelas,
             ]);
 
         $response->assertRedirect(route('jadwal.create'));
-        $response->assertSessionHasErrors('time_slot_id');
+        $response->assertSessionHasErrors('id_slot_waktu');
     }
 
     public function test_admin_cannot_assign_a_break_time_slot()
@@ -177,14 +177,14 @@ class JadwalCrudTest extends TestCase
             ->from(route('jadwal.create'))
             ->post(route('jadwal.store'), [
                 'hari' => 'Kamis',
-                'time_slot_id' => $breakSlot->id_slot,
+                'id_slot_waktu' => $breakSlot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
-                'id_kelas' => $this->kelas->id_rooms,
+                'id_kelas' => $this->kelas->id_kelas,
             ]);
 
         $response->assertRedirect(route('jadwal.create'));
-        $response->assertSessionHasErrors('time_slot_id');
+        $response->assertSessionHasErrors('id_slot_waktu');
     }
 
     public function test_admin_can_update_jadwal()
@@ -194,19 +194,19 @@ class JadwalCrudTest extends TestCase
         $jadwal = Jadwal::create([
             'hari' => 'Jumat',
             'jam' => $slotAwal->jam_teks,
-            'time_slot_id' => $slotAwal->id_slot,
+            'id_slot_waktu' => $slotAwal->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
 
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->put(route('jadwal.update', $jadwal->id_jadwal), [
                 'hari' => 'Jumat',
-                'time_slot_id' => $slotBaru->id_slot,
+                'id_slot_waktu' => $slotBaru->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
-                'id_kelas' => $this->kelas->id_rooms,
+                'id_kelas' => $this->kelas->id_kelas,
             ]);
 
         $response->assertRedirect(route('jadwal.index'));
@@ -215,7 +215,7 @@ class JadwalCrudTest extends TestCase
         $this->assertDatabaseHas('jadwal_mata_pelajaran', [
             'id_jadwal' => $jadwal->id_jadwal,
             'jam' => $slotBaru->jam_teks,
-            'time_slot_id' => $slotBaru->id_slot,
+            'id_slot_waktu' => $slotBaru->id_slot,
         ]);
 
         $jadwal->delete();
@@ -228,24 +228,24 @@ class JadwalCrudTest extends TestCase
         $jadwal = Jadwal::create([
             'hari' => 'Sabtu',
             'jam' => $slotAwal->jam_teks,
-            'time_slot_id' => $slotAwal->id_slot,
+            'id_slot_waktu' => $slotAwal->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
 
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->from(route('jadwal.edit', $jadwal->id_jadwal))
             ->put(route('jadwal.update', $jadwal->id_jadwal), [
                 'hari' => 'Sabtu',
-                'time_slot_id' => $breakSlot->id_slot,
+                'id_slot_waktu' => $breakSlot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $this->guru->id_guru,
-                'id_kelas' => $this->kelas->id_rooms,
+                'id_kelas' => $this->kelas->id_kelas,
             ]);
 
         $response->assertRedirect(route('jadwal.edit', $jadwal->id_jadwal));
-        $response->assertSessionHasErrors('time_slot_id');
+        $response->assertSessionHasErrors('id_slot_waktu');
 
         $jadwal->delete();
     }
@@ -257,7 +257,7 @@ class JadwalCrudTest extends TestCase
             'jam' => '10.00-11.30',
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
 
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
@@ -284,28 +284,28 @@ class JadwalCrudTest extends TestCase
         Jadwal::create([
             'hari' => 'Senin',
             'jam' => $slot->jam_teks,
-            'time_slot_id' => $slot->id_slot,
+            'id_slot_waktu' => $slot->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
             'id_guru' => $this->guru->id_guru,
-            'id_rooms' => $this->kelas->id_rooms,
+            'id_kelas' => $this->kelas->id_kelas,
         ]);
 
         $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
             ->from(route('jadwal.create'))
             ->post(route('jadwal.store'), [
                 'hari' => 'Senin',
-                'time_slot_id' => $slot->id_slot,
+                'id_slot_waktu' => $slot->id_slot,
                 'id_mapel' => $this->mapel->id_mapel,
                 'id_guru' => $guruLain->id_guru,
-                'id_kelas' => $this->kelas->id_rooms,
+                'id_kelas' => $this->kelas->id_kelas,
             ]);
 
         $response->assertRedirect(route('jadwal.create'));
-        $response->assertSessionHasErrors('time_slot_id');
+        $response->assertSessionHasErrors('id_slot_waktu');
 
         $this->assertDatabaseMissing('jadwal_mata_pelajaran', [
             'id_guru' => $guruLain->id_guru,
-            'time_slot_id' => $slot->id_slot,
+            'id_slot_waktu' => $slot->id_slot,
         ]);
     }
 }

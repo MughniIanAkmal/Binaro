@@ -18,12 +18,12 @@ class RekapAbsensiController extends Controller
     public function rekapBulanan(Request $request)
     {
         $data = $request->validate([
-            'id_rooms' => 'nullable|integer|exists:kelas,id_rooms',
+            'id_kelas' => 'nullable|integer|exists:kelas,id_kelas',
             'bulan' => 'nullable|integer|min:1|max:12',
             'tahun' => 'nullable|integer|min:2000|max:2100',
         ]);
 
-        $kelasId = $data['id_rooms'] ?? Guru::find(session('user_id'))?->lockedKelasId();
+        $kelasId = $data['id_kelas'] ?? Guru::find(session('user_id'))?->lockedKelasId();
         $hasil = $this->rekapAbsensiService->hitungRekapBulanan(
             $kelasId ? (int) $kelasId : null,
             (int) ($data['bulan'] ?? now()->month),

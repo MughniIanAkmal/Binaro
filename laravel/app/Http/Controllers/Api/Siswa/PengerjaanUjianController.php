@@ -129,7 +129,7 @@ class PengerjaanUjianController extends ApiController
                     $guru,
                     'ujian_dikumpulkan',
                     'Pengumpulan ujian baru',
-                    "{$siswa->nm_siswa} telah mengumpulkan {$quiz->judul_quiz}. Silakan periksa hasilnya.",
+                    "{$siswa->nama_siswa} telah mengumpulkan {$quiz->judul_quiz}. Silakan periksa hasilnya.",
                     route('rekap_ujian.index', ['quiz_id' => $quiz->id_quiz], false),
                     ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $quiz->id_quiz, 'id_siswa' => $idSiswa],
                 );
@@ -178,7 +178,7 @@ class PengerjaanUjianController extends ApiController
         if (! $isPublished) {
             return $this->success([
                 'id_quiz' => (int) ($quiz?->id_quiz ?? $hasil->id_quiz),
-                'nama_siswa' => $siswa?->nm_siswa ?? 'Siswa',
+                'nama_siswa' => $siswa?->nama_siswa ?? 'Siswa',
                 'is_published' => false,
                 'status_publikasi' => 'Menunggu Pengumuman Nilai dari Guru',
                 'pesan_banner' => 'Ujian Selesai Dikumpulkan!',
@@ -204,7 +204,7 @@ class PengerjaanUjianController extends ApiController
 
         return $this->success([
             'id_quiz' => (int) ($quiz?->id_quiz ?? $hasil->id_quiz),
-            'nama_siswa' => $siswa?->nm_siswa ?? 'Siswa',
+            'nama_siswa' => $siswa?->nama_siswa ?? 'Siswa',
             'is_published' => true,
             'status_publikasi' => 'Nilai Resmi Diumumkan',
             'pesan_banner' => 'Nilai Ujian Telah Diumumkan!',

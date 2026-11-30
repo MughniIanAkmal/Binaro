@@ -155,7 +155,7 @@
 
 {{-- Kelas & guru hanya relevan untuk form admin; tidak diload untuk role lain. --}}
 @php
-    $kelasOptions = $kelasList->map(fn ($k) => ['id' => $k->id_rooms, 'label' => 'Kelas '.$k->nama_kelas])->values();
+    $kelasOptions = $kelasList->map(fn ($k) => ['id' => $k->id_kelas, 'label' => 'Kelas '.$k->nama_kelas])->values();
     $guruOptions = $guruList->map(fn ($g) => ['id' => $g->id_guru, 'label' => $g->nama_guru])->values();
 @endphp
 
@@ -194,7 +194,7 @@
                     <label class="block font-bold text-slate-700 mb-1">
                         Kelas <span class="text-rose-500">*</span>
                     </label>
-                    <select name="id_rooms" id="mapelKelas" required
+                    <select name="id_kelas" id="mapelKelas" required
                             class="w-full px-3 py-2.5 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition">
                         <option value="" disabled>Pilih kelas...</option>
                         @foreach($kelasOptions as $opt)
@@ -277,7 +277,7 @@
         formMapel.action = "{{ url('mapel') }}/" + mapel.id_mapel;
         methodMapel.setAttribute('value', 'PUT');
         document.getElementById('mapelNama').value = mapel.nama_mapel ?? '';
-        document.getElementById('mapelKelas').value = mapel.id_rooms ?? '';
+        document.getElementById('mapelKelas').value = mapel.id_kelas ?? '';
         document.getElementById('mapelGuru').value = mapel.gurus?.[0]?.id_guru ?? '';
         document.getElementById('mapelDeskripsi').value = mapel.deskripsi ?? '';
         titleMapel.textContent = 'Edit Mata Pelajaran';

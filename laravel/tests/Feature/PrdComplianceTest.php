@@ -21,21 +21,21 @@ class PrdComplianceTest extends TestCase
 
     /**
      * Test that a barcode is automatically created when a Siswa is created.
-     * The barcode should have format BIN-{nisn}-{RANDOM6} and is_active = true.
+     * The barcode should have format BIN-{nisn}-{RANDOM6}.
      */
     public function test_barcode_auto_creation_on_siswa_created(): void
     {
         // Create required related records first
         $mapel = MataPelajaran::create(['nama_mapel' => 'Test Mapel']);
-        $kelas = Kelas::create(['pararel' => '10A']);
+        $kelas = Kelas::create(['paralel' => '10A']);
 
         // Create a Siswa instance
         $siswa = Siswa::create([
             'nisn' => '1234567890',
-            'nm_siswa' => 'Budi Santoso',
+            'nama_siswa' => 'Budi Santoso',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         // Assert a Barcode record exists
@@ -62,7 +62,7 @@ class PrdComplianceTest extends TestCase
     {
         // Create required related records first
         $mapel = MataPelajaran::create(['nama_mapel' => 'Test Mapel']);
-        $kelas = Kelas::create(['pararel' => '10A']);
+        $kelas = Kelas::create(['paralel' => '10A']);
 
         // Create test users with plain text passwords (as per the application's current auth approach)
         $admin = Admin::create([
@@ -74,17 +74,17 @@ class PrdComplianceTest extends TestCase
         $guru = Guru::create([
             'nip' => 'GURU001',
             'nama_guru' => 'Guru User',
-            'no_hp' => '08123456789',
+            'nomor_hp' => '08123456789',
             'password' => 'guru123', // plain text as stored in DB
         ]);
 
         $siswa = Siswa::create([
             'nisn' => '9876543210',
-            'nm_siswa' => 'Siswa User',
-            'no_hp' => '08123456789',
+            'nama_siswa' => 'Siswa User',
+            'nomor_hp' => '08123456789',
             'password' => 'siswa123', // plain text as stored in DB
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         // Test Admin login
@@ -135,21 +135,21 @@ class PrdComplianceTest extends TestCase
     {
         // Create required related records first
         $mapel = MataPelajaran::create(['nama_mapel' => 'Test Mapel']);
-        $kelas = Kelas::create(['pararel' => '10A']);
+        $kelas = Kelas::create(['paralel' => '10A']);
 
         // Create test data
         $siswa = Siswa::create([
             'nisn' => '1111111111',
-            'nm_siswa' => 'Test Siswa',
+            'nama_siswa' => 'Test Siswa',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         $guru = Guru::create([
             'nip' => 'GURU999',
             'nama_guru' => 'Test Guru',
-            'no_hp' => '08123456789',
+            'nomor_hp' => '08123456789',
             'password' => bcrypt('password'),
         ]);
 
@@ -158,7 +158,6 @@ class PrdComplianceTest extends TestCase
             $barcode = Barcode::create([
                 'id_siswa' => $siswa->id_siswa,
                 'kode_barcode' => 'BIN-1111111111-ABCDEF',
-                'is_active' => true,
             ]);
         }
 
@@ -228,53 +227,53 @@ class PrdComplianceTest extends TestCase
 
         // Create required related records first
         $mapel = MataPelajaran::create(['nama_mapel' => 'Test Mapel']);
-        $kelas = Kelas::create(['pararel' => '10A']);
+        $kelas = Kelas::create(['paralel' => '10A']);
 
         // Create test data
         $siswa1 = Siswa::create([
             'nisn' => '3333333333',
-            'nm_siswa' => 'Siswa Hadir',
+            'nama_siswa' => 'Siswa Hadir',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         $siswa2 = Siswa::create([
             'nisn' => '4444444444',
-            'nm_siswa' => 'Siswa Izin',
+            'nama_siswa' => 'Siswa Izin',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         $siswa3 = Siswa::create([
             'nisn' => '5555555555',
-            'nm_siswa' => 'Siswa Sakit',
+            'nama_siswa' => 'Siswa Sakit',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         $siswa4 = Siswa::create([
             'nisn' => '6666666666',
-            'nm_siswa' => 'Siswa Alpa',
+            'nama_siswa' => 'Siswa Alpa',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         $siswa5 = Siswa::create([
             'nisn' => '7777777777',
-            'nm_siswa' => 'Siswa Tanpa Absen',
+            'nama_siswa' => 'Siswa Tanpa Absen',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
 
         $guru = Guru::create([
             'nip' => 'GURU888',
             'nama_guru' => 'Test Guru',
-            'no_hp' => '08123456789',
+            'nomor_hp' => '08123456789',
             'password' => bcrypt('password'),
         ]);
 
@@ -384,14 +383,14 @@ class PrdComplianceTest extends TestCase
 
         // Check that we can insert and retrieve data
         $mapel = MataPelajaran::create(['nama_mapel' => 'Test Mapel']);
-        $kelas = Kelas::create(['pararel' => '10A']);
+        $kelas = Kelas::create(['paralel' => '10A']);
 
         $siswa = Siswa::create([
             'nisn' => '8888888888',
-            'nm_siswa' => 'Test Siswa',
+            'nama_siswa' => 'Test Siswa',
             'password' => bcrypt('password'),
             'id_mapel' => $mapel->id_mapel,
-            'id_rooms' => $kelas->id_rooms,
+            'id_kelas' => $kelas->id_kelas,
         ]);
         $this->assertDatabaseHas('siswa', [
             'id_siswa' => $siswa->id_siswa,

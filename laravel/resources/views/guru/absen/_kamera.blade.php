@@ -109,7 +109,7 @@
                             </h4>
                         </div>
                         <p class="text-xs text-slate-500 mt-0.5">
-                            NISN : <span id="lastScanNisn">{{ $terakhirPindai['nisn'] ?? '-' }}</span> &bull; {{ $kelas->pararel ?? '-' }}
+                            NISN : <span id="lastScanNisn">{{ $terakhirPindai['nisn'] ?? '-' }}</span> &bull; {{ $kelas->paralel ?? '-' }}
                         </p>
                         <div class="mt-1">
                             <span id="lastScanBadge" class="bg-slate-200 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded inline-block">

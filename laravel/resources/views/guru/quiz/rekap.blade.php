@@ -58,7 +58,7 @@
                     <tr class="hover:bg-slate-50/50 transition">
                         <td class="p-3.5 text-center font-bold text-slate-400">{{ $idx + 1 }}</td>
                         <td class="p-3.5 font-mono text-slate-600">{{ $row->siswa?->nisn ?? '-' }}</td>
-                        <td class="p-3.5 font-semibold text-slate-900">{{ $row->siswa?->nm_siswa ?? '-' }}</td>
+                        <td class="p-3.5 font-semibold text-slate-900">{{ $row->siswa?->nama_siswa ?? '-' }}</td>
                         <td class="p-3.5 text-center text-emerald-600 font-bold">{{ $row->jumlah_benar }}</td>
                         <td class="p-3.5 text-center text-rose-600 font-bold">{{ $row->jumlah_salah }}</td>
                         <td class="p-3.5 text-center">

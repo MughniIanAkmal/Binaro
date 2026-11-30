@@ -28,16 +28,16 @@ class DashboardController extends ApiController
             return $this->error('Siswa tidak ditemukan', 404);
         }
 
-        $nama = $siswa ? $siswa->nm_siswa : 'Budi Santoso';
-        $kelas = ($siswa && $siswa->kelas) ? $siswa->kelas->pararel : 'Kelas 5';
+        $nama = $siswa ? $siswa->nama_siswa : 'Budi Santoso';
+        $kelas = ($siswa && $siswa->kelas) ? $siswa->kelas->paralel : 'Kelas 5';
         $sekolah = 'SDN Kalitapen 01';
 
         // 1. Mata Pelajaran dengan Bab & Materi Real dari Database
         // Mapel difilter per kelas siswa (1 mapel = 1 kelas pengampu).
         $daftarMapel = collect();
-        if ($siswa->id_rooms) {
+        if ($siswa->id_kelas) {
             $daftarMapel = MataPelajaran::withCount('bab')
-                ->where('id_rooms', $siswa->id_rooms)
+                ->where('id_kelas', $siswa->id_kelas)
                 ->orderBy('id_mapel')->get();
         }
         $mapelList = [];
@@ -91,13 +91,13 @@ class DashboardController extends ApiController
         }
 
         // 2. Tugas & PR Mendatang dari Database
-        $prList = Pr::with('mataPelajaran')->orderBy('tgl_tenggat')->take(5)->get();
+        $prList = Pr::with('mataPelajaran')->orderBy('tanggal_tenggat')->take(5)->get();
         $tugasTotal = Pr::count();
         $tugas = [];
 
         foreach ($prList as $i => $pr) {
-            $deadline = $pr->tgl_tenggat
-                ? Carbon::parse($pr->tgl_tenggat)->translatedFormat('l, d M H.i').' WIB'
+            $deadline = $pr->tanggal_tenggat
+                ? Carbon::parse($pr->tanggal_tenggat)->translatedFormat('l, d M H.i').' WIB'
                 : 'Tenggat belum ditentukan';
 
             $mapelName = strtoupper($pr->mataPelajaran->nama_mapel ?? 'UMUM');
@@ -126,7 +126,7 @@ class DashboardController extends ApiController
             'siswa' => [
                 'id_siswa' => $siswa?->id_siswa ?? 1,
                 'nama' => $nama,
-                'nm_siswa' => $nama,
+                'nama_siswa' => $nama,
                 'kelas' => $kelas.' • '.$sekolah,
                 'foto_profil' => $siswa?->foto_profil,
             ],

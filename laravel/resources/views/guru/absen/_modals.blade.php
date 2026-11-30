@@ -4,7 +4,7 @@
         <div class="flex justify-between items-center pb-3 border-b border-slate-100">
             <div>
                 <h3 class="font-extrabold text-base text-slate-900">Unduh Rekap Presensi</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Pilih format unduhan rekap absensi {{ $kelas->pararel ?? '4B' }}</p>
+                <p class="text-xs text-slate-500 mt-0.5">Pilih format unduhan rekap absensi {{ $kelas->paralel ?? '4B' }}</p>
             </div>
             <button onclick="closeModalUnduh()" class="text-slate-400 hover:text-slate-600 text-lg">
                 <i class="fas fa-times"></i>
@@ -13,7 +13,7 @@
 
         <div class="space-y-3">
             <!-- Format 1: Excel -->
-            <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_rooms' => $kelasId]) }}"
+            <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_kelas' => $kelasId]) }}"
                class="p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex items-center gap-4 group">
                 <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition">
                     <i class="fas fa-file-excel"></i>
@@ -30,7 +30,7 @@
             </a>
 
             <!-- Format 2: PDF Resmi -->
-            <a href="{{ route('absensi.rekap.export.pdf', ['tanggal' => $selectedDate, 'id_rooms' => $kelasId]) }}" target="_blank"
+            <a href="{{ route('absensi.rekap.export.pdf', ['tanggal' => $selectedDate, 'id_kelas' => $kelasId]) }}" target="_blank"
                class="p-4 rounded-xl border border-slate-200 hover:border-primary hover:bg-sky-50/40 transition flex items-center gap-4 group">
                 <div class="w-12 h-12 rounded-xl bg-sky-100 text-primary flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition">
                     <i class="fas fa-file-pdf"></i>
@@ -60,7 +60,7 @@
     <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
         <div class="flex justify-between items-start pb-3 border-b border-slate-100 gap-3 flex-wrap">
             <div>
-                <h3 class="font-extrabold text-base text-slate-900">Rekap Presensi Bulanan - {{ $kelas->pararel ?? '-' }}</h3>
+                <h3 class="font-extrabold text-base text-slate-900">Rekap Presensi Bulanan - {{ $kelas->paralel ?? '-' }}</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Data nyata presensi kelas ini dari database.</p>
             </div>
             {{-- Pilih bulan: fetch JSON, tanpa reload halaman --}}
@@ -140,7 +140,7 @@
         <div class="pt-3 border-t border-slate-100 flex justify-between items-center">
             <span id="rekapFooter" class="text-xs text-slate-400">Data nyata presensi {{ $bulanNama }} — {{ $hariTercatatBulan }} hari sekolah tercatat.</span>
             <div class="flex gap-2">
-                <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_rooms' => $kelasId]) }}" class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 transition">
+                <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_kelas' => $kelasId]) }}" class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-700 transition">
                     <i class="fas fa-file-excel mr-1"></i> Unduh Excel
                 </a>
                 <button onclick="closeModalBulanPenuh()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">
@@ -206,7 +206,7 @@
         <div class="flex justify-between items-center pb-3 border-b border-slate-100">
             <div>
                 <h3 class="font-extrabold text-base text-slate-900">Daftar Lengkap Siswa</h3>
-                <p class="text-xs text-slate-400 mt-0.5"><span id="popupSiswaJumlah">{{ $totalSiswa }} siswa</span> • kelas {{ $kelas->pararel ?? '-' }}</p>
+                <p class="text-xs text-slate-400 mt-0.5"><span id="popupSiswaJumlah">{{ $totalSiswa }} siswa</span> • kelas {{ $kelas->paralel ?? '-' }}</p>
             </div>
             <button onclick="tutupPopupSiswa()" class="text-slate-400 hover:text-slate-600 text-lg">
                 <i class="fas fa-times"></i>

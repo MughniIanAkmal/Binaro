@@ -44,14 +44,14 @@ class InputValidationAndHumanErrorTest extends TestCase
         $this->guru = Guru::create([
             'nama_guru' => 'Budi Santoso',
             'nip' => '198501012010011001',
-            'no_hp' => '081234567890',
+            'nomor_hp' => '081234567890',
             'alamat' => 'Jl. Pendidikan',
             'username' => 'guru_budi',
             'password' => bcrypt('password123'),
         ]);
 
         $this->kelas = Kelas::create([
-            'pararel' => 'Kelas 4A',
+            'paralel' => 'Kelas 4A',
         ]);
 
         $this->mapel = MataPelajaran::create([
@@ -60,11 +60,11 @@ class InputValidationAndHumanErrorTest extends TestCase
         ]);
 
         $this->siswa = Siswa::create([
-            'nm_siswa' => 'Ahmad Rizki',
+            'nama_siswa' => 'Ahmad Rizki',
             'nis' => '12345',
             'nisn' => '0012345678',
-            'no_hp' => '082233445566',
-            'id_rooms' => $this->kelas->id_rooms,
+            'nomor_hp' => '082233445566',
+            'id_kelas' => $this->kelas->id_kelas,
             'username' => 'ahmad123',
             'password' => bcrypt('password123'),
         ]);
@@ -77,8 +77,8 @@ class InputValidationAndHumanErrorTest extends TestCase
             ->post(route('guru.notifikasi_pr.store'), [
                 'nama_pr' => 'PR <script>alert("xss")</script> $$$',
                 'id_mapel' => $this->mapel->id_mapel,
-                'id_kelas' => $this->kelas->id_rooms,
-                'tgl_tenggat' => now()->addDays(2)->format('Y-m-d\TH:i'),
+                'id_kelas' => $this->kelas->id_kelas,
+                'tanggal_tenggat' => now()->addDays(2)->format('Y-m-d\TH:i'),
                 'deskripsi' => 'Kerjakan halaman 12',
             ]);
 
@@ -90,8 +90,8 @@ class InputValidationAndHumanErrorTest extends TestCase
             ->post(route('guru.notifikasi_pr.store'), [
                 'nama_pr' => $longName,
                 'id_mapel' => $this->mapel->id_mapel,
-                'id_kelas' => $this->kelas->id_rooms,
-                'tgl_tenggat' => now()->addDays(2)->format('Y-m-d\TH:i'),
+                'id_kelas' => $this->kelas->id_kelas,
+                'tanggal_tenggat' => now()->addDays(2)->format('Y-m-d\TH:i'),
             ]);
 
         $responseLong->assertSessionHasErrors('nama_pr');
@@ -102,8 +102,8 @@ class InputValidationAndHumanErrorTest extends TestCase
             ->post(route('guru.notifikasi_pr.store'), [
                 'nama_pr' => 'Tugas Bab 1 - Latihan A (Hal. 10, No. 1-5)',
                 'id_mapel' => $this->mapel->id_mapel,
-                'id_kelas' => $this->kelas->id_rooms,
-                'tgl_tenggat' => $nextMonday->format('Y-m-d\TH:i'),
+                'id_kelas' => $this->kelas->id_kelas,
+                'tanggal_tenggat' => $nextMonday->format('Y-m-d\TH:i'),
                 'deskripsi' => 'Kerjakan dengan teliti.',
             ]);
 
@@ -142,7 +142,7 @@ class InputValidationAndHumanErrorTest extends TestCase
             ->post(route('guru.data.store'), [
                 'nama' => 'Guru <script> 123 #$%',
                 'nip' => '199011112222333444',
-                'no_hp' => '081234567890',
+                'nomor_hp' => '081234567890',
                 'alamat' => 'Alamat valid',
                 'username' => 'gurubaru',
                 'password' => 'password123',
@@ -157,8 +157,8 @@ class InputValidationAndHumanErrorTest extends TestCase
                 'nama' => 'Siswa *&^% 123',
                 'nis' => '54321',
                 'nisn' => '0098765432',
-                'id_rooms' => $this->kelas->id_rooms,
-                'no_hp' => '089988776655',
+                'id_kelas' => $this->kelas->id_kelas,
+                'nomor_hp' => '089988776655',
                 'alamat' => 'Alamat Siswa',
                 'username' => 'siswabaru',
                 'password' => 'password123',

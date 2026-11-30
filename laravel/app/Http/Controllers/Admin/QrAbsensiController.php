@@ -27,7 +27,7 @@ class QrAbsensiController extends Controller
     public function index(Request $request)
     {
         $selectedDate = $request->input('tanggal', now()->toDateString());
-        $selectedKelas = $request->input('id_rooms');
+        $selectedKelas = $request->input('id_kelas');
 
         $this->absensiService->ensureAlphaOtomatis($selectedDate);
 
@@ -37,10 +37,10 @@ class QrAbsensiController extends Controller
                 $join->on('siswa.id_siswa', '=', 'absen.id_siswa')
                     ->where('absen.tanggal', '=', $selectedDate);
             })
-            ->leftJoin('kelas', 'siswa.id_rooms', '=', 'kelas.id_rooms')
+            ->leftJoin('kelas', 'siswa.id_kelas', '=', 'kelas.id_kelas')
             ->select([
                 'siswa.*',
-                'kelas.pararel as nama_kelas',
+                'kelas.paralel as nama_kelas',
                 'absen.id_absen',
                 'absen.metode',
                 DB::raw("COALESCE(absen.status, 'Alpa') as status_kehadiran"),
@@ -49,12 +49,12 @@ class QrAbsensiController extends Controller
             ]);
 
         if ($selectedKelas) {
-            $query->where('siswa.id_rooms', $selectedKelas);
+            $query->where('siswa.id_kelas', $selectedKelas);
         }
         if ($request->filled('q')) {
             $q = $request->q;
             $query->where(function ($w) use ($q) {
-                $w->where('siswa.nm_siswa', 'like', "%{$q}%")
+                $w->where('siswa.nama_siswa', 'like', "%{$q}%")
                     ->orWhere('siswa.nisn', 'like', "%{$q}%");
             });
         }
@@ -68,13 +68,13 @@ class QrAbsensiController extends Controller
             }
         }
 
-        $siswaList = $query->orderBy('siswa.nm_siswa')->paginate(15)->withQueryString();
+        $siswaList = $query->orderBy('siswa.nama_siswa')->paginate(15)->withQueryString();
 
-        $totalSiswa = Siswa::when($selectedKelas, fn ($q) => $q->where('id_rooms', $selectedKelas))->count();
+        $totalSiswa = Siswa::when($selectedKelas, fn ($q) => $q->where('id_kelas', $selectedKelas))->count();
         $absenHadir = Absen::where('tanggal', $selectedDate)->where('status', 'Hadir')
-            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_rooms', $selectedKelas)))->count();
+            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_kelas', $selectedKelas)))->count();
         $absenIzinSakit = Absen::where('tanggal', $selectedDate)->whereIn('status', ['Izin', 'Sakit'])
-            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_rooms', $selectedKelas)))->count();
+            ->when($selectedKelas, fn ($q) => $q->whereHas('siswa', fn ($s) => $s->where('id_kelas', $selectedKelas)))->count();
         $absenAlpa = max(0, $totalSiswa - ($absenHadir + $absenIzinSakit));
 
         $kpi = [

@@ -34,7 +34,7 @@ class NotifikasiController extends ApiController
             $prData = null;
 
             if ($pr) {
-                $tenggat = Carbon::parse($pr->tgl_tenggat);
+                $tenggat = Carbon::parse($pr->tanggal_tenggat);
                 $sisaHari = (int) $hariIni->diffInDays($tenggat->copy()->startOfDay(), false);
                 $labelTenggat = match (true) {
                     $sisaHari < 0 => 'Terlewat '.abs($sisaHari).' hari',
@@ -49,7 +49,7 @@ class NotifikasiController extends ApiController
                     'deskripsi' => $pr->deskripsi,
                     'nama_mapel' => $pr->mataPelajaran?->nama_mapel,
                     'nama_guru' => $pr->guru?->nama_guru,
-                    'tgl_tenggat' => $tenggat->toIso8601String(),
+                    'tanggal_tenggat' => $tenggat->toIso8601String(),
                     'tenggat_format' => $tenggat->translatedFormat('l, d M Y').' • '.$tenggat->format('H:i'),
                     'sisa_hari' => $sisaHari,
                     'label_tenggat' => $labelTenggat,

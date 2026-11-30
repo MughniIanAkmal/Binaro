@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureApiRole;
+use App\Http\Middleware\NormalizeDatabaseFieldNames;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'api.role' => EnsureApiRole::class,
         ]);
+        $middleware->appendToGroup('api', [NormalizeDatabaseFieldNames::class]);
+        $middleware->appendToGroup('web', [NormalizeDatabaseFieldNames::class]);
 
         $trustedProxies = array_values(array_filter(array_map(
             'trim',

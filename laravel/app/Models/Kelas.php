@@ -8,20 +8,20 @@ class Kelas extends Model
 {
     protected $table = 'kelas';
 
-    protected $primaryKey = 'id_rooms';
+    protected $primaryKey = 'id_kelas';
 
     public $timestamps = false;
 
     protected $fillable = [
-        'pararel',
+        'paralel',
         'tingkat',
     ];
 
-    protected $appends = ['nama_kelas', 'id_kelas'];
+    protected $appends = ['nama_kelas'];
 
     public function siswas()
     {
-        return $this->hasMany(Siswa::class, 'id_rooms', 'id_rooms');
+        return $this->hasMany(Siswa::class, 'id_kelas', 'id_kelas');
     }
 
     /**
@@ -49,7 +49,7 @@ class Kelas extends Model
 
     public function getNamaKelasAttribute()
     {
-        return $this->pararel ?? $this->attributes['nama_kelas'] ?? '';
+        return $this->paralel ?? $this->attributes['nama_kelas'] ?? '';
     }
 
     /** Akses praktis di Blade: {{ $kelas->fase }}. */
@@ -58,8 +58,4 @@ class Kelas extends Model
         return $this->fase();
     }
 
-    public function getIdKelasAttribute()
-    {
-        return $this->id_rooms ?? $this->attributes['id_kelas'] ?? null;
-    }
 }

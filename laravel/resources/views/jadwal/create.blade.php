@@ -38,7 +38,7 @@
             <!-- Pilih Slot Jam Pelajaran -->
             <div class="space-y-2 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                 <div class="flex items-center justify-between">
-                    <label for="time_slot_id" class="block text-xs font-bold text-slate-800">
+                    <label for="id_slot_waktu" class="block text-xs font-bold text-slate-800">
                         Slot Jam Pelajaran <span class="text-rose-500">*</span>
                     </label>
                     <span class="text-[11px] font-semibold text-slate-500 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">
@@ -46,12 +46,12 @@
                     </span>
                 </div>
 
-                <select name="time_slot_id" id="time_slot_id" required
-                        class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary text-sm text-gray-700 bg-white {{ $errors->has('time_slot_id') ? 'border-rose-400 ring-2 ring-rose-100' : 'border-gray-200' }}">
+                <select name="id_slot_waktu" id="id_slot_waktu" required
+                        class="w-full px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary text-sm text-gray-700 bg-white {{ $errors->has('id_slot_waktu') ? 'border-rose-400 ring-2 ring-rose-100' : 'border-gray-200' }}">
                     <option value="">-- Pilih Slot Jam --</option>
                     @foreach ($slots as $slot)
                         <option value="{{ $slot->id_slot }}"
-                                {{ old("time_slot_id") == $slot->id_slot ? "selected" : "" }}
+                                {{ old("id_slot_waktu") == $slot->id_slot ? "selected" : "" }}
                                 {{ $slot->is_break ? "disabled" : "" }}>
                             {{ $slot->nama }} ({{ $slot->jam_mulai }}-{{ $slot->jam_selesai }}){{ $slot->is_break ? " — istirahat" : "" }}
                         </option>
@@ -60,7 +60,7 @@
                 <p class="text-[10px] text-slate-400">
                     Slot istirahat tidak bisa dipakai. Ubah daftar slot lewat menu Pengaturan Jam Absen.
                 </p>
-                @error("time_slot_id")
+                @error("id_slot_waktu")
                     <div class="mt-1 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold flex items-start gap-2">
                         <i class="fas fa-triangle-exclamation text-rose-500 text-sm mt-0.5 shrink-0"></i>
                         <span>{{ $message }}</span>
@@ -117,8 +117,8 @@
                 <select name="id_kelas" id="id_kelas" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary text-sm text-gray-700" required>
                     <option value="">-- Pilih Kelas --</option>
                     @foreach ($kelas as $k)
-                        <option value="{{ $k->id_rooms }}" {{ old('id_kelas') == $k->id_rooms ? 'selected' : '' }}>
-                            {{ $k->pararel }}
+                        <option value="{{ $k->id_kelas }}" {{ old('id_kelas') == $k->id_kelas ? 'selected' : '' }}>
+                            {{ $k->paralel }}
                         </option>
                     @endforeach
                 </select>

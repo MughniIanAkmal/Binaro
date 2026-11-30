@@ -37,7 +37,7 @@ class DashboardGuruController extends Controller
         $guruId = (int) $guru->getKey();
         $prAktifQuery = Pr::where('id_guru', $guruId)
             ->where(function ($query) {
-                $query->whereNull('tgl_tenggat')->orWhere('tgl_tenggat', '>=', Carbon::now());
+                $query->whereNull('tanggal_tenggat')->orWhere('tanggal_tenggat', '>=', Carbon::now());
             });
 
         $prAktif = (clone $prAktifQuery)->count();

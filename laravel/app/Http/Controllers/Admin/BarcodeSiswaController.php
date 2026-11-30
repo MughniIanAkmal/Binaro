@@ -18,15 +18,15 @@ class BarcodeSiswaController extends Controller
         $siswas = Siswa::with('barcode', 'kelas')
             ->when($request->q, function ($query, $q) {
                 $query->where(function ($w) use ($q) {
-                    $w->where('nm_siswa', 'like', "%{$q}%")
+                    $w->where('nama_siswa', 'like', "%{$q}%")
                         ->orWhere('nisn', 'like', "%{$q}%");
                 });
             })
             ->when($request->kelas, fn ($query, $kelas) => $query->whereHas('kelas', function ($q) use ($kelas) {
-                $q->where('pararel', $kelas);
+                $q->where('paralel', $kelas);
             }))
-            ->orderBy('id_rooms')
-            ->orderBy('nm_siswa')
+            ->orderBy('id_kelas')
+            ->orderBy('nama_siswa')
             ->paginate(15)
             ->withQueryString();
 
@@ -35,10 +35,10 @@ class BarcodeSiswaController extends Controller
             'total' => Siswa::count(),
             'sudah' => Barcode::count(),
             'daftarKelas' => Kelas::query()
-                ->select('pararel')
+                ->select('paralel')
                 ->distinct()
-                ->orderBy('pararel')
-                ->pluck('pararel'),
+                ->orderBy('paralel')
+                ->pluck('paralel'),
         ]);
     }
 
@@ -54,7 +54,7 @@ class BarcodeSiswaController extends Controller
             $this->kirimKepadaAdmin(
                 'qr_siswa_dibuat',
                 'QR siswa dibuat',
-                "QR untuk siswa {$siswa->nm_siswa} berhasil dibuat.",
+                "QR untuk siswa {$siswa->nama_siswa} berhasil dibuat.",
                 ['id_siswa' => $siswa->id_siswa],
             );
         }
@@ -98,7 +98,7 @@ class BarcodeSiswaController extends Controller
         $this->kirimKepadaAdmin(
             'qr_siswa_diperbarui',
             'QR siswa diperbarui',
-            "Kode QR untuk siswa {$siswa->nm_siswa} telah diganti. Kartu lama tidak lagi berlaku.",
+            "Kode QR untuk siswa {$siswa->nama_siswa} telah diganti. Kartu lama tidak lagi berlaku.",
             ['id_siswa' => $siswa->id_siswa],
         );
 
@@ -133,10 +133,10 @@ class BarcodeSiswaController extends Controller
         $siswas = Siswa::has('barcode')
             ->with('barcode', 'kelas')
             ->when($request->kelas, fn ($query, $kelas) => $query->whereHas('kelas', function ($q) use ($kelas) {
-                $q->where('pararel', $kelas);
+                $q->where('paralel', $kelas);
             }))
-            ->orderBy('id_rooms')
-            ->orderBy('nm_siswa')
+            ->orderBy('id_kelas')
+            ->orderBy('nama_siswa')
             ->get();
 
         return view('admin.qr_siswa.cetak', compact('siswas'));

@@ -12,7 +12,7 @@
         <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 shrink-0">
             <div>
                 <div id="modalEditSiswaTitle-{{ $item->id_siswa }}" class="font-extrabold text-base text-slate-900">Edit Data Siswa</div>
-                <p class="text-xs text-slate-500 mt-0.5">Ubah informasi siswa {{ $item->nm_siswa }}.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Ubah informasi siswa {{ $item->nama_siswa }}.</p>
             </div>
             <button type="button" class="text-3xl leading-none text-slate-400 hover:text-slate-600 transition" aria-label="Tutup" data-close="modal-edit-siswa-{{ $item->id_siswa }}">&times;</button>
         </div>

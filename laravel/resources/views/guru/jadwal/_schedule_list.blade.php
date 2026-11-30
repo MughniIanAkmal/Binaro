@@ -34,7 +34,7 @@
                             @foreach($sesiHari as $idx => $item)
                                 @php
                                     $namaMapel = $item->mataPelajaran->nama_mapel ?? '-';
-                                    $namaKelas = $item->kelas->pararel ?? $item->kelas->nama_kelas ?? '-';
+                                    $namaKelas = $item->kelas->paralel ?? $item->kelas->nama_kelas ?? '-';
                                     $jamRange = $item->jam ?? '-';
                                     $iconMapel = 'fa-book-open';
                                     $colorStyle = 'background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;';

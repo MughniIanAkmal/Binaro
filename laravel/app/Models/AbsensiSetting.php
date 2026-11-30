@@ -7,20 +7,20 @@ use Illuminate\Support\Fluent;
 
 class AbsensiSetting extends Model
 {
-    protected $table = 'absensi_settings';
+    protected $table = 'pengaturan_absensi';
 
-    protected $fillable = ['key', 'value'];
+    protected $fillable = ['kunci', 'nilai'];
 
-    public static function get(string $key, ?string $default = null): ?string
+    public static function get(string $kunci, ?string $default = null): ?string
     {
-        $row = static::where('key', $key)->first();
+        $row = static::where('kunci', $kunci)->first();
 
-        return $row?->value ?? $default;
+        return $row?->nilai ?? $default;
     }
 
-    public static function set(string $key, string $value): void
+    public static function set(string $kunci, string $nilai): void
     {
-        static::updateOrCreate(['key' => $key], ['value' => $value]);
+        static::updateOrCreate(['kunci' => $kunci], ['nilai' => $nilai]);
     }
 
     public static function getSettings(): Fluent

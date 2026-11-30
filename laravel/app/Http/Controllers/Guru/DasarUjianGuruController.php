@@ -97,11 +97,11 @@ class DasarUjianGuruController extends Controller
     {
         $locked = $this->lockedKelas();
         $query = Kelas::with(['siswas' => function ($q) {
-            $q->orderBy('nm_siswa');
-        }])->orderBy('pararel');
+            $q->orderBy('nama_siswa');
+        }])->orderBy('paralel');
 
         if ($locked) {
-            $query->where('id_rooms', $locked->id_rooms);
+            $query->where('id_kelas', $locked->id_kelas);
         }
 
         return $query->get();
@@ -111,10 +111,10 @@ class DasarUjianGuruController extends Controller
     protected function siswaUntukUjian(): Collection
     {
         $locked = $this->lockedKelas();
-        $query = Siswa::with('kelas')->orderBy('nm_siswa');
+        $query = Siswa::with('kelas')->orderBy('nama_siswa');
 
         if ($locked) {
-            $query->where('id_rooms', $locked->id_rooms);
+            $query->where('id_kelas', $locked->id_kelas);
         }
 
         return $query->get();
@@ -134,7 +134,7 @@ class DasarUjianGuruController extends Controller
         }
 
         return Siswa::whereIn('id_siswa', $ids)
-            ->where('id_rooms', $locked->id_rooms)
+            ->where('id_kelas', $locked->id_kelas)
             ->pluck('id_siswa')->map(fn ($id) => (int) $id)->all();
     }
 }

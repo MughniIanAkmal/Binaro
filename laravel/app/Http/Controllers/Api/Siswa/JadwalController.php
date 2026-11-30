@@ -21,8 +21,8 @@ class JadwalController extends ApiController
         $siswa = Siswa::find($siswaId);
 
         $rows = collect();
-        if ($siswa && $siswa->id_rooms) {
-            $rows = Jadwal::where('id_rooms', $siswa->id_rooms)->get();
+        if ($siswa && $siswa->id_kelas) {
+            $rows = Jadwal::where('id_kelas', $siswa->id_kelas)->get();
         }
 
         $mapelNames = MataPelajaran::pluck('nama_mapel', 'id_mapel');
@@ -59,8 +59,8 @@ class JadwalController extends ApiController
         ])->values();
 
         $namaKelas = null;
-        if ($siswa && $siswa->id_rooms) {
-            $namaKelas = DB::table('kelas')->where('id_rooms', $siswa->id_rooms)->value('pararel');
+        if ($siswa && $siswa->id_kelas) {
+            $namaKelas = DB::table('kelas')->where('id_kelas', $siswa->id_kelas)->value('paralel');
         }
 
         return $this->success([

@@ -40,7 +40,7 @@ class BinaroDemoSeeder extends Seeder
             [
                 'nama_guru' => 'Ibu Sarah Wijaya, S.Pd.',
                 'email' => 'sarah.wijaya@kalitapen01.sch.id',
-                'no_hp' => '081234567890',
+                'nomor_hp' => '081234567890',
                 'jenis_kelamin' => 'P',
                 'alamat' => 'Jl. Kalitapen No. 12',
                 'username' => 'sarahguru',
@@ -49,7 +49,7 @@ class BinaroDemoSeeder extends Seeder
         );
 
         // 3. Kelas & Mapel
-        $kelas = Kelas::firstOrCreate(['pararel' => 'Kelas 4B']);
+        $kelas = Kelas::firstOrCreate(['paralel' => 'Kelas 4B']);
 
         $mapelMat = MataPelajaran::updateOrCreate(
             ['nama_mapel' => 'Matematika'],
@@ -133,14 +133,14 @@ class BinaroDemoSeeder extends Seeder
         Siswa::updateOrCreate(
             ['nisn' => '0012345678'],
             [
-                'nm_siswa' => 'Budi Santoso',
+                'nama_siswa' => 'Budi Santoso',
                 'email' => 'budi.santoso@siswa.kalitapen01.sch.id',
-                'no_hp' => '089876543210',
+                'nomor_hp' => '089876543210',
                 'jenis_kelamin' => 'L',
                 'alamat' => 'Jl. Merdeka No. 45',
                 'username' => 'budisiswa',
                 'password' => 'siswa123',
-                'id_rooms' => $kelas->id_rooms,
+                'id_kelas' => $kelas->id_kelas,
             ]
         );
     }

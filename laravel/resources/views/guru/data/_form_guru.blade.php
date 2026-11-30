@@ -48,13 +48,13 @@
 
         <div>
             <label class="block font-bold text-slate-700 mb-1">Nomor HP / WhatsApp</label>
-            <input type="text" name="no_hp" value="{{ $nilaiLama('no_hp', data_get($g, 'no_hp', '')) }}"
+            <input type="text" name="nomor_hp" value="{{ $nilaiLama('nomor_hp', data_get($g, 'nomor_hp', '')) }}"
                    placeholder="Contoh: 081234567890"
                    inputmode="numeric" pattern="[0-9]{0,12}" maxlength="12" oninput="this.value=this.value.replace(/\D/g,'').slice(0,12)"
                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-primary bg-white">
             <p class="text-[10px] text-slate-400 mt-1">Hanya angka, maksimal 12 digit.</p>
             @if($pakaiOld)
-                @error('no_hp') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
+                @error('nomor_hp') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
             @endif
         </div>
     </div>
@@ -95,15 +95,15 @@
     {{-- Revisi 2: lock guru ke 1 kelas (diatur admin, bisa diubah lagi di sini). --}}
     <div class="pt-2 border-t border-slate-200">
         <label class="block font-bold text-slate-700 mb-1">Kelas yang Diampu (Lock 1 Kelas)</label>
-        <select name="id_rooms" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-primary bg-white">
+        <select name="id_kelas" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-primary bg-white">
             <option value="">-- Belum di-lock ke kelas mana pun --</option>
             @foreach(($kelasList ?? collect()) as $kelas)
-                <option value="{{ $kelas->id_rooms }}" {{ (string) $nilaiLama('id_rooms', data_get($g, 'id_rooms', '')) === (string) $kelas->id_rooms ? 'selected' : '' }}>{{ $kelas->nama_kelas }}</option>
+                <option value="{{ $kelas->id_kelas }}" {{ (string) $nilaiLama('id_kelas', data_get($g, 'id_kelas', '')) === (string) $kelas->id_kelas ? 'selected' : '' }}>{{ $kelas->nama_kelas }}</option>
             @endforeach
         </select>
         <p class="text-[10px] text-slate-400 mt-1">Guru yang sudah di-lock hanya bisa membuat ujian untuk kelas ini. Kosongkan kalau belum mau mengunci.</p>
         @if($pakaiOld)
-            @error('id_rooms') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
+            @error('id_kelas') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
         @endif
     </div>
 

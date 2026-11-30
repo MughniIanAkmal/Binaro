@@ -39,7 +39,7 @@ class DataGuruController extends Controller
                 ->orWhere('email', 'like', "%{$search}%");
         })->latest('id_guru')->paginate(10)->withQueryString();
 
-        $kelasList = Kelas::orderBy('pararel')->get();
+        $kelasList = Kelas::orderBy('paralel')->get();
         $mapelList = MataPelajaran::with('kelas')->orderBy('nama_mapel')->get();
 
         return view('guru.data.index', compact('guru', 'search', 'kelasList', 'mapelList'));
@@ -47,7 +47,7 @@ class DataGuruController extends Controller
 
     public function create()
     {
-        $kelasList = Kelas::orderBy('pararel')->get();
+        $kelasList = Kelas::orderBy('paralel')->get();
         $mapelList = MataPelajaran::with('kelas')->orderBy('nama_mapel')->get();
 
         return view('guru.data.create', compact('kelasList', 'mapelList'));
@@ -59,13 +59,13 @@ class DataGuruController extends Controller
             'nama' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s]+$/u'],
             'nip' => ['nullable', 'string', 'max:15', 'regex:/^[0-9]*$/', 'unique:guru,nip'],
             'email' => ['required', 'string', 'email:rfc', 'max:100', 'regex:/@/', 'unique:guru,email'],
-            'no_hp' => ['nullable', 'string', 'max:12', 'regex:/^[0-9]*$/'],
+            'nomor_hp' => ['nullable', 'string', 'max:12', 'regex:/^[0-9]*$/'],
             'jenis_kelamin' => 'nullable|in:L,P',
             'alamat' => 'nullable|string|max:500',
             'username' => ['required', 'string', 'max:50', 'regex:/^[a-zA-Z0-9._]+$/', 'unique:guru,username'],
             'password' => 'required|string|min:6|max:100|confirmed',
             // Revisi 2: lock 1 kelas. Revisi 3: mapel yang boleh diajar.
-            'id_rooms' => 'nullable|exists:kelas,id_rooms',
+            'id_kelas' => 'nullable|exists:kelas,id_kelas',
             'mapel_ids' => 'nullable|array',
             'mapel_ids.*' => 'exists:mata_pelajaran,id_mapel',
         ], [
@@ -78,8 +78,8 @@ class DataGuruController extends Controller
             'email.email' => 'Email harus valid dan mengandung tanda @, contoh: nama@email.com.',
             'email.regex' => 'Email harus mengandung tanda @, contoh: nama@email.com.',
             'email.unique' => 'Email sudah dipakai guru lain.',
-            'no_hp.max' => 'No. HP maksimal 12 angka.',
-            'no_hp.regex' => 'No. HP hanya boleh berisi angka (0-9).',
+            'nomor_hp.max' => 'No. HP maksimal 12 angka.',
+            'nomor_hp.regex' => 'No. HP hanya boleh berisi angka (0-9).',
             'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, dan underscore.',
             'alamat.max' => 'Alamat maksimal 500 karakter.',
             'password.max' => 'Password maksimal 100 karakter.',
@@ -89,12 +89,12 @@ class DataGuruController extends Controller
             'nama_guru' => trim($validated['nama']),
             'nip' => $validated['nip'] ?? null,
             'email' => $validated['email'],
-            'no_hp' => $validated['no_hp'] ?? null,
+            'nomor_hp' => $validated['nomor_hp'] ?? null,
             'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
             'alamat' => $validated['alamat'] ?? null,
             'username' => $validated['username'],
             'password' => Hash::make($validated['password']),
-            'id_rooms' => $validated['id_rooms'] ?? null,
+            'id_kelas' => $validated['id_kelas'] ?? null,
         ];
 
         $guruBaru = Guru::create($data);
@@ -112,7 +112,7 @@ class DataGuruController extends Controller
             'Akun dan penugasan guru',
             'Akun guru Anda telah dibuat. Periksa kelas dan mata pelajaran yang ditugaskan.',
             route('guru.dashboard', [], false),
-            ['id_rooms' => $guruBaru->id_rooms, 'id_mapel' => $validated['mapel_ids'] ?? []],
+            ['id_kelas' => $guruBaru->id_kelas, 'id_mapel' => $validated['mapel_ids'] ?? []],
         );
 
         return redirect()->route('guru.data.index')->with('success', 'Data guru berhasil ditambahkan.');
@@ -121,7 +121,7 @@ class DataGuruController extends Controller
     public function edit(Guru $guru)
     {
         $guru->load('mapel');
-        $kelasList = Kelas::orderBy('pararel')->get();
+        $kelasList = Kelas::orderBy('paralel')->get();
         $mapelList = MataPelajaran::with('kelas')->orderBy('nama_mapel')->get();
 
         return view('guru.data.edit', compact('guru', 'kelasList', 'mapelList'));
@@ -129,19 +129,19 @@ class DataGuruController extends Controller
 
     public function update(Request $request, Guru $guru)
     {
-        $kelasLama = $guru->id_rooms;
+        $kelasLama = $guru->id_kelas;
         $mapelLama = $guru->mapel()->pluck('mata_pelajaran.id_mapel')->map(fn ($id) => (int) $id)->sort()->values()->all();
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s]+$/u'],
             'nip' => ['nullable', 'string', 'max:15', 'regex:/^[0-9]*$/', Rule::unique('guru', 'nip')->ignore($guru->id_guru, 'id_guru')],
             'email' => ['required', 'string', 'email:rfc', 'max:100', 'regex:/@/', Rule::unique('guru', 'email')->ignore($guru->id_guru, 'id_guru')],
-            'no_hp' => ['nullable', 'string', 'max:12', 'regex:/^[0-9]*$/'],
+            'nomor_hp' => ['nullable', 'string', 'max:12', 'regex:/^[0-9]*$/'],
             'jenis_kelamin' => 'nullable|in:L,P',
             'alamat' => 'nullable|string|max:500',
             'username' => ['required', 'string', 'max:50', 'regex:/^[a-zA-Z0-9._]+$/', Rule::unique('guru', 'username')->ignore($guru->id_guru, 'id_guru')],
             'password' => 'nullable|string|min:6|max:100|confirmed',
-            'id_rooms' => 'nullable|exists:kelas,id_rooms',
+            'id_kelas' => 'nullable|exists:kelas,id_kelas',
             'mapel_ids' => 'nullable|array',
             'mapel_ids.*' => 'exists:mata_pelajaran,id_mapel',
         ], [
@@ -154,8 +154,8 @@ class DataGuruController extends Controller
             'email.email' => 'Email harus valid dan mengandung tanda @, contoh: nama@email.com.',
             'email.regex' => 'Email harus mengandung tanda @, contoh: nama@email.com.',
             'email.unique' => 'Email sudah dipakai guru lain.',
-            'no_hp.max' => 'No. HP maksimal 12 angka.',
-            'no_hp.regex' => 'No. HP hanya boleh berisi angka (0-9).',
+            'nomor_hp.max' => 'No. HP maksimal 12 angka.',
+            'nomor_hp.regex' => 'No. HP hanya boleh berisi angka (0-9).',
             'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, dan underscore.',
             'alamat.max' => 'Alamat maksimal 500 karakter.',
             'password.max' => 'Password maksimal 100 karakter.',
@@ -165,11 +165,11 @@ class DataGuruController extends Controller
             'nama_guru' => trim($validated['nama']),
             'nip' => $validated['nip'] ?? null,
             'email' => $validated['email'],
-            'no_hp' => $validated['no_hp'] ?? null,
+            'nomor_hp' => $validated['nomor_hp'] ?? null,
             'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
             'alamat' => $validated['alamat'] ?? null,
             'username' => $validated['username'],
-            'id_rooms' => $validated['id_rooms'] ?? null,
+            'id_kelas' => $validated['id_kelas'] ?? null,
         ];
 
         if (! empty($validated['password'])) {
@@ -181,7 +181,7 @@ class DataGuruController extends Controller
         $guru->mapel()->sync($request->has('mapel_ids') ? ($validated['mapel_ids'] ?? []) : []);
 
         $mapelBaru = $guru->mapel()->pluck('mata_pelajaran.id_mapel')->map(fn ($id) => (int) $id)->sort()->values()->all();
-        $penugasanBerubah = (int) $kelasLama !== (int) $guru->id_rooms || $mapelLama !== $mapelBaru;
+        $penugasanBerubah = (int) $kelasLama !== (int) $guru->id_kelas || $mapelLama !== $mapelBaru;
         if ($guru->wasChanged() || $penugasanBerubah) {
             $this->kirimKepadaAdmin(
                 'akun_guru_diperbarui',
@@ -198,7 +198,7 @@ class DataGuruController extends Controller
                 'Penugasan guru diperbarui',
                 'Kelas atau mata pelajaran yang menjadi tanggung jawab Anda telah diperbarui.',
                 route('guru.jadwal.index', [], false),
-                ['id_rooms' => $guru->id_rooms, 'id_mapel' => $mapelBaru],
+                ['id_kelas' => $guru->id_kelas, 'id_mapel' => $mapelBaru],
             );
         }
 
@@ -286,7 +286,7 @@ class DataGuruController extends Controller
         $hariIni = $hariMap[date('l')] ?? 'Senin';
         $totalSesi = $jadwals->count();
         $totalMapel = $jadwals->pluck('id_mapel')->unique()->count();
-        $totalKelas = $jadwals->pluck('id_rooms')->unique()->count();
+        $totalKelas = $jadwals->pluck('id_kelas')->unique()->count();
 
         return view('guru.jadwal.index', compact(
             'guru', 'jadwals', 'jadwalPerHari', 'hariIni',

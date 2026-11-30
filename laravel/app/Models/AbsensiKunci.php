@@ -8,11 +8,11 @@ class AbsensiKunci extends Model
 {
     protected $table = 'absensi_kunci';
 
-    protected $fillable = ['tanggal', 'id_rooms', 'id_guru', 'kunci_pada'];
+    protected $fillable = ['tanggal', 'id_kelas', 'id_guru', 'kunci_pada'];
 
     public function kelas()
     {
-        return $this->belongsTo(Kelas::class, 'id_rooms', 'id_rooms');
+        return $this->belongsTo(Kelas::class, 'id_kelas', 'id_kelas');
     }
 
     public function guru()

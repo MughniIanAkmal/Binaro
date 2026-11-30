@@ -39,7 +39,7 @@
 
         <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-4">
             <p class="text-[11px] text-slate-500">Seluruh kelas &mdash;
-                @foreach($kelasList as $kelas){{ $kelas->pararel }}@if(!$loop->last), @endif @endforeach
+                @foreach($kelasList as $kelas){{ $kelas->paralel }}@if(!$loop->last), @endif @endforeach
                 &mdash; mengikuti pilihan ini. Tidak ada pengaturan per kelas, jadi tidak mungkin ada kelas yang berbeda semester sendiri.
             </p>
             <button type="submit" class="shrink-0 px-5 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl shadow-sm transition">

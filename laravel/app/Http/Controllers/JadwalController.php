@@ -48,8 +48,8 @@ class JadwalController extends Controller
         // Peta [hari][slot_id] => koleksi jadwal (bisa >1 bila beda kelas).
         $grid = [];
         foreach ($jadwals as $j) {
-            if ($j->time_slot_id) {
-                $grid[$j->hari][$j->time_slot_id][] = $j;
+            if ($j->id_slot_waktu) {
+                $grid[$j->hari][$j->id_slot_waktu][] = $j;
             }
         }
 
@@ -96,7 +96,7 @@ class JadwalController extends Controller
 
         $base = Jadwal::with(['guru', 'kelas', 'mapel'])
             ->where('hari', $hari)
-            ->where('time_slot_id', $slot->id_slot);
+            ->where('id_slot_waktu', $slot->id_slot);
 
         if ($excludeId !== null) {
             $base->where('id_jadwal', '!=', $excludeId);
@@ -107,25 +107,25 @@ class JadwalController extends Controller
         foreach ($existing as $j) {
             if ((int) $j->id_guru === $idGuru) {
                 $mapel = $j->mapel->nama_mapel ?? 'mata pelajaran';
-                $kelas = $j->kelas->pararel ?? '-';
+                $kelas = $j->kelas->paralel ?? '-';
 
                 return "Bentrok guru — {$j->guru->nama_guru} sudah mengajar {$mapel} di {$kelas} pada hari {$hari}, {$slot->nama} ({$slot->jam_mulai}-{$slot->jam_selesai}).";
             }
         }
 
         foreach ($existing as $j) {
-            if ((int) $j->id_rooms === $idKelas) {
+            if ((int) $j->id_kelas === $idKelas) {
                 $mapel = $j->mapel->nama_mapel ?? 'mata pelajaran';
                 $guru = $j->guru->nama_guru ?? 'guru lain';
 
-                return "Bentrok kelas — {$j->kelas->pararel} sudah punya {$mapel} ({$guru}) pada hari {$hari}, {$slot->nama} ({$slot->jam_mulai}-{$slot->jam_selesai}).";
+                return "Bentrok kelas — {$j->kelas->paralel} sudah punya {$mapel} ({$guru}) pada hari {$hari}, {$slot->nama} ({$slot->jam_mulai}-{$slot->jam_selesai}).";
             }
         }
 
         if ($ruang) {
             foreach ($existing as $j) {
                 if ($j->ruang && strcasecmp((string) $j->ruang, $ruang) === 0) {
-                    return "Bentrok ruang — {$ruang} sudah dipakai {$j->kelas->pararel} pada hari {$hari}, {$slot->nama} ({$slot->jam_mulai}-{$slot->jam_selesai}).";
+                    return "Bentrok ruang — {$ruang} sudah dipakai {$j->kelas->paralel} pada hari {$hari}, {$slot->nama} ({$slot->jam_mulai}-{$slot->jam_selesai}).";
                 }
             }
         }
@@ -140,10 +140,10 @@ class JadwalController extends Controller
     {
         return [
             'hari' => ['required', 'string', 'in:Senin,Selasa,Rabu,Kamis,Jumat,Sabtu,Minggu'],
-            'time_slot_id' => ['required', 'exists:time_slots,id_slot'],
+            'id_slot_waktu' => ['required', 'exists:slot_waktu,id_slot'],
             'id_mapel' => ['required', 'exists:mata_pelajaran,id_mapel'],
             'id_guru' => ['required', 'exists:guru,id_guru'],
-            'id_kelas' => ['required', 'exists:kelas,id_rooms'],
+            'id_kelas' => ['required', 'exists:kelas,id_kelas'],
             'ruang' => ['nullable', 'string', 'max:50'],
         ];
     }
@@ -152,8 +152,8 @@ class JadwalController extends Controller
     {
         return [
             'hari.in' => 'Pilihan hari tidak valid!',
-            'time_slot_id.required' => 'Slot jam pelajaran wajib dipilih!',
-            'time_slot_id.exists' => 'Slot jam yang dipilih tidak valid!',
+            'id_slot_waktu.required' => 'Slot jam pelajaran wajib dipilih!',
+            'id_slot_waktu.exists' => 'Slot jam yang dipilih tidak valid!',
             'id_mapel.exists' => 'Mata pelajaran yang dipilih tidak valid!',
             'id_guru.exists' => 'Guru yang dipilih tidak valid!',
             'id_kelas.required' => 'Kelas wajib dipilih!',
@@ -166,7 +166,7 @@ class JadwalController extends Controller
     {
         $request->validate($this->aturanValidasi(), $this->pesanValidasi());
 
-        $slot = TimeSlot::findOrFail($request->time_slot_id);
+        $slot = TimeSlot::findOrFail($request->id_slot_waktu);
 
         $bentrok = $this->cekBentrokSlot(
             $request->hari,
@@ -177,17 +177,17 @@ class JadwalController extends Controller
         );
 
         if ($bentrok) {
-            return back()->withInput()->withErrors(['time_slot_id' => $bentrok]);
+            return back()->withInput()->withErrors(['id_slot_waktu' => $bentrok]);
         }
 
         $jadwal = Jadwal::create([
             'hari' => $request->hari,
             'jam' => $slot->jam_teks,       // tetap diisi untuk kompatibilitas view guru/siswa
-            'time_slot_id' => $slot->id_slot,
+            'id_slot_waktu' => $slot->id_slot,
             'ruang' => $request->ruang ?: null,
             'id_mapel' => $request->id_mapel,
             'id_guru' => $request->id_guru,
-            'id_rooms' => $request->id_kelas,
+            'id_kelas' => $request->id_kelas,
         ]);
 
         $this->kirimNotifikasiPerubahan(
@@ -226,7 +226,7 @@ class JadwalController extends Controller
 
         $request->validate($this->aturanValidasi(), $this->pesanValidasi());
 
-        $slot = TimeSlot::findOrFail($request->time_slot_id);
+        $slot = TimeSlot::findOrFail($request->id_slot_waktu);
 
         $bentrok = $this->cekBentrokSlot(
             $request->hari,
@@ -238,19 +238,19 @@ class JadwalController extends Controller
         );
 
         if ($bentrok) {
-            return back()->withInput()->withErrors(['time_slot_id' => $bentrok]);
+            return back()->withInput()->withErrors(['id_slot_waktu' => $bentrok]);
         }
 
         $dataBaru = [
             'hari' => $request->hari,
             'jam' => $slot->jam_teks,
-            'time_slot_id' => $slot->id_slot,
+            'id_slot_waktu' => $slot->id_slot,
             'ruang' => $request->ruang ?: null,
             'id_mapel' => $request->id_mapel,
             'id_guru' => $request->id_guru,
-            'id_rooms' => $request->id_kelas,
+            'id_kelas' => $request->id_kelas,
         ];
-        $idKelasLama = (int) $jadwal->id_rooms;
+        $idKelasLama = (int) $jadwal->id_kelas;
         $idGuruLama = (int) $jadwal->id_guru;
         $jadwal->fill($dataBaru);
         $berubah = $jadwal->isDirty();
@@ -261,7 +261,7 @@ class JadwalController extends Controller
                 'jadwal_diperbarui',
                 'Jadwal pelajaran berubah',
                 'Jadwal pelajaran telah diperbarui. Periksa kembali waktu, mata pelajaran, dan kelas terkait.',
-                [$idKelasLama, (int) $jadwal->id_rooms],
+                [$idKelasLama, (int) $jadwal->id_kelas],
                 [$idGuruLama, (int) $jadwal->id_guru],
                 ['id_jadwal' => $jadwal->id_jadwal, 'id_mapel' => (int) $jadwal->id_mapel],
             );
@@ -277,7 +277,7 @@ class JadwalController extends Controller
     public function destroy($id)
     {
         $jadwal = Jadwal::findOrFail($id);
-        $idKelas = (int) $jadwal->id_rooms;
+        $idKelas = (int) $jadwal->id_kelas;
         $idGuru = (int) $jadwal->id_guru;
         $idMapel = (int) $jadwal->id_mapel;
         $jadwal->delete();
@@ -309,7 +309,7 @@ class JadwalController extends Controller
         $data = $metadata + ['id_kelas' => $idKelas, 'id_guru' => $idGuru];
 
         if ($idKelas !== []) {
-            $siswas = Siswa::query()->whereIn('id_rooms', $idKelas)->get();
+            $siswas = Siswa::query()->whereIn('id_kelas', $idKelas)->get();
             $this->notifikasiService->kirim(
                 $siswas,
                 $jenis,

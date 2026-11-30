@@ -19,7 +19,7 @@ class MataPelajaran extends Model
      */
     public function kelas()
     {
-        return $this->belongsTo(Kelas::class, 'id_rooms', 'id_rooms');
+        return $this->belongsTo(Kelas::class, 'id_kelas', 'id_kelas');
     }
 
     public function bab()
@@ -28,7 +28,7 @@ class MataPelajaran extends Model
     }
 
     /**
-     * Guru yang diizinkan admin mengajar mapel ini (pivot guru_mapel).
+     * Guru yang diizinkan admin mengajar mapel ini (pivot guru_mata_pelajaran).
      * Namanya jamak (gurus) karena belongsToMany mengembalikan Collection —
      * jangan dinamai guru(), karena view siswa memakai ->guru->nama_guru
      * dengan asumsi relasi tunggal dan akan 500 kalau dapat Collection.
@@ -36,7 +36,7 @@ class MataPelajaran extends Model
     public function gurus()
     {
         // Tanpa withTimestamps(): alasannya sama seperti di Guru::mapel() —
-        // tabel guru_mapel lama bisa tidak punya created_at/updated_at.
-        return $this->belongsToMany(Guru::class, 'guru_mapel', 'id_mapel', 'id_guru');
+        // tabel guru_mata_pelajaran lama bisa tidak punya created_at/updated_at.
+        return $this->belongsToMany(Guru::class, 'guru_mata_pelajaran', 'id_mapel', 'id_guru');
     }
 }

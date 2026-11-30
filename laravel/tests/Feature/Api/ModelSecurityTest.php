@@ -15,7 +15,7 @@ class ModelSecurityTest extends TestCase
 
     public function test_siswa_tidak_membocorkan_password(): void
     {
-        $siswa = Siswa::create(['nisn' => '111222333', 'nm_siswa' => 'Siswa Uji', 'password' => 'rahasia123']);
+        $siswa = Siswa::create(['nisn' => '111222333', 'nama_siswa' => 'Siswa Uji', 'password' => 'rahasia123']);
         $this->assertArrayNotHasKey('password', $siswa->toArray());
     }
 

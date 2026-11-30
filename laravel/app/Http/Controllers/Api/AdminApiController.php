@@ -17,7 +17,7 @@ class AdminApiController extends ApiController
     public function rekapAbsensi(Request $request)
     {
         $fecha = $request->query('fecha') ?? $request->query('tanggal') ?? now()->toDateString();
-        $idRooms = $request->query('id_rooms');
+        $idRooms = $request->query('id_kelas');
         $status = $request->query('status');
 
         // Alpha otomatis untuk hari ini (lewat batas tutup) & hari lalu
@@ -29,7 +29,7 @@ class AdminApiController extends ApiController
 
         if ($idRooms) {
             $query->whereHas('siswa', function ($q) use ($idRooms) {
-                $q->where('id_rooms', $idRooms);
+                $q->where('id_kelas', $idRooms);
             });
         }
 
@@ -39,7 +39,7 @@ class AdminApiController extends ApiController
 
         $summaryQuery = Siswa::query();
         if ($idRooms) {
-            $summaryQuery->where('id_rooms', $idRooms);
+            $summaryQuery->where('id_kelas', $idRooms);
         }
         $totalSiswa = $summaryQuery->count();
 
@@ -47,7 +47,7 @@ class AdminApiController extends ApiController
             ->whereDate('tanggal', $fecha)
             ->when($idRooms, function ($q) use ($idRooms) {
                 $q->whereHas('siswa', function ($q2) use ($idRooms) {
-                    $q2->where('id_rooms', $idRooms);
+                    $q2->where('id_kelas', $idRooms);
                 });
             })
             ->get();

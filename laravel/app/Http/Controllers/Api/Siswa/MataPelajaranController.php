@@ -23,12 +23,12 @@ class MataPelajaranController extends ApiController
         // Mapel difilter per kelas siswa (1 mapel = 1 kelas pengampu).
         // Siswa yang belum punya kelas tidak melihat mapel apa pun.
         $daftarMapel = collect();
-        if ($siswa?->id_rooms) {
+        if ($siswa?->id_kelas) {
             $daftarMapel = MataPelajaran::with('gurus:id_guru,nama_guru')
                 ->withCount(['bab' => function ($q) use ($semesterAktif) {
                     $q->where('semester', $semesterAktif);
                 }])
-                ->where('id_rooms', $siswa->id_rooms)
+                ->where('id_kelas', $siswa->id_kelas)
                 ->orderBy('id_mapel')->get();
         }
 

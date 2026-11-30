@@ -4,11 +4,11 @@
 @section('page_subtitle', 'Laporan presensi harian siswa terintegrasi QR Code & form manual guru.')
 
 @section('header_actions')
-    <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_rooms' => $selectedKelas, 'status' => $selectedStatus]) }}"
+    <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_kelas' => $selectedKelas, 'status' => $selectedStatus]) }}"
        class="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-[12px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition">
         <i class="fas fa-file-excel text-[11px]"></i> Export Excel
     </a>
-    <a href="{{ route('absensi.rekap.export.pdf', ['tanggal' => $selectedDate, 'id_rooms' => $selectedKelas, 'status' => $selectedStatus]) }}"
+    <a href="{{ route('absensi.rekap.export.pdf', ['tanggal' => $selectedDate, 'id_kelas' => $selectedKelas, 'status' => $selectedStatus]) }}"
        target="_blank"
        class="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-[12px] font-bold text-white shadow-sm hover:opacity-90 transition bg-primary"
        >
@@ -79,11 +79,11 @@
 
                 <div class="flex items-center gap-2">
                     <label class="text-xs font-bold text-slate-600">Kelas:</label>
-                    <select name="id_rooms" onchange="this.form.submit()"
+                    <select name="id_kelas" onchange="this.form.submit()"
                             class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-slate-50 font-semibold text-slate-700 focus:outline-none">
                         <option value="">Semua Kelas</option>
                         @foreach($kelasList as $k)
-                            <option value="{{ $k->id_rooms }}" {{ $selectedKelas == $k->id_rooms ? 'selected' : '' }}>{{ $k->pararel }}</option>
+                            <option value="{{ $k->id_kelas }}" {{ $selectedKelas == $k->id_kelas ? 'selected' : '' }}>{{ $k->paralel }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -129,7 +129,7 @@
                         <td class="p-3.5 pl-6 text-slate-400 font-semibold">{{ $siswaList->firstItem() + $i }}</td>
                         <td class="p-3.5">
                             <div class="font-bold text-slate-900 flex items-center gap-2">
-                                <span>{{ $s->nm_siswa }}</span>
+                                <span>{{ $s->nama_siswa }}</span>
                                 @if($isHighAlpa)
                                     <span class="bg-[#EF4444] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">
                                         <i class="fas fa-exclamation-triangle"></i> Alpa &gt; 2 Hari
@@ -138,7 +138,7 @@
                             </div>
                         </td>
                         <td class="p-3.5 font-mono text-slate-600">{{ $s->nisn }}</td>
-                        <td class="p-3.5 font-medium text-slate-700">{{ $s->nama_kelas ?? $s->kelas->pararel ?? '-' }}</td>
+                        <td class="p-3.5 font-medium text-slate-700">{{ $s->nama_kelas ?? $s->kelas->paralel ?? '-' }}</td>
                         <td class="p-3.5">
                             @if($isTerlambat)
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"><i class="fas fa-clock text-[10px]"></i> Terlambat</span>
@@ -179,7 +179,7 @@
                             <div class="inline-flex items-center gap-1.5">
                                 <button type="button"
                                         onclick="openDetailModal({{ json_encode([
-                                            'nama' => $s->nm_siswa,
+                                            'nama' => $s->nama_siswa,
                                             'nisn' => $s->nisn,
                                             'kelas' => $s->nama_kelas ?? '-',
                                             'status' => $isTerlambat ? 'Terlambat' : $status,
@@ -192,7 +192,7 @@
                                 </button>
                                 @if(!($isTerkunciRekap ?? false))
                                 {{-- Hadir tidak bisa dipilih manual — hanya lewat scan QR / input kode --}}
-                                <button type="button" data-edit-siswa="{{ json_encode(["id" => $s->id_siswa, "nama" => $s->nm_siswa, "status" => $status, "keterangan" => $s->keterangan]) }}"
+                                <button type="button" data-edit-siswa="{{ json_encode(["id" => $s->id_siswa, "nama" => $s->nama_siswa, "status" => $status, "keterangan" => $s->keterangan]) }}"
                                         onclick="openEditRekapModal(JSON.parse(this.dataset.editSiswa))"
                                         class="px-2.5 py-1 text-xs border border-sky-200 bg-sky-50 text-primary rounded-lg hover:bg-sky-100 font-semibold transition">
                                     <i class="fas fa-pen mr-1"></i> Ubah
