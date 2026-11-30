@@ -83,7 +83,7 @@ class KirimNotifikasiPrController extends Controller
                     'pr_instruksi',
                     'Pesan baru untuk pekerjaan rumah',
                     $pesanTrimmed,
-                    route('siswa.notifikasi_pr.show', $notifikasiLama->id_notifikasi, false),
+                    "/siswa/notifikasi-pr/{$notifikasiLama->id_notifikasi}",
                     [
                         'id_pr' => $pr->id_pr,
                         'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,

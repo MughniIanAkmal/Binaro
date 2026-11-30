@@ -49,10 +49,7 @@ class AuthService {
       return AuthResult(success: true, user: user);
     }
 
-    final fallback = kDebugMode
-        ? 'Login gagal (HTTP ${response.statusCode}): '
-            '${response.body.length > 150 ? response.body.substring(0, 150) : response.body}'
-        : 'Login gagal. Periksa NISN & Kata Sandi.';
+    const fallback = 'Login gagal. Periksa NISN & Kata Sandi.';
 
     return AuthResult(
       success: false,

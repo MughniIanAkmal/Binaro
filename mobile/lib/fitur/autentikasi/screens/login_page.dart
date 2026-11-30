@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:binaro_flutter/fitur/autentikasi/services/auth_service.dart';
 import 'package:binaro_flutter/fitur/beranda/screens/dashboard_page.dart';
@@ -66,9 +65,7 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       showAppSnackbar(
         context,
-        kDebugMode
-            ? 'Gagal terhubung ke ${AppConstants.baseUrl}: $e'
-            : 'Gagal terhubung ke server. Pastikan "php artisan serve" aktif!',
+        'Gagal terhubung ke server. Periksa koneksi internet kamu lalu coba lagi.',
         type: SnackbarType.error,
       );
     } finally {

@@ -41,9 +41,9 @@ class DashboardService {
           ),
         );
       }
-      return DashboardFetchResult(
+      return const DashboardFetchResult(
         errorMessage:
-            'Server menjawab dengan status ${response.statusCode}. Periksa koneksi lalu coba lagi.',
+            'Gagal memuat data beranda dari server. Silakan coba lagi beberapa saat.',
       );
     } catch (_) {
       return const DashboardFetchResult(

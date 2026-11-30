@@ -41,9 +41,9 @@ class JadwalService {
         final cached = await _loadCache(siswaId);
         if (cached != null) return JadwalFetchResult(jadwal: cached);
       }
-      return JadwalFetchResult(
+      return const JadwalFetchResult(
         errorMessage:
-            'Server menjawab dengan status ${response.statusCode}. Periksa koneksi lalu coba lagi.',
+            'Gagal memuat jadwal dari server. Silakan coba lagi beberapa saat.',
       );
     } catch (e) {
       debugPrint('JadwalService.fetchJadwal error: $e');

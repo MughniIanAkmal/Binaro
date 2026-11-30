@@ -7,6 +7,7 @@ use App\Http\Requests\Guru\UpdateUjianRequest;
 use App\Models\Quiz;
 use App\Models\SoalQuiz;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class KelolaUjianController extends DasarUjianGuruController
 {
@@ -121,8 +122,9 @@ class KelolaUjianController extends DasarUjianGuruController
                 ->with('success', 'Berhasil menambah ujian online.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Gagal menyimpan ujian online', ['exception' => $e]);
 
-            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan ujian: '.$e->getMessage());
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan ujian. Silakan periksa kembali data Anda dan coba lagi.');
         }
     }
 
@@ -268,8 +270,9 @@ class KelolaUjianController extends DasarUjianGuruController
                 ->with('success', 'Data ujian online berhasil diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Gagal memperbarui ujian online', ['exception' => $e]);
 
-            return back()->withInput()->with('error', 'Gagal memperbarui ujian: '.$e->getMessage());
+            return back()->withInput()->with('error', 'Gagal memperbarui ujian. Silakan periksa kembali data Anda dan coba lagi.');
         }
     }
 }

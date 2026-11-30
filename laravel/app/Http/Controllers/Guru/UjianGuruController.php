@@ -11,6 +11,7 @@ use App\Models\SoalQuiz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class UjianGuruController extends DasarUjianGuruController
@@ -147,7 +148,9 @@ class UjianGuruController extends DasarUjianGuruController
             return redirect()->route('guru.ujian.index')
                 ->with('success', 'Ujian online berhasil dihapus beserta seluruh soal dan data terkait.');
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal menghapus ujian: '.$e->getMessage());
+            Log::error('Gagal menghapus ujian online', ['exception' => $e]);
+
+            return back()->with('error', 'Gagal menghapus ujian. Data ujian masih terhubung dengan data lain atau terjadi gangguan sistem.');
         }
     }
 

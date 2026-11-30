@@ -12,6 +12,7 @@ use App\Services\NotifikasiService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class KelolaPrController extends Controller
 {
@@ -176,7 +177,7 @@ class KelolaPrController extends Controller
                                 'pr_baru',
                                 'Pekerjaan rumah baru',
                                 $pesanFinal,
-                                route('siswa.notifikasi_pr.show', $notifikasiLama->id_notifikasi, false),
+                                "/siswa/notifikasi-pr/{$notifikasiLama->id_notifikasi}",
                                 [
                                     'id_pr' => $pr->id_pr,
                                     'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
@@ -203,13 +204,17 @@ class KelolaPrController extends Controller
             // Tangani error constraint database (misalnya duplikasi unique key)
             $errorCode = $e->errorInfo[1] ?? 0;
             if ($errorCode == 1062) {
-                return back()->withInput()->with('error', 'Gagal menyimpan: Data tugas PR atau notifikasi serupa sudah ada di dalam sistem (duplikasi terdeteksi oleh database). Periksa kembali nama PR dan penerima notifikasi.');
+                return back()->withInput()->with('error', 'Gagal menyimpan: Data tugas PR atau notifikasi serupa sudah ada. Periksa kembali nama PR dan penerima notifikasi.');
             }
 
-            return back()->withInput()->with('error', 'Gagal menyimpan tugas PR karena terjadi kesalahan pada database: '.$e->getMessage());
+            Log::error('Gagal menyimpan tugas PR (database)', ['exception' => $e]);
+
+            return back()->withInput()->with('error', 'Gagal menyimpan tugas PR. Silakan coba kembali.');
         } catch (\Exception $e) {
             // Tangani error umum lainnya
-            return back()->withInput()->with('error', 'Terjadi kesalahan tidak terduga saat menyimpan tugas PR. Silakan coba kembali. Detail: '.$e->getMessage());
+            Log::error('Gagal menyimpan tugas PR', ['exception' => $e]);
+
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan tugas PR. Silakan coba kembali beberapa saat lagi.');
         }
     }
 
@@ -313,7 +318,7 @@ class KelolaPrController extends Controller
                             'pr_diperbarui',
                             'Pekerjaan rumah diperbarui',
                             $pesanFinal,
-                            route('siswa.notifikasi_pr.show', $notifikasiLama->id_notifikasi, false),
+                            "/siswa/notifikasi-pr/{$notifikasiLama->id_notifikasi}",
                             [
                                 'id_pr' => $pr->id_pr,
                                 'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
@@ -342,10 +347,14 @@ class KelolaPrController extends Controller
                 return back()->withInput()->with('error', 'Gagal menyimpan perubahan: Notifikasi serupa sudah ada di dalam sistem (duplikasi terdeteksi oleh database). Ubah isi pesan atau pilih penerima yang berbeda.');
             }
 
-            return back()->withInput()->with('error', 'Gagal menyimpan perubahan PR karena terjadi kesalahan pada database: '.$e->getMessage());
+            Log::error('Gagal memperbarui tugas PR (database)', ['exception' => $e]);
+
+            return back()->withInput()->with('error', 'Gagal menyimpan perubahan PR. Terjadi gangguan pada sistem penyimpanan data, silakan coba lagi.');
         } catch (\Exception $e) {
             // Tangani error umum lainnya
-            return back()->withInput()->with('error', 'Terjadi kesalahan tidak terduga saat menyimpan perubahan PR. Silakan coba kembali. Detail: '.$e->getMessage());
+            Log::error('Gagal memperbarui tugas PR', ['exception' => $e]);
+
+            return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan perubahan PR. Silakan coba kembali beberapa saat lagi.');
         }
     }
 

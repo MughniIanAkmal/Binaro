@@ -59,9 +59,9 @@ class ProfileService {
           versi: data['versi']?.toString(),
         );
       }
-      return ProfileFetchResult(
+      return const ProfileFetchResult(
         errorMessage:
-            'Server menjawab dengan status ${response.statusCode}. Periksa koneksi lalu coba lagi.',
+            'Gagal memuat profil dari server. Silakan coba lagi beberapa saat.',
       );
     } catch (_) {
       return const ProfileFetchResult(
