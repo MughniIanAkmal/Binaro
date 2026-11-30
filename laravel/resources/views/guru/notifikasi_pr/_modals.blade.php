@@ -44,7 +44,7 @@
                         </div>
 
                         <!-- Mata Pelajaran -->
-                        <div>
+                        <div class="md:col-span-2">
                             <label for="modal-id_mapel" class="block text-xs font-bold text-slate-700 mb-1">
                                 Mata Pelajaran <span class="text-rose-500">*</span>
                             </label>
@@ -57,57 +57,13 @@
                             </select>
                         </div>
 
-                        <!-- Tanggal & Jam Pengumpulan -->
-                        <div class="space-y-2">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label for="modal-input_tanggal" class="block text-xs font-bold text-slate-700 mb-1">
-                                        Batas Waktu Pengumpulan <span class="text-rose-500">*</span>
-                                    </label>
-                                    <input type="date" id="modal-input_tanggal" name="tanggal_tenggat"
-                                           min="{{ date('Y-m-d') }}"
-                                           value="{{ $defaultTanggal ?? date('Y-m-d', strtotime('+1 day')) }}" required
-                                           onchange="syncDateTimeAndPreview()"
-                                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary">
-                                </div>
-
-                                <div>
-                                    <div class="flex items-center justify-between mb-1">
-                                        <label class="text-xs font-bold text-slate-700">Jam Pengumpulan <span class="text-rose-500">*</span></label>
-                                        <span class="text-[10px] font-bold text-slate-400">07:00 - 14:00 WIB</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5">
-                                        <select id="modal-select_jam" onchange="syncDateTimeAndPreview()"
-                                                class="w-1/2 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-primary">
-                                            @for($h = 7; $h <= 14; $h++)
-                                                @php $hh = sprintf('%02d', $h); @endphp
-                                                <option value="{{ $hh }}" {{ $hh == '07' ? 'selected' : '' }}>{{ $hh }}</option>
-                                            @endfor
-                                        </select>
-                                        <span class="font-extrabold text-slate-400">:</span>
-                                        <select id="modal-select_menit" onchange="syncDateTimeAndPreview()"
-                                                class="w-1/2 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-primary">
-                                            @foreach(['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'] as $mm)
-                                                <option value="{{ $mm }}" {{ $mm == '30' ? 'selected' : '' }}>{{ $mm }}</option>
-                                            @endforeach
-                                        </select>
-                                        <span class="px-2 py-2.5 bg-slate-100 text-slate-600 font-extrabold text-[11px] rounded-xl border border-slate-200 shrink-0">WIB</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <input type="hidden" name="tgl_tenggat" id="modal-tgl_tenggat" value="">
-
-                            <div class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center gap-2">
-                                <i class="fas fa-school text-primary shrink-0"></i>
-                                <span><strong>Jam Operasi Sekolah:</strong> Pukul <strong>07:00 - 14:00 WIB</strong> (Hari Minggu libur). Tidak dapat memilih hari dan jam yang sudah lewat.</span>
-                            </div>
-
-                            <div id="modal-alert-tenggat-warning" class="hidden p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
-                                <i class="fas fa-triangle-exclamation text-rose-500 text-sm shrink-0"></i>
-                                <span id="modal-alert-tenggat-text" class="font-medium"></span>
-                            </div>
-                        </div>
+                        @include('guru.notifikasi_pr._tenggat_fields', [
+                            'prefix' => 'modal-',
+                            'labelTanggal' => 'Batas Waktu Pengumpulan',
+                            'labelJam' => 'Jam Pengumpulan',
+                            'tanggalValue' => $defaultTanggal ?? date('Y-m-d', strtotime('+1 day')),
+                            'tglTenggatValue' => '',
+                        ])
 
                         <!-- Deskripsi -->
                         <div class="md:col-span-2">
