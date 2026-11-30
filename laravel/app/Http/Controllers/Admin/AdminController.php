@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Absen;
 use App\Models\Admin;
 use App\Models\Guru;
+use App\Models\Kelas;
 use App\Models\Siswa;
 
 class AdminController extends Controller
@@ -35,7 +36,8 @@ class AdminController extends Controller
 
         $recentGuru = Guru::latest()->take(5)->get();
         $recentSiswa = Siswa::with('kelas')->latest()->take(5)->get();
+        $kelas = Kelas::all();
 
-        return view('admin.dashboard', compact('admin', 'stats', 'recentGuru', 'recentSiswa'));
+        return view('admin.dashboard', compact('admin', 'stats', 'recentGuru', 'recentSiswa', 'kelas'));
     }
 }

@@ -148,4 +148,62 @@ class AkunModalEditTest extends TestCase
             'nama_guru' => 'Budi Santoso Baru',
         ]);
     }
+
+    public function test_dashboard_admin_menampilkan_modal_edit_siswa_yang_sama(): void
+    {
+        $response = $this->withSession($this->sessionAdmin())->get(route('admin.dashboard'));
+
+        $response->assertOk()
+            ->assertSee('data-open-edit-siswa="'.$this->siswa->id_siswa.'"', false)
+            ->assertSee('id="modal-edit-siswa-'.$this->siswa->id_siswa.'"', false)
+            ->assertSee('name="redirect_to" value="admin.dashboard"', false)
+            ->assertSee('Edit Data Siswa');
+    }
+
+    public function test_update_siswa_dari_dashboard_admin_berhasil_dan_kembali_ke_dashboard(): void
+    {
+        $response = $this->withSession($this->sessionAdmin())
+            ->from(route('admin.dashboard'))
+            ->put(route('siswa.data.update', $this->siswa->id_siswa), [
+                'edit_id' => $this->siswa->id_siswa,
+                'redirect_to' => 'admin.dashboard',
+                'nama' => 'Ahmad Rizki Baru',
+                'nis' => '0012345678',
+                'email' => 'ahmad.baru@sekolah.sch.id',
+                'username' => 'ahmad123',
+                'id_rooms' => $this->kelas->id_rooms,
+            ]);
+
+        $response->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('siswa', [
+            'id_siswa' => $this->siswa->id_siswa,
+            'nm_siswa' => 'Ahmad Rizki Baru',
+        ]);
+    }
+
+    public function test_update_siswa_dari_dashboard_gagal_validasi_membuka_kembali_modal_edit(): void
+    {
+        $response = $this->withSession($this->sessionAdmin())
+            ->from(route('admin.dashboard'))
+            ->put(route('siswa.data.update', $this->siswa->id_siswa), [
+                'edit_id' => $this->siswa->id_siswa,
+                'redirect_to' => 'admin.dashboard',
+                'nama' => '',
+                'nis' => '0012345678',
+                'email' => 'bukan-email',
+                'username' => 'ahmad123',
+            ]);
+
+        $response->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHasErrors(['nama', 'email'])
+            ->assertSessionHasInput('edit_id', (string) $this->siswa->id_siswa);
+
+        $halaman = $this->withSession($this->sessionAdmin())->get(route('admin.dashboard'));
+
+        $halaman->assertOk()
+            ->assertSee('bukaModal(\'modal-edit-siswa-'.$this->siswa->id_siswa.'\')', false)
+            ->assertDontSee('Terjadi Kesalahan Input');
+    }
 }

@@ -1,6 +1,15 @@
 @extends('layouts.app')
 
+@php
+    $editGagalId = (string) old('edit_id', '');
+    $editGagalAda = $editGagalId !== '' && $recentSiswa->contains(fn ($item) => (string) $item->id_siswa === $editGagalId);
+@endphp
+
 @section('page_title', 'Dashboard')
+
+@if($editGagalAda)
+    @section('hide_global_errors', '1')
+@endif
 
 @section('content')
 <div class="space-y-6">
@@ -207,7 +216,8 @@
                         <p class="font-bold text-slate-800">{{ $s->nm_siswa }}</p>
                         <p class="text-[10px] text-slate-400">NISN: {{ $s->nisn }} &bull; {{ $s->kelas?->pararel ?? 'Kelas Aktif' }}</p>
                     </div>
-                    <a href="{{ route('siswa.data.edit', $s->id_siswa) }}" class="p-1.5 text-slate-400 hover:text-primary rounded-lg">
+                    <a href="{{ route('siswa.data.edit', $s->id_siswa) }}" data-open-edit-siswa="{{ $s->id_siswa }}" title="Edit Siswa" aria-label="Edit {{ $s->nm_siswa }}"
+                       class="p-1.5 text-slate-400 hover:text-primary rounded-lg transition">
                         <i class="fas fa-pen text-[10px]"></i>
                     </a>
                 </div>
@@ -218,4 +228,12 @@
         </div>
     </div>
 </div>
+
+@include('siswa.data._edit_modals', [
+    'daftarSiswa' => $recentSiswa,
+    'kelas' => $kelas,
+    'editGagalId' => $editGagalId,
+    'editGagalAda' => $editGagalAda,
+    'redirectTo' => 'admin.dashboard',
+])
 @endsection

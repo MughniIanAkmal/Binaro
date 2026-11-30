@@ -98,7 +98,11 @@ class SiswaController extends Controller
 
         $siswa->update($data);
 
-        return redirect()->route('siswa.data.index')->with('success', 'Data siswa berhasil diperbarui.');
+        $redirectRoute = $request->input('redirect_to') === 'admin.dashboard'
+            ? 'admin.dashboard'
+            : 'siswa.data.index';
+
+        return redirect()->route($redirectRoute)->with('success', 'Data siswa berhasil diperbarui.');
     }
 
     public function destroy(Siswa $siswa)
