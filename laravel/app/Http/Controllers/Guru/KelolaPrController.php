@@ -12,6 +12,7 @@ use App\Services\NotifikasiService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class KelolaPrController extends Controller
@@ -94,6 +95,7 @@ class KelolaPrController extends Controller
             return back()->withInput()->with('error', "Tugas PR dengan nama '".trim($request->nama_pr)."' pada mata pelajaran ini sudah ada dan tenggatnya masih aktif. Gunakan nama PR yang berbeda untuk menghindari duplikasi tugas.");
         }
 
+        DB::beginTransaction();
         try {
             $guruId = session('user_id');
             if (! $guruId) {
@@ -126,7 +128,6 @@ class KelolaPrController extends Controller
                 }
 
                 if (! empty($siswaIds)) {
-                    $siswas = Siswa::query()->whereIn('id_siswa', $siswaIds)->get()->keyBy('id_siswa');
                     $mapel = MataPelajaran::find($request->id_mapel);
                     $mapelNama = $mapel ? $mapel->nama_mapel : 'Mata Pelajaran';
                     $tenggatCarbon = Carbon::parse($pr->tgl_tenggat);
@@ -136,59 +137,29 @@ class KelolaPrController extends Controller
                     $pesanFinal = $request->filled('pesan_kustom') ? trim($request->pesan_kustom) : $pesanDefault;
 
                     // Human Error Guardrail: Cegah notifikasi yang sama persis
-                    // Karena PR baru dibuat, cek apakah pesan yang akan dikirim
-                    // sudah pernah dikirim sebelumnya untuk PR lain dengan pesan sama ke siswa yang sama
                     $notifSudahAda = Notifikasi::where('pesan', $pesanFinal)
                         ->whereIn('id_siswa', $siswaIds)
                         ->exists();
 
                     if ($notifSudahAda) {
-                        // Hapus PR yang baru saja dibuat karena notifikasi tidak bisa dikirim
-                        $pr->delete();
+                        DB::rollBack();
 
                         return back()->withInput()
                             ->with('error', 'Gagal menyimpan: Notifikasi dengan isi pesan yang sama persis sudah pernah dikirimkan kepada siswa yang dituju sebelumnya. Ubah isi pesan notifikasi agar berbeda dari yang sudah ada, atau matikan opsi kirim notifikasi.');
                     }
 
-                    foreach ($siswaIds as $idSiswa) {
-                        $alreadySent = Notifikasi::where('id_siswa', $idSiswa)
-                            ->where('id_pr', $pr->id_pr)
-                            ->where('pesan', $pesanFinal)
-                            ->exists();
-
-                        if ($alreadySent) {
-                            $countDuplicates++;
-
-                            continue;
-                        }
-
-                        $notifikasiLama = Notifikasi::create([
-                            'id_guru' => $guruId,
-                            'id_siswa' => $idSiswa,
-                            'id_pr' => $pr->id_pr,
-                            'pesan' => $pesanFinal,
-                            'status_baca' => 0,
-                        ]);
-
-                        $siswa = $siswas->get($idSiswa);
-                        if ($siswa) {
-                            $this->notifikasiService->kirim(
-                                $siswa,
-                                'pr_baru',
-                                'Pekerjaan rumah baru',
-                                $pesanFinal,
-                                "/siswa/notifikasi-pr/{$notifikasiLama->id_notifikasi}",
-                                [
-                                    'id_pr' => $pr->id_pr,
-                                    'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
-                                ],
-                            );
-                        }
-
-                        $countSent++;
-                    }
+                    [$countSent, $countDuplicates] = $this->kirimNotifikasiBatch(
+                        $pr,
+                        (int) $guruId,
+                        $siswaIds,
+                        $pesanFinal,
+                        'pr_baru',
+                        'Pekerjaan rumah baru',
+                    );
                 }
             }
+
+            DB::commit();
 
             $pesanSukses = "Tugas PR '{$pr->nama_pr}' berhasil ditambahkan.";
             if ($countSent > 0) {
@@ -201,6 +172,7 @@ class KelolaPrController extends Controller
             return redirect()->route('guru.notifikasi_pr.index')->with('success', $pesanSukses);
 
         } catch (QueryException $e) {
+            DB::rollBack();
             // Tangani error constraint database (misalnya duplikasi unique key)
             $errorCode = $e->errorInfo[1] ?? 0;
             if ($errorCode == 1062) {
@@ -210,7 +182,8 @@ class KelolaPrController extends Controller
             Log::error('Gagal menyimpan tugas PR (database)', ['exception' => $e]);
 
             return back()->withInput()->with('error', 'Gagal menyimpan tugas PR. Silakan coba kembali.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            DB::rollBack();
             // Tangani error umum lainnya
             Log::error('Gagal menyimpan tugas PR', ['exception' => $e]);
 
@@ -252,6 +225,7 @@ class KelolaPrController extends Controller
             return back()->withInput()->with('error', $errorTenggat);
         }
 
+        DB::beginTransaction();
         try {
             $pr->update([
                 'nama_pr' => trim($request->nama_pr),
@@ -271,7 +245,6 @@ class KelolaPrController extends Controller
                 if (empty($recipientIds)) {
                     $recipientIds = Siswa::pluck('id_siswa')->toArray();
                 }
-                $siswas = Siswa::query()->whereIn('id_siswa', $recipientIds)->get()->keyBy('id_siswa');
 
                 $mapel = MataPelajaran::find($pr->id_mapel);
                 $tenggatCarbon = Carbon::parse($pr->tgl_tenggat);
@@ -286,49 +259,23 @@ class KelolaPrController extends Controller
                     ->count() >= count($recipientIds);
 
                 if ($sudahDuplikatSemua) {
+                    DB::commit();
+
                     return redirect()->route('guru.notifikasi_pr.index')
                         ->with('error', "PR '{$pr->nama_pr}' berhasil diperbarui, namun notifikasi revisi tidak dikirim karena notifikasi dengan isi pesan yang sama sudah pernah dikirimkan kepada seluruh penerima yang dituju.");
                 }
 
-                foreach ($recipientIds as $idSiswa) {
-                    // Human Error Guardrail: Cegah notifikasi yang sama persis per siswa
-                    $alreadySent = Notifikasi::where('id_siswa', $idSiswa)
-                        ->where('id_pr', $pr->id_pr)
-                        ->where('pesan', $pesanFinal)
-                        ->exists();
-
-                    if ($alreadySent) {
-                        $countDuplicates++;
-
-                        continue;
-                    }
-
-                    $notifikasiLama = Notifikasi::create([
-                        'id_guru' => $guruId,
-                        'id_siswa' => $idSiswa,
-                        'id_pr' => $pr->id_pr,
-                        'pesan' => $pesanFinal,
-                        'status_baca' => 0,
-                    ]);
-
-                    $siswa = $siswas->get($idSiswa);
-                    if ($siswa) {
-                        $this->notifikasiService->kirim(
-                            $siswa,
-                            'pr_diperbarui',
-                            'Pekerjaan rumah diperbarui',
-                            $pesanFinal,
-                            "/siswa/notifikasi-pr/{$notifikasiLama->id_notifikasi}",
-                            [
-                                'id_pr' => $pr->id_pr,
-                                'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
-                            ],
-                        );
-                    }
-
-                    $countSent++;
-                }
+                [$countSent, $countDuplicates] = $this->kirimNotifikasiBatch(
+                    $pr,
+                    (int) $guruId,
+                    $recipientIds,
+                    $pesanFinal,
+                    'pr_diperbarui',
+                    'Pekerjaan rumah diperbarui',
+                );
             }
+
+            DB::commit();
 
             $pesanSukses = "Tugas PR '{$pr->nama_pr}' berhasil diperbarui.";
             if ($countSent > 0) {
@@ -341,6 +288,7 @@ class KelolaPrController extends Controller
             return redirect()->route('guru.notifikasi_pr.index')->with('success', $pesanSukses);
 
         } catch (QueryException $e) {
+            DB::rollBack();
             // Tangani error constraint database (misalnya duplikasi unique key)
             $errorCode = $e->errorInfo[1] ?? 0;
             if ($errorCode == 1062) {
@@ -350,12 +298,69 @@ class KelolaPrController extends Controller
             Log::error('Gagal memperbarui tugas PR (database)', ['exception' => $e]);
 
             return back()->withInput()->with('error', 'Gagal menyimpan perubahan PR. Terjadi gangguan pada sistem penyimpanan data, silakan coba lagi.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            DB::rollBack();
             // Tangani error umum lainnya
             Log::error('Gagal memperbarui tugas PR', ['exception' => $e]);
 
             return back()->withInput()->with('error', 'Terjadi kesalahan saat menyimpan perubahan PR. Silakan coba kembali beberapa saat lagi.');
         }
+    }
+
+    /**
+     * Kirim notifikasi PR (tabel legacy + Laravel notifications) secara batch tanpa duplikasi.
+     */
+    private function kirimNotifikasiBatch(
+        Pr $pr,
+        int $guruId,
+        array $recipientIds,
+        string $pesanFinal,
+        string $jenis,
+        string $judulNotif,
+    ): array {
+        $siswas = Siswa::query()->whereIn('id_siswa', $recipientIds)->get()->keyBy('id_siswa');
+        $countSent = 0;
+        $countDuplicates = 0;
+
+        foreach ($recipientIds as $idSiswa) {
+            $alreadySent = Notifikasi::where('id_siswa', $idSiswa)
+                ->where('id_pr', $pr->id_pr)
+                ->where('pesan', $pesanFinal)
+                ->exists();
+
+            if ($alreadySent) {
+                $countDuplicates++;
+
+                continue;
+            }
+
+            $notifikasiLama = Notifikasi::create([
+                'id_guru' => $guruId,
+                'id_siswa' => $idSiswa,
+                'id_pr' => $pr->id_pr,
+                'pesan' => $pesanFinal,
+                'status_baca' => 0,
+            ]);
+
+            $siswa = $siswas->get($idSiswa);
+            if ($siswa) {
+                $this->notifikasiService->kirim(
+                    $siswa,
+                    $jenis,
+                    $judulNotif,
+                    $pesanFinal,
+                    "/siswa/notifikasi-pr/{$notifikasiLama->id_notifikasi}",
+                    [
+                        'id_pr' => $pr->id_pr,
+                        'id_notifikasi_legacy' => $notifikasiLama->id_notifikasi,
+                    ],
+                );
+            }
+
+            $countSent++;
+        }
+
+        return [$countSent, $countDuplicates];
     }
 
     /**
@@ -366,10 +371,12 @@ class KelolaPrController extends Controller
         $pr = Pr::findOrFail($id);
         $namaPr = $pr->nama_pr;
 
-        // Hapus semua notifikasi terkait PR ini
-        Notifikasi::where('id_pr', $pr->id_pr)->delete();
+        DB::transaction(function () use ($pr): void {
+            // Hapus semua notifikasi terkait PR ini
+            Notifikasi::where('id_pr', $pr->id_pr)->delete();
 
-        $pr->delete();
+            $pr->delete();
+        });
 
         return redirect()->route('guru.notifikasi_pr.index')->with('success', "Tugas PR '{$namaPr}' dan seluruh riwayat notifikasinya berhasil dihapus.");
     }
