@@ -15,5 +15,8 @@
                 <span class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">{{ $countSesi }}</span>
             </button>
         @endforeach
+        <button type="button" onclick="window.print()" class="ml-auto px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-primary hover:bg-slate-50 transition flex items-center gap-2 shrink-0">
+            <i class="fas fa-print text-[10px]"></i><span>Cetak Jadwal</span>
+        </button>
     </div>
 </div>
