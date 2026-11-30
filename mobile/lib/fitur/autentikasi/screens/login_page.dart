@@ -83,10 +83,10 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.navy950,
+      backgroundColor: AppColors.primaryDark,
       body: Stack(
         children: [
-          // 1. GAMBAR LATAR BELAKANG ATAS + GRADIENT OVERLAY
+          // 1. GAMBAR LATAR BELAKANG SEKOLAH + GRADIENT OVERLAY (selaras login web)
           Positioned(
             top: 0,
             left: 0,
@@ -95,11 +95,11 @@ class _LoginPageState extends State<LoginPage> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
-                  'https://images.unsplash.com/photo-1580582932707-520aed937b7b?q=80&w=1000&auto=format&fit=crop',
+                Image.asset(
+                  'assets/images/sekolah.jpg',
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) => Container(
-                    color: AppColors.navy950,
+                    color: AppColors.primaryDark,
                   ),
                 ),
                 Container(
@@ -108,9 +108,8 @@ class _LoginPageState extends State<LoginPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        AppColors.navy950.withValues(alpha: 0.70),
-                        AppColors.navy950.withValues(alpha: 0.85),
-                        AppColors.navy950.withValues(alpha: 0.95),
+                        AppColors.primaryDark.withValues(alpha: 0.72),
+                        AppColors.primary.withValues(alpha: 0.88),
                       ],
                     ),
                   ),
