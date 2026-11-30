@@ -23,12 +23,12 @@
 
     <section id="panel-notifikasi" data-notifikasi-panel hidden role="region" aria-label="Daftar notifikasi"
              class="absolute {{ $varian === 'sidebar' ? '' : 'right-0 top-full mt-3' }} w-[min(22rem,calc(100vw-2rem))] bg-white border border-slate-200 rounded-2xl shadow-xl z-[60] overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 bg-primary text-white">
             <div>
-                <h2 class="text-sm font-extrabold text-slate-900">Notifikasi</h2>
-                <p class="text-xs text-slate-500"><span data-notifikasi-ringkasan>Memuat...</span></p>
+                <h2 class="text-sm font-extrabold text-white">Notifikasi</h2>
+                <p class="text-xs text-white/75"><span data-notifikasi-ringkasan>Memuat...</span></p>
             </div>
-            <button type="button" data-notifikasi-baca-semua class="text-xs font-bold text-primary hover:underline disabled:opacity-50" disabled>
+            <button type="button" data-notifikasi-baca-semua class="text-xs font-bold text-white/90 hover:text-white hover:underline disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                 Tandai semua dibaca
             </button>
         </div>

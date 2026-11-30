@@ -48,7 +48,7 @@
 
             <div class="description">
 
-                Selamat datang di Binaro! Silakan login untuk mengakses jadwal mata pelajaran,
+                Selamat datang di Binaro!<br> Silakan login untuk mengakses jadwal mata pelajaran,
                 materi pembelajaran, notifikasi PR, dan ujian dengan lebih terstruktur dan efisien!
 
             </div>
@@ -81,7 +81,7 @@
 
 
             <div class="login-title">
-                Selamat Datang <i class="fas fa-hand"></i>
+                Selamat Datang
             </div>
 
             <div class="login-subtitle">
@@ -183,7 +183,7 @@
 
 
             <div class="access-text" id="access-text">
-                <i class="fas fa-lock"></i> Akses untuk Siswa, Guru, dan Admin • {{ config('binaro.nama_sekolah') }}
+                <i class="fas fa-lock"></i> Akses untuk Guru, dan Admin • {{ config('binaro.nama_sekolah') }}
             </div>
 
 
