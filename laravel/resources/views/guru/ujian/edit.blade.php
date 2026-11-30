@@ -75,6 +75,8 @@
                     </div>
                 </div>
 
+                @include('guru.ujian._jadwal_fields', ['quiz' => $quiz])
+
                 <!-- KALKULASI OTOMATIS WAKTU PER SOAL -->
                 <div class="md:col-span-2">
                     <div class="p-4 bg-gradient-to-r from-sky-50 to-indigo-50/60 rounded-2xl border border-sky-200 shadow-xs">

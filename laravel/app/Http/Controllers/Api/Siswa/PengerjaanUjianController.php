@@ -22,6 +22,15 @@ class PengerjaanUjianController extends ApiController
         if (! $quiz) {
             return $this->error('Ujian tidak ditemukan di database', 404);
         }
+        if ($quiz->isJadwalBelumMulai()) {
+            return $this->error(
+                'Ujian belum dibuka. Jadwal dibuka pada '.$quiz->waktu_mulai->translatedFormat('d M Y, H:i').' WIB.',
+                403
+            );
+        }
+        if ($quiz->isJadwalBerakhir()) {
+            return $this->error('Waktu pelaksanaan ujian sudah ditutup.', 403);
+        }
         if ($quiz->soal->isEmpty()) {
             return $this->error('Guru belum menginput butir soal untuk ujian ini.', 400);
         }
@@ -48,14 +57,20 @@ class PengerjaanUjianController extends ApiController
         }
 
         $durasiMenit = $quiz->durasi_menit ?? 60;
+        $durasiDetik = $durasiMenit * 60;
+        $sisaDetik = $durasiDetik;
+        if ($quiz->waktu_selesai) {
+            $sisaKeTutup = (int) now()->diffInSeconds($quiz->waktu_selesai, false);
+            $sisaDetik = min($durasiDetik, max(1, $sisaKeTutup));
+        }
 
         return $this->success([
             'id_quiz' => (int) $quiz->id_quiz,
             'judul_quiz' => $quiz->judul_quiz,
             'durasi_menit' => $durasiMenit,
-            'durasi_detik' => $durasiMenit * 60,
+            'durasi_detik' => $durasiDetik,
             'countdown_display' => sprintf('%02d:00', $durasiMenit),
-            'sisa_detik' => $durasiMenit * 60,
+            'sisa_detik' => $sisaDetik,
             'total_soal' => count($soals),
             'default_index' => 0,
             'soal' => $soals,

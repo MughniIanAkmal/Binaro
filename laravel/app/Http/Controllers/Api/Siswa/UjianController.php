@@ -34,6 +34,7 @@ class UjianController extends ApiController
             $soalCount = $q->soal->count();
 
             if (! $hasil) {
+                $jadwalInfo = $this->formatJadwalTersedia($q, $soalCount);
                 $ujianTersedia[] = [
                     'id_quiz' => $q->id_quiz,
                     'judul_quiz' => $q->judul_quiz,
@@ -44,10 +45,12 @@ class UjianController extends ApiController
                     'total_soal' => $soalCount,
                     'tipe_soal' => 'Pilihan Ganda',
                     'badge_mapel' => $mapelNama,
-                    'badge_status' => $soalCount > 0 ? 'Bisa Dikerjakan' : 'Belum Ada Soal',
-                    'badge_jadwal' => 'Hari Ini',
-                    'is_bisa_dikerjakan' => ($soalCount > 0),
-                    'keterangan_tombol' => $soalCount > 0 ? 'Mulai Ujian' : 'Belum Ada Soal',
+                    'waktu_mulai' => $q->waktu_mulai?->toIso8601String(),
+                    'waktu_selesai' => $q->waktu_selesai?->toIso8601String(),
+                    'badge_status' => $jadwalInfo['badge_status'],
+                    'badge_jadwal' => $jadwalInfo['badge_jadwal'],
+                    'is_bisa_dikerjakan' => $jadwalInfo['can_start'],
+                    'keterangan_tombol' => $jadwalInfo['tombol'],
                 ];
             } else {
                 $isPublished = (bool) ($hasil->status_kirim ?? false);
@@ -110,11 +113,28 @@ class UjianController extends ApiController
             return $this->error('Ujian tidak ditemukan di database', 404);
         }
 
+        if ($quiz->isJadwalBelumMulai()) {
+            return $this->error(
+                'Ujian belum dibuka. Jadwal dibuka pada '.$quiz->waktu_mulai->translatedFormat('d M Y, H:i').' WIB.',
+                403
+            );
+        }
+
+        if ($quiz->isJadwalBerakhir()) {
+            return $this->error('Waktu pelaksanaan ujian sudah ditutup.', 403);
+        }
+
+        $footer = $quiz->waktu_selesai
+            ? 'Batas akhir pengerjaan: '.$quiz->waktu_selesai->translatedFormat('d M Y, H:i').' WIB'
+            : 'Ada kendala saat membuka soal? Beritahu guru pengawasmu';
+
         return $this->success([
             'id_quiz' => (int) $quiz->id_quiz,
             'kategori_badge' => strtoupper($quiz->tingkat_level ?? 'Ujian Online'),
             'judul_quiz' => $quiz->judul_quiz,
             'guru' => $quiz->guru?->nama_guru ?? 'Guru Pengampu',
+            'waktu_mulai' => $quiz->waktu_mulai?->toIso8601String(),
+            'waktu_selesai' => $quiz->waktu_selesai?->toIso8601String(),
             'ringkasan' => [
                 'waktu_menit' => $quiz->durasi_menit ?? 60,
                 'total_soal' => $quiz->soal->count(),
@@ -130,7 +150,52 @@ class UjianController extends ApiController
                 'judul' => 'Tips Semangat Belajar',
                 'pesan' => 'Tenang, teliti, dan jangan lupa berdoa ya!',
             ],
-            'footer' => 'Ada kendala saat membuka soal? Beritahu guru pengawasmu',
+            'footer' => $footer,
         ], 'Petunjuk ujian berhasil dimuat');
+    }
+
+    private function formatJadwalTersedia(Quiz $quiz, int $soalCount): array
+    {
+        if ($soalCount <= 0) {
+            return [
+                'can_start' => false,
+                'badge_status' => 'Belum Ada Soal',
+                'badge_jadwal' => $quiz->waktu_mulai
+                    ? $quiz->waktu_mulai->translatedFormat('d M, H:i').' WIB'
+                    : 'Hari Ini',
+                'tombol' => 'Belum Ada Soal',
+            ];
+        }
+
+        if ($quiz->isJadwalBelumMulai()) {
+            $bukaText = $quiz->waktu_mulai->translatedFormat('d M Y, H:i').' WIB';
+
+            return [
+                'can_start' => false,
+                'badge_status' => 'Belum Dibuka',
+                'badge_jadwal' => 'Buka '.$quiz->waktu_mulai->translatedFormat('d M, H:i').' WIB',
+                'tombol' => 'Dibuka '.$bukaText,
+            ];
+        }
+
+        if ($quiz->isJadwalBerakhir()) {
+            return [
+                'can_start' => false,
+                'badge_status' => 'Ditutup',
+                'badge_jadwal' => 'Tutup '.$quiz->waktu_selesai->translatedFormat('d M, H:i').' WIB',
+                'tombol' => 'Waktu Ujian Berakhir',
+            ];
+        }
+
+        $badgeJadwal = $quiz->waktu_selesai
+            ? 'Tutup '.$quiz->waktu_selesai->translatedFormat('d M, H:i').' WIB'
+            : ($quiz->waktu_mulai ? 'Dibuka '.$quiz->waktu_mulai->translatedFormat('d M, H:i') : 'Hari Ini');
+
+        return [
+            'can_start' => true,
+            'badge_status' => 'Bisa Dikerjakan',
+            'badge_jadwal' => $badgeJadwal,
+            'tombol' => 'Mulai Ujian',
+        ];
     }
 }

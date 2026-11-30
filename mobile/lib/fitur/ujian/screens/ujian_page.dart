@@ -586,12 +586,16 @@ class _UjianPageState extends State<UjianPage> {
                       children: [
                         const Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.textMuted),
                         const SizedBox(width: 6),
-                        Text(
-                          tombolText,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textMuted,
+                        Flexible(
+                          child: Text(
+                            tombolText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ),
                       ],

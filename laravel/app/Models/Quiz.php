@@ -12,6 +12,44 @@ class Quiz extends Model
 
     protected $guarded = ['id_quiz'];
 
+    protected $casts = [
+        'waktu_mulai' => 'datetime',
+        'waktu_selesai' => 'datetime',
+    ];
+
+    public function isJadwalBelumMulai(): bool
+    {
+        return $this->waktu_mulai !== null && now()->lt($this->waktu_mulai);
+    }
+
+    public function isJadwalBerakhir(): bool
+    {
+        return $this->waktu_selesai !== null && now()->gt($this->waktu_selesai);
+    }
+
+    public function isDalamJadwal(): bool
+    {
+        return ! $this->isJadwalBelumMulai() && ! $this->isJadwalBerakhir();
+    }
+
+    /**
+     * Ringkasan status jadwal pelaksanaan ujian: 'belum_dibuka' | 'dibuka' | 'ditutup' | 'fleksibel'.
+     */
+    public function statusJadwal(): string
+    {
+        if ($this->isJadwalBelumMulai()) {
+            return 'belum_dibuka';
+        }
+        if ($this->isJadwalBerakhir()) {
+            return 'ditutup';
+        }
+        if ($this->waktu_mulai !== null || $this->waktu_selesai !== null) {
+            return 'dibuka';
+        }
+
+        return 'fleksibel';
+    }
+
     protected static function booted()
     {
         static::saving(function ($quiz) {

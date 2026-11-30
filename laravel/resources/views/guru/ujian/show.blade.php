@@ -90,6 +90,32 @@
         </div>
     </div>
 
+    @if($quiz->waktu_mulai || $quiz->waktu_selesai)
+    @php $statusJadwal = $quiz->statusJadwal(); @endphp
+    <div class="bg-white border border-slate-200/80 p-4 rounded-2xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-calendar-check"></i></span>
+                <div>
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Waktu Dibuka</div>
+                    <div class="font-bold text-slate-800">{{ $quiz->waktu_mulai ? $quiz->waktu_mulai->translatedFormat('d M Y · H:i') . ' WIB' : 'Langsung Terbuka' }}</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fas fa-calendar-xmark"></i></span>
+                <div>
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Waktu Ditutup</div>
+                    <div class="font-bold text-slate-800">{{ $quiz->waktu_selesai ? $quiz->waktu_selesai->translatedFormat('d M Y · H:i') . ' WIB' : 'Tanpa Batas Tutup' }}</div>
+                </div>
+            </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold self-start sm:self-auto {{ $statusJadwal === 'dibuka' ? 'bg-emerald-100 text-emerald-700' : ($statusJadwal === 'belum_dibuka' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') }}">
+            <span class="w-1.5 h-1.5 rounded-full {{ $statusJadwal === 'dibuka' ? 'bg-emerald-500' : ($statusJadwal === 'belum_dibuka' ? 'bg-amber-500' : 'bg-rose-500') }}"></span>
+            {{ $statusJadwal === 'dibuka' ? 'Sedang Dibuka' : ($statusJadwal === 'belum_dibuka' ? 'Belum Dibuka' : 'Sudah Ditutup') }}
+        </span>
+    </div>
+    @endif
+
     @if($quiz->deskripsi)
     <div class="bg-blue-50/60 border border-blue-200/70 p-4 rounded-2xl text-xs text-blue-900 flex items-start gap-3">
         <i class="fas fa-circle-info text-blue-500 mt-0.5 text-sm"></i>

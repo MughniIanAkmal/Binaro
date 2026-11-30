@@ -79,6 +79,8 @@ class KelolaUjianController extends DasarUjianGuruController
                 'nama_quiz' => $judulQuiz,
                 'tingkat_level' => $request->tingkat_level,
                 'durasi_menit' => $request->durasi_menit,
+                'waktu_mulai' => $request->waktuMulaiCarbon(),
+                'waktu_selesai' => $request->waktuSelesaiCarbon(),
                 'target_tipe' => $targetTipeSimpan,
                 'deskripsi' => $request->deskripsi,
             ]);
@@ -193,6 +195,8 @@ class KelolaUjianController extends DasarUjianGuruController
                 'nama_quiz' => $judulQuiz,
                 'tingkat_level' => $request->tingkat_level,
                 'durasi_menit' => $request->durasi_menit,
+                'waktu_mulai' => $request->waktuMulaiCarbon(),
+                'waktu_selesai' => $request->waktuSelesaiCarbon(),
                 'target_tipe' => $targetTipeSimpan,
                 'deskripsi' => $request->deskripsi,
             ]);

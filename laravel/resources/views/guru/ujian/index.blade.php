@@ -112,7 +112,7 @@
                         <th class="py-3.5 px-4">Nama / Judul Ujian</th>
                         <th class="py-3.5 px-4">Mata Pelajaran</th>
                         <th class="py-3.5 px-4 text-center">Tingkat Level</th>
-                        <th class="py-3.5 px-4 text-center">Durasi</th>
+                        <th class="py-3.5 px-4 text-center">Jadwal &amp; Durasi</th>
                         <th class="py-3.5 px-4 text-center">Target Siswa</th>
                         <th class="py-3.5 px-4 text-center">Jumlah Soal</th>
                         <th class="py-3.5 px-4 text-center">Aksi</th>
@@ -171,11 +171,31 @@
                                 <span class="text-slate-400">-</span>
                             @endif
                         </td>
-                        <td class="py-3.5 px-4 text-center font-semibold text-slate-700">
-                            <span class="inline-flex items-center gap-1">
+                        <td class="py-3.5 px-4 text-center text-slate-700">
+                            <div class="inline-flex items-center gap-1 font-semibold">
                                 <i class="far fa-clock text-slate-400"></i>
                                 {{ $ujian->durasi_menit ?? 60 }} Menit
-                            </span>
+                            </div>
+                            @if($ujian->waktu_mulai || $ujian->waktu_selesai)
+                                @php $statusJadwal = $ujian->statusJadwal(); @endphp
+                                <div class="mt-1 space-y-0.5 text-[10px]">
+                                    @if($ujian->waktu_mulai)
+                                        <div class="text-emerald-700 font-medium">
+                                            Buka: {{ $ujian->waktu_mulai->translatedFormat('d M Y, H:i') }}
+                                        </div>
+                                    @endif
+                                    @if($ujian->waktu_selesai)
+                                        <div class="text-rose-700 font-medium">
+                                            Tutup: {{ $ujian->waktu_selesai->translatedFormat('d M Y, H:i') }}
+                                        </div>
+                                    @endif
+                                    <span class="inline-block px-1.5 py-0.5 rounded font-bold {{ $statusJadwal === 'dibuka' ? 'bg-emerald-100 text-emerald-700' : ($statusJadwal === 'belum_dibuka' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') }}">
+                                        {{ $statusJadwal === 'dibuka' ? 'Sedang Dibuka' : ($statusJadwal === 'belum_dibuka' ? 'Belum Dibuka' : 'Ditutup') }}
+                                    </span>
+                                </div>
+                            @else
+                                <div class="mt-1 text-[10px] text-slate-400">Tanpa batas jadwal</div>
+                            @endif
                         </td>
                         <td class="py-3.5 px-4 text-center">
                             @if(($ujian->target_tipe ?? 'semua') === 'semua')
