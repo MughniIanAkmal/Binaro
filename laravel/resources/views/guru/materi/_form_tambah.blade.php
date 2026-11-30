@@ -28,9 +28,11 @@
                         <label class="block text-xs font-bold text-slate-700 mb-1">Mata Pelajaran <span class="text-rose-500">*</span></label>
                         <select name="id_mapel" id="tambah-bab-mapel" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
                             <option value="">-- Pilih Mata Pelajaran --</option>
-                            @foreach(\App\Models\MataPelajaran::all() as $m)
+                            @forelse($mapelAmpuanModal as $m)
                                 <option value="{{ $m->id_mapel }}">{{ $m->nama_mapel }}</option>
-                            @endforeach
+                            @empty
+                                <option value="" disabled>Belum ada mata pelajaran yang Anda ampu</option>
+                            @endforelse
                         </select>
                     </div>
 
@@ -84,9 +86,11 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Mata Pelajaran <span class="text-rose-500">*</span></label>
                             <select id="tambah-subbab-mapel" onchange="loadBabsForSelect(this.value, 'tambah-subbab-bab')" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
                                 <option value="">-- Pilih Mata Pelajaran --</option>
-                                @foreach(\App\Models\MataPelajaran::all() as $m)
+                                @forelse($mapelAmpuanModal as $m)
                                     <option value="{{ $m->id_mapel }}">{{ $m->nama_mapel }}</option>
-                                @endforeach
+                                @empty
+                                    <option value="" disabled>Belum ada mata pelajaran yang Anda ampu</option>
+                                @endforelse
                             </select>
                         </div>
                         <div>
@@ -143,9 +147,11 @@
                             <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Mapel <span class="text-rose-500">*</span></label>
                             <select id="tambah-materi-mapel" onchange="loadBabsForSelect(this.value, 'tambah-materi-bab', 'tambah-materi-subbab')" required class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
                                 <option value="">-- Mapel --</option>
-                                @foreach(\App\Models\MataPelajaran::all() as $m)
+                                @forelse($mapelAmpuanModal as $m)
                                     <option value="{{ $m->id_mapel }}">{{ $m->nama_mapel }}</option>
-                                @endforeach
+                                @empty
+                                    <option value="" disabled>Belum ada mapel</option>
+                                @endforelse
                             </select>
                         </div>
                         <div>

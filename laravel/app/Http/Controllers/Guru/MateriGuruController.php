@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Guru\StoreMateriRequest;
 use App\Http\Requests\Guru\UpdateMateriRequest;
 use App\Models\Bab;
+use App\Models\Guru;
 use App\Models\MataPelajaran;
 use App\Models\Materi;
 use App\Models\Quiz;
@@ -23,10 +24,29 @@ class MateriGuruController extends Controller
 {
     public function __construct(private readonly NotifikasiService $notifikasiService) {}
 
+    private function authenticatedGuru(): Guru
+    {
+        return Guru::findOrFail(session('user_id'));
+    }
+
+    private function abortIfCannotTeachMapel(?int $idMapel): void
+    {
+        if (! $this->authenticatedGuru()->canTeachMapel($idMapel)) {
+            abort(403, 'Anda tidak memiliki akses ke mata pelajaran ini.');
+        }
+    }
+
     public function index(Request $request)
     {
-        $mapels = MataPelajaran::all();
+        $taughtIds = $this->authenticatedGuru()->taughtMapelIds();
+        $mapels = $taughtIds->isNotEmpty()
+            ? MataPelajaran::whereIn('id_mapel', $taughtIds)->orderBy('nama_mapel')->get()
+            : collect();
         $selectedMapelId = $request->query('mapel_id', $mapels->first()?->id_mapel);
+
+        if ($selectedMapelId && ! $taughtIds->contains((int) $selectedMapelId)) {
+            abort(403, 'Anda tidak memiliki akses ke mata pelajaran ini.');
+        }
 
         $babs = collect();
         if ($selectedMapelId) {
@@ -67,6 +87,8 @@ class MateriGuruController extends Controller
             'nama_bab.regex' => 'Nama Bab hanya boleh berisi huruf, angka, dan spasi (tidak boleh mengandung simbol atau karakter khusus).',
         ]);
 
+        $this->abortIfCannotTeachMapel((int) $request->id_mapel);
+
         // Guardrail: Anti-duplikasi nama bab di mapel sama (case-insensitive & trimmed)
         $exists = Bab::where('id_mapel', $request->id_mapel)
             ->whereRaw('LOWER(TRIM(nama_bab)) = ?', [mb_strtolower(trim($request->nama_bab))])
@@ -92,6 +114,7 @@ class MateriGuruController extends Controller
         ]);
 
         $bab = Bab::findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) $bab->id_mapel);
         $bab->update(['semester' => (int) $request->semester]);
 
         return back()->with('success', 'Semester bab "'.$bab->nama_bab.'" berhasil diubah.');
@@ -115,6 +138,9 @@ class MateriGuruController extends Controller
             'nama_sub_bab.regex' => 'Nama Sub-Bab hanya boleh berisi huruf, angka, dan spasi (tidak boleh mengandung simbol atau karakter khusus).',
         ]);
 
+        $bab = Bab::findOrFail($request->id_bab);
+        $this->abortIfCannotTeachMapel((int) $bab->id_mapel);
+
         // Guardrail: Anti-duplikasi nama sub-bab di bab sama (case-insensitive & trimmed)
         $exists = SubBab::where('id_bab', $request->id_bab)
             ->whereRaw('LOWER(TRIM(nama_sub_bab)) = ?', [mb_strtolower(trim($request->nama_sub_bab))])
@@ -134,7 +160,8 @@ class MateriGuruController extends Controller
 
     public function storeMateri(StoreMateriRequest $request)
     {
-        $subBab = SubBab::findOrFail($request->id_sub_bab);
+        $subBab = SubBab::with('bab')->findOrFail($request->id_sub_bab);
+        $this->abortIfCannotTeachMapel((int) $subBab->bab?->id_mapel);
 
         // Guardrail: Anti-duplikasi judul materi di sub-bab yang sama
         $duplicateMateri = Materi::where('id_sub_bab', $request->id_sub_bab)
@@ -215,7 +242,8 @@ class MateriGuruController extends Controller
 
     public function updateMateri(UpdateMateriRequest $request, $id)
     {
-        $materi = Materi::findOrFail($id);
+        $materi = Materi::with(['subBab.bab', 'bab'])->findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) ($materi->subBab?->bab?->id_mapel ?? $materi->bab?->id_mapel));
 
         // Guardrail: Anti-duplikasi judul materi di sub-bab yang sama
         $duplicateMateri = Materi::where('id_sub_bab', $materi->id_sub_bab)
@@ -261,7 +289,8 @@ class MateriGuruController extends Controller
 
     public function destroyMateri($id)
     {
-        $materi = Materi::findOrFail($id);
+        $materi = Materi::with(['subBab.bab', 'bab'])->findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) ($materi->subBab?->bab?->id_mapel ?? $materi->bab?->id_mapel));
         if ($materi->file_pdf && Storage::disk('public')->exists($materi->file_pdf)) {
             Storage::disk('public')->delete($materi->file_pdf);
         }
@@ -279,7 +308,9 @@ class MateriGuruController extends Controller
 
     public function destroyBab($id)
     {
-        Bab::findOrFail($id)->delete();
+        $bab = Bab::findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) $bab->id_mapel);
+        $bab->delete();
 
         return back()->with('success', 'Bab berhasil dihapus.');
     }
@@ -287,6 +318,7 @@ class MateriGuruController extends Controller
     public function toggleBabLock($id)
     {
         $bab = Bab::findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) $bab->id_mapel);
         $bab->is_locked = ! $bab->is_locked;
         $bab->save();
 
@@ -297,7 +329,8 @@ class MateriGuruController extends Controller
 
     public function toggleSubBabLock($id)
     {
-        $subBab = SubBab::findOrFail($id);
+        $subBab = SubBab::with('bab')->findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) $subBab->bab?->id_mapel);
         $subBab->is_locked = ! $subBab->is_locked;
         $subBab->save();
 
@@ -308,14 +341,17 @@ class MateriGuruController extends Controller
 
     public function destroySubBab($id)
     {
-        SubBab::findOrFail($id)->delete();
+        $subBab = SubBab::with('bab')->findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) $subBab->bab?->id_mapel);
+        $subBab->delete();
 
         return back()->with('success', 'Sub-Bab berhasil dihapus.');
     }
 
     public function downloadPdf($id)
     {
-        $materi = Materi::findOrFail($id);
+        $materi = Materi::with(['subBab.bab', 'bab'])->findOrFail($id);
+        $this->abortIfCannotTeachMapel((int) ($materi->subBab?->bab?->id_mapel ?? $materi->bab?->id_mapel));
 
         if (empty($materi->file_pdf) || ! Storage::disk('public')->exists($materi->file_pdf)) {
             return back()->with('error', 'Berkas PDF materi tidak ditemukan atau belum diunggah.');

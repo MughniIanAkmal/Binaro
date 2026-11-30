@@ -93,6 +93,12 @@ class BinaroLearningPrdTest extends TestCase
             'nama_mapel' => 'Matematika SD',
             'deskripsi' => 'Belajar matematika dasar',
         ]);
+        $guru->mapel()->attach($mapel->id_mapel);
+
+        $mapelLain = MataPelajaran::create([
+            'nama_mapel' => 'Bahasa Inggris SD',
+            'deskripsi' => 'Mapel guru lain',
+        ]);
 
         $bab = Bab::create([
             'id_mapel' => $mapel->id_mapel,
@@ -135,11 +141,19 @@ class BinaroLearningPrdTest extends TestCase
 
         $session = ['user_id' => $guru->id_guru, 'user_type' => 'guru', 'user_name' => $guru->nama_guru];
 
-        // 1. Grid Mapel
+        // 1. Grid Mapel (hanya melihat mapel yang diampu)
         $this->withSession($session)
             ->get('/guru/mapel-belajar')
             ->assertOk()
-            ->assertSee('Matematika SD');
+            ->assertSee('Matematika SD')
+            ->assertDontSee('Bahasa Inggris SD')
+            ->assertDontSee('Mata Pelajaran Saya')
+            ->assertDontSee('Kelola Silabus, Bab &amp; Modul', false);
+
+        // Tidak boleh mengakses mapel yang tidak diampu
+        $this->withSession($session)
+            ->get("/guru/mapel-belajar/{$mapelLain->id_mapel}/bab")
+            ->assertStatus(403);
 
         // 2. List Bab
         $this->withSession($session)
@@ -192,6 +206,7 @@ class BinaroLearningPrdTest extends TestCase
         ]);
 
         $mapel = MataPelajaran::create(['nama_mapel' => 'IPA']);
+        $guru->mapel()->attach($mapel->id_mapel);
         $bab = Bab::create(['id_mapel' => $mapel->id_mapel, 'nama_bab' => 'Tata Surya']);
 
         $session = ['user_id' => $guru->id_guru, 'user_type' => 'guru'];

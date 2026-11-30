@@ -8,9 +8,11 @@
                             <label class="block text-[11px] text-slate-500 mb-1">Pilih Mapel</label>
                             <select id="edit-filter-mapel" onchange="loadBabsForSelect(this.value, 'edit-filter-bab', 'edit-filter-subbab', 'edit-filter-materi')" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
                                 <option value="">-- Pilih Mapel --</option>
-                                @foreach(\App\Models\MataPelajaran::all() as $m)
+                                @forelse($mapelAmpuanModal as $m)
                                     <option value="{{ $m->id_mapel }}">{{ $m->nama_mapel }}</option>
-                                @endforeach
+                                @empty
+                                    <option value="" disabled>Belum ada mata pelajaran yang Anda ampu</option>
+                                @endforelse
                             </select>
                         </div>
                         <div>

@@ -1,3 +1,10 @@
+@php
+    $guruModal = session('user_type') === 'guru' ? \App\Models\Guru::find(session('user_id')) : null;
+    $taughtMapelIdsModal = $guruModal ? $guruModal->taughtMapelIds() : collect();
+    $mapelAmpuanModal = $taughtMapelIdsModal->isNotEmpty()
+        ? \App\Models\MataPelajaran::whereIn('id_mapel', $taughtMapelIdsModal)->orderBy('nama_mapel')->get()
+        : collect();
+@endphp
 <!-- Modal Action Pembelajaran (Tambah / Edit) PRD 4.2 -->
 <div id="modal-learning-action" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl my-8 overflow-hidden transform transition-all flex flex-col max-h-[90vh]">
