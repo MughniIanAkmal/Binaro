@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:binaro_flutter/fitur/profil/screens/profile_page.dart';
 import 'package:binaro_flutter/fitur/ujian/services/ujian_service.dart';
 import 'package:binaro_flutter/fitur/ujian/widgets/opsi_jawaban_list.dart';
 import 'package:binaro_flutter/inti/konstanta/constants.dart';
-import 'package:binaro_flutter/inti/layanan/page_transitions.dart';
 import 'package:binaro_flutter/inti/layanan/responsive.dart';
 import 'package:binaro_flutter/inti/widgets/common.dart';
 
@@ -290,34 +288,9 @@ class _KuisPageState extends State<KuisPage> {
       canPop: _kuisSelesai,
       child: Scaffold(
       backgroundColor: AppColors.background,
-      appBar: BinaroAppBar(
+      appBar: const BinaroAppBar(
         title: 'Latihan Soal',
         showBack: false,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  SmoothPageRoute(
-                    page: ProfilePage(user: widget.user),
-                    type: TransitionType.sharedAxis,
-                  ),
-                );
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.2),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primary))

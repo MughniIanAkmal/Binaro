@@ -8,7 +8,6 @@ import 'package:binaro_flutter/inti/konstanta/constants.dart';
 import 'package:binaro_flutter/inti/layanan/page_transitions.dart';
 import 'package:binaro_flutter/inti/widgets/common.dart';
 import 'package:binaro_flutter/fitur/ujian/widgets/konfirmasi_kuis_dialog.dart';
-import 'package:binaro_flutter/fitur/profil/screens/profile_page.dart';
 
 class DaftarMateriPage extends StatefulWidget {
   final Map<String, dynamic> subBab;
@@ -89,31 +88,6 @@ class _DaftarMateriPageState extends State<DaftarMateriPage> {
         // sebagai chip di badan halaman (tidak lagi kepotong di app bar).
         title: widget.subBab['nama_sub_bab'] ?? 'Daftar Materi',
         showBack: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16, left: 2),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  SmoothPageRoute(
-                    page: ProfilePage(user: widget.user),
-                    type: TransitionType.sharedAxis,
-                  ),
-                );
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.2),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primary))

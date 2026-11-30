@@ -6,7 +6,6 @@ import 'package:binaro_flutter/inti/layanan/responsive.dart';
 import 'package:binaro_flutter/inti/konstanta/constants.dart';
 import 'package:binaro_flutter/inti/layanan/page_transitions.dart';
 import 'package:binaro_flutter/inti/widgets/common.dart';
-import 'package:binaro_flutter/fitur/profil/screens/profile_page.dart';
 
 class DaftarSubBabPage extends StatefulWidget {
   final Map<String, dynamic> bab;
@@ -80,31 +79,6 @@ class _DaftarSubBabPageState extends State<DaftarSubBabPage> {
       appBar: BinaroAppBar(
         title: 'Bab $nomorBab',
         showBack: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16, left: 2),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  SmoothPageRoute(
-                    page: ProfilePage(user: widget.user),
-                    type: TransitionType.sharedAxis,
-                  ),
-                );
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.2),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primary))

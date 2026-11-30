@@ -16,7 +16,6 @@ import 'package:binaro_flutter/inti/layanan/responsive.dart';
 import 'package:binaro_flutter/inti/layanan/page_transitions.dart';
 import 'package:binaro_flutter/inti/widgets/common.dart';
 import 'package:binaro_flutter/fitur/ujian/widgets/konfirmasi_kuis_dialog.dart';
-import 'package:binaro_flutter/fitur/profil/screens/profile_page.dart';
 
 class DetailMateriPage extends StatefulWidget {
   final Map<String, dynamic> materi;
@@ -334,34 +333,9 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
       },
       child: Scaffold(
       backgroundColor: AppColors.background,
-      appBar: BinaroAppBar(
+      appBar: const BinaroAppBar(
         title: 'Materi Pelajaran',
         showBack: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16, left: 2),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  SmoothPageRoute(
-                    page: ProfilePage(user: widget.user),
-                    type: TransitionType.sharedAxis,
-                  ),
-                );
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.2),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: _isLoading && _detailMateri.isEmpty
           ? const Center(child: CircularProgressIndicator(color: AppColors.primary))

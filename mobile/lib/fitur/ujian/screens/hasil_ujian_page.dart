@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:binaro_flutter/fitur/profil/screens/profile_page.dart';
 import 'package:binaro_flutter/fitur/ujian/services/ujian_service.dart';
 import 'package:binaro_flutter/inti/konstanta/constants.dart';
-import 'package:binaro_flutter/inti/layanan/page_transitions.dart';
 
 class HasilUjianPage extends StatefulWidget {
   final Map<String, dynamic>? user;
@@ -76,31 +74,6 @@ class _HasilUjianPageState extends State<HasilUjianPage> {
             color: Colors.white,
           ),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  SmoothPageRoute(
-                    page: ProfilePage(user: widget.user),
-                    type: TransitionType.sharedAxis,
-                  ),
-                );
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.2),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primary))

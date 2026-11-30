@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:binaro_flutter/fitur/profil/screens/profile_page.dart';
 import 'package:binaro_flutter/fitur/ujian/screens/pengerjaan_ujian_page.dart';
 import 'package:binaro_flutter/fitur/ujian/services/ujian_service.dart';
 import 'package:binaro_flutter/inti/konstanta/constants.dart';
@@ -87,31 +86,6 @@ class _PetunjukUjianPageState extends State<PetunjukUjianPage> {
             color: Colors.white,
           ),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  SmoothPageRoute(
-                    page: ProfilePage(user: widget.user),
-                    type: TransitionType.sharedAxis,
-                  ),
-                );
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.2),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
