@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:binaro_flutter/fitur/ujian/services/ujian_service.dart';
 import 'package:binaro_flutter/fitur/ujian/widgets/opsi_jawaban_list.dart';
 import 'package:binaro_flutter/inti/konstanta/constants.dart';
+import 'package:binaro_flutter/inti/layanan/app_preferences.dart';
+import 'package:binaro_flutter/inti/layanan/local_database.dart';
 import 'package:binaro_flutter/inti/layanan/responsive.dart';
 import 'package:binaro_flutter/inti/widgets/common.dart';
 
@@ -36,6 +38,7 @@ class _KuisPageState extends State<KuisPage> {
   int _remainingSeconds = 900;
   int _totalSeconds = 900;
   bool _isSubmitting = false;
+  bool _simpanDraft = true;
 
   // Kunci navigasi selama pengerjaan; konfirmasi mulai ditampilkan
   // sebagai pop up di halaman sebelumnya (KonfirmasiKuisDialog).
@@ -64,7 +67,7 @@ class _KuisPageState extends State<KuisPage> {
         });
       } else {
         timer.cancel();
-        _submitQuiz(autoSubmit: true);
+        _submitQuiz();
       }
     });
   }
@@ -77,6 +80,20 @@ class _KuisPageState extends State<KuisPage> {
 
   Future<void> _fetchQuizData() async {
     setState(() => _isLoading = true);
+    final previousResult = widget.quizId != null
+        ? await UjianService.fetchQuizResult(widget.quizId!)
+        : null;
+    if (previousResult != null) {
+      if (!mounted) return;
+      setState(() {
+        _kuisSelesai = true;
+        _isLoading = false;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showResultDialog(previousResult);
+      });
+      return;
+    }
     final data = widget.quizId != null
         ? await UjianService.fetchQuiz(widget.quizId!)
         : null;
@@ -84,6 +101,16 @@ class _KuisPageState extends State<KuisPage> {
 
     if (data != null) {
       final List<dynamic> soals = data['soal'] ?? [];
+      _simpanDraft = await AppPreferences.getSimpanDraftUjian();
+      if (_simpanDraft && widget.quizId != null) {
+        final draft = await UjianService.loadDraftIfEnabled(widget.quizId!);
+        draft?.answers.forEach((index, answer) {
+          if (index >= 0 && index < soals.length) {
+            _selectedAnswers[index] = answer;
+          }
+        });
+      }
+      if (!mounted) return;
       setState(() {
         _quizTitle = data['judul_quiz'] ?? _quizTitle;
         _totalSoal = data['total_soal'] ?? soals.length;
@@ -105,22 +132,9 @@ class _KuisPageState extends State<KuisPage> {
     }
   }
 
-  Future<void> _submitQuiz({bool autoSubmit = false}) async {
+  Future<void> _submitQuiz() async {
     if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
-
-    int benar = 0;
-    for (int i = 0; i < _soalList.length; i++) {
-      final q = _soalList[i];
-      final userAns = _selectedAnswers[i];
-      if (userAns != null &&
-          userAns.toUpperCase() ==
-              (q['kunci_jawaban'] ?? '').toString().toUpperCase()) {
-        benar++;
-      }
-    }
-    final int score =
-        _soalList.isNotEmpty ? ((benar / _soalList.length) * 100).round() : 0;
 
     final quizId = widget.quizId ?? 11;
     final Map<String, String> answersPayload = {};
@@ -131,29 +145,56 @@ class _KuisPageState extends State<KuisPage> {
       }
     });
 
-    await UjianService.submitQuiz(
-      quizId: quizId,
-      jawaban: answersPayload,
-      waktuMenit: (_totalSeconds - _remainingSeconds) ~/ 60,
-    );
-
-    if (!mounted) return;
-    setState(() {
-      _isSubmitting = false;
-      _kuisSelesai = true;
-    });
-
-    _showResultDialog(score, benar, _soalList.length);
+    try {
+      final result = await UjianService.submitQuiz(
+        quizId: quizId,
+        jawaban: answersPayload,
+        waktuMenit: (_totalSeconds - _remainingSeconds) ~/ 60,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _kuisSelesai = true;
+      });
+      _showResultDialog(result);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
   }
 
-  void _showResultDialog(int score, int benar, int total) {
+  void _persistDraft(int index) {
+    if (!_simpanDraft || widget.quizId == null) return;
+    LocalDatabase.instance
+        .saveUjianDraft(
+      quizId: widget.quizId!,
+      soalIndex: index,
+      jawaban: _selectedAnswers[index],
+      isRagu: false,
+    )
+        .catchError((error) {
+      debugPrint('KuisPage._persistDraft error: $error');
+    });
+  }
+
+  void _showResultDialog(Map<String, dynamic> result) {
+    final bool isComplete = result['is_complete'] == true;
+    final int score =
+        int.tryParse(result['nilai_akhir']?.toString() ?? '') ?? 0;
+    final int benar =
+        int.tryParse(result['jumlah_benar']?.toString() ?? '0') ?? 0;
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) {
-        final bool isHigh = score >= 80;
+        final bool isHigh = isComplete && score >= 80;
         return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
             child: Column(
@@ -164,7 +205,9 @@ class _KuisPageState extends State<KuisPage> {
                   width: 76,
                   height: 76,
                   decoration: BoxDecoration(
-                    color: isHigh ? AppColors.warningLight : AppColors.primaryLight,
+                    color: isHigh
+                        ? AppColors.warningLight
+                        : AppColors.primaryLight,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -175,7 +218,11 @@ class _KuisPageState extends State<KuisPage> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  isHigh ? 'Luar Biasa, Hebat!' : 'Bagus, Tetap Semangat!',
+                  !isComplete
+                      ? 'Jawaban Terkumpul'
+                      : (isHigh
+                          ? 'Luar Biasa, Hebat!'
+                          : 'Bagus, Tetap Semangat!'),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -184,9 +231,12 @@ class _KuisPageState extends State<KuisPage> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Kamu telah menyelesaikan latihan kuis ini dengan baik.',
-                  style: TextStyle(
+                Text(
+                  isComplete
+                      ? 'Kamu telah menyelesaikan latihan kuis ini dengan baik.'
+                      : (result['status_penilaian']?.toString() ??
+                          'Nilai akhir menunggu penilaian essay oleh guru.'),
+                  style: const TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
@@ -195,50 +245,59 @@ class _KuisPageState extends State<KuisPage> {
                 const SizedBox(height: 20),
 
                 // Score Card
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      Column(
-                        children: [
-                          const Text('Nilai Akhir',
-                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$score',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: isHigh ? AppColors.accent : AppColors.primary,
+                if (isComplete)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 14, horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        Column(
+                          children: [
+                            const Text('Nilai Akhir',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary)),
+                            const SizedBox(height: 4),
+                            Text(
+                              '$score',
+                              style: TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                color: isHigh
+                                    ? AppColors.accent
+                                    : AppColors.primary,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Container(height: 36, width: 1, color: AppColors.border),
-                      Column(
-                        children: [
-                          const Text('Jawaban Benar',
-                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$benar / $total',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.success,
+                          ],
+                        ),
+                        Container(
+                            height: 36, width: 1, color: AppColors.border),
+                        Column(
+                          children: [
+                            const Text('Jawaban Benar',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary)),
+                            const SizedBox(height: 4),
+                            Text(
+                              '$benar / $_totalSoal',
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.success,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: 24),
 
                 // Button Kembali
@@ -253,7 +312,8 @@ class _KuisPageState extends State<KuisPage> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                     child: const Text(
                       'Kembali ke Pembelajaran',
@@ -287,100 +347,103 @@ class _KuisPageState extends State<KuisPage> {
       // Selama kuis berjalan siswa tidak bisa keluar/back sama sekali
       canPop: _kuisSelesai,
       child: Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: const BinaroAppBar(
-        title: 'Latihan Soal',
-        showBack: false,
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-          : currentQuestion == null
-              ? Center(
-                  child: Container(
-                    margin: const EdgeInsets.all(24),
-                    padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+        backgroundColor: AppColors.background,
+        appBar: const BinaroAppBar(
+          title: 'Latihan Soal',
+          showBack: false,
+        ),
+        body: _isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary))
+            : currentQuestion == null
+                ? Center(
+                    child: Container(
+                      margin: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 40, horizontal: 24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primaryLight,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.quiz_outlined,
+                              size: 34,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Kuis Belum Tersedia',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Guru belum mengunggah butir soal kuis untuk materi ini.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 68,
-                          height: 68,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primaryLight,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.quiz_outlined,
-                            size: 34,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Kuis Belum Tersedia',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Guru belum mengunggah butir soal kuis untuk materi ini.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 16),
+                    child: KontenResponsif(
+                      modeBaca: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 1. Header Kuis & Progress Bar
+                          _buildHeaderCard(),
+                          const SizedBox(height: 16),
+
+                          // 2. Kartu Soal & Ilustrasi
+                          _buildQuestionCard(currentQuestion),
+                          const SizedBox(height: 16),
+
+                          // 3. Pilihan Jawaban (A, B, C, D)
+                          _buildOptionsList(currentQuestion),
+                          const SizedBox(height: 14),
+
+                          // 4. Kartu Tips
+                          _buildTipsCard(currentTips),
+                          const SizedBox(height: 24),
+
+                          // 5. Tombol Aksi Bawah: Sebelumnya & Berikutnya
+                          _buildBottomActions(),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
                     ),
                   ),
-                )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  child: KontenResponsif(
-                    modeBaca: true,
-                    child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1. Header Kuis & Progress Bar
-                      _buildHeaderCard(),
-                      const SizedBox(height: 16),
-
-                      // 2. Kartu Soal & Ilustrasi
-                      _buildQuestionCard(currentQuestion),
-                      const SizedBox(height: 16),
-
-                      // 3. Pilihan Jawaban (A, B, C, D)
-                      _buildOptionsList(currentQuestion),
-                      const SizedBox(height: 14),
-
-                      // 4. Kartu Tips
-                      _buildTipsCard(currentTips),
-                      const SizedBox(height: 24),
-
-                      // 5. Tombol Aksi Bawah: Sebelumnya & Berikutnya
-                      _buildBottomActions(),
-                      const SizedBox(height: 20),
-                    ],
-                    ),
-                  ),
-                ),
       ),
     );
   }
@@ -414,7 +477,8 @@ class _KuisPageState extends State<KuisPage> {
                   color: AppColors.primaryLight,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.grid_view_rounded, size: 18, color: AppColors.primary),
+                child: const Icon(Icons.grid_view_rounded,
+                    size: 18, color: AppColors.primary),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -432,7 +496,8 @@ class _KuisPageState extends State<KuisPage> {
               const SizedBox(width: 8),
               // Timer Pill
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.primaryLight,
                   borderRadius: BorderRadius.circular(16),
@@ -440,7 +505,8 @@ class _KuisPageState extends State<KuisPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.access_time_rounded, size: 14, color: AppColors.primary),
+                    const Icon(Icons.access_time_rounded,
+                        size: 14, color: AppColors.primary),
                     const SizedBox(width: 4),
                     Text(
                       _formattedTime,
@@ -469,12 +535,14 @@ class _KuisPageState extends State<KuisPage> {
                     } else if (_selectedAnswers.containsKey(index)) {
                       segColor = AppColors.accent; // Sudah dijawab: oranye
                     } else {
-                      segColor = AppColors.primaryLight; // Belum dijawab: biru muda
+                      segColor =
+                          AppColors.primaryLight; // Belum dijawab: biru muda
                     }
 
                     return Expanded(
                       child: Container(
-                        margin: EdgeInsets.only(right: index < _totalSoal - 1 ? 6 : 0),
+                        margin: EdgeInsets.only(
+                            right: index < _totalSoal - 1 ? 6 : 0),
                         height: 7,
                         decoration: BoxDecoration(
                           color: segColor,
@@ -564,9 +632,24 @@ class _KuisPageState extends State<KuisPage> {
           ),
           const SizedBox(height: 16),
 
-          // Box Ilustrasi
-          if (ilustrasi != null)
-            _buildIllustrationBox(ilustrasi),
+          if (q['gambar'] != null && q['gambar'].toString().isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                q['gambar'].toString(),
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Text(
+                  'Gambar soal tidak dapat dimuat.',
+                  style:
+                      TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          if (ilustrasi != null) _buildIllustrationBox(ilustrasi),
         ],
       ),
     );
@@ -619,6 +702,40 @@ class _KuisPageState extends State<KuisPage> {
   // 3. DAFTAR PILIHAN JAWABAN (A, B, C, D)
   // ---------------------------------------------------------------------------
   Widget _buildOptionsList(Map<String, dynamic> q) {
+    if (q['tipe_soal'] == 'essay') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Jawaban Essay',
+            style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            key: ValueKey(q['id_soal'] ?? _currentIndex),
+            initialValue: _selectedAnswers[_currentIndex] ?? '',
+            minLines: 5,
+            maxLines: 10,
+            maxLength: 5000,
+            decoration: InputDecoration(
+              hintText: 'Tuliskan jawabanmu...',
+              filled: true,
+              fillColor: Colors.white,
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onChanged: (value) {
+              _selectedAnswers[_currentIndex] = value;
+              _persistDraft(_currentIndex);
+            },
+          ),
+        ],
+      );
+    }
+
     return OpsiJawabanList(
       question: q,
       selectedOption: _selectedAnswers[_currentIndex] ?? '',
@@ -627,6 +744,7 @@ class _KuisPageState extends State<KuisPage> {
         setState(() {
           _selectedAnswers[_currentIndex] = key;
         });
+        _persistDraft(_currentIndex);
       },
     );
   }
@@ -645,16 +763,20 @@ class _KuisPageState extends State<KuisPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lightbulb_rounded, color: AppColors.accentDeep, size: 18),
+          const Icon(Icons.lightbulb_rounded,
+              color: AppColors.accentDeep, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(fontSize: 12, color: AppColors.accentDeep, height: 1.45),
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.accentDeep, height: 1.45),
                 children: [
                   const TextSpan(
                     text: 'Tips: ',
-                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accentDeep),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.accentDeep),
                   ),
                   TextSpan(
                     text: tips,
@@ -690,13 +812,15 @@ class _KuisPageState extends State<KuisPage> {
                   : null,
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppColors.border),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
                 backgroundColor: Colors.white,
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.arrow_back_rounded, size: 16, color: AppColors.primary),
+                  Icon(Icons.arrow_back_rounded,
+                      size: 16, color: AppColors.primary),
                   SizedBox(width: 6),
                   Text(
                     'Sebelumnya',
@@ -730,7 +854,8 @@ class _KuisPageState extends State<KuisPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -745,7 +870,9 @@ class _KuisPageState extends State<KuisPage> {
                   ),
                   const SizedBox(width: 6),
                   Icon(
-                    isLast ? Icons.check_circle_outline_rounded : Icons.arrow_forward_rounded,
+                    isLast
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.arrow_forward_rounded,
                     size: 16,
                     color: Colors.white,
                   ),
@@ -772,7 +899,8 @@ class WatermelonPainter extends CustomPainter {
 
     // Warna semangka
     const Color fleshColor = AppColors.error; // Merah daging semangka
-    const Color rindLightColor = AppColors.successLight; // Garis putih kehijauan dalam
+    const Color rindLightColor =
+        AppColors.successLight; // Garis putih kehijauan dalam
     const Color rindDarkColor = AppColors.success; // Kulit hijau gelap
     const Color seedColor = AppColors.textPrimary; // Biji hitam
 
@@ -815,7 +943,8 @@ class WatermelonPainter extends CustomPainter {
       canvas.drawPath(path, fleshPaint);
 
       // Busur kulit semangka (bagian lengkung)
-      final rindRect = Rect.fromCircle(center: sliceCenter, radius: radius - 1.5);
+      final rindRect =
+          Rect.fromCircle(center: sliceCenter, radius: radius - 1.5);
       canvas.drawArc(rindRect, startAngle, math.pi / 2, false, rindLightPaint);
       canvas.drawArc(rindRect, startAngle, math.pi / 2, false, rindDarkPaint);
 
@@ -830,7 +959,8 @@ class WatermelonPainter extends CustomPainter {
 
       // Jika ini potongan yang diambil (terpisah), beri badge nomor "1" di pojoknya
       if (isSelectedSlice) {
-        final badgeCenter = Offset(sliceCenter.dx + radius * 0.45, sliceCenter.dy - radius * 0.45);
+        final badgeCenter = Offset(
+            sliceCenter.dx + radius * 0.45, sliceCenter.dy - radius * 0.45);
         final badgePaint = Paint()
           ..color = AppColors.accent
           ..style = PaintingStyle.fill;
@@ -857,7 +987,8 @@ class WatermelonPainter extends CustomPainter {
         textPainter.layout();
         textPainter.paint(
           canvas,
-          Offset(badgeCenter.dx - textPainter.width / 2, badgeCenter.dy - textPainter.height / 2),
+          Offset(badgeCenter.dx - textPainter.width / 2,
+              badgeCenter.dy - textPainter.height / 2),
         );
       }
     }
@@ -899,7 +1030,8 @@ class WatermelonPainter extends CustomPainter {
     // Digeser ke kanan atas dengan jarak terpisah
     drawSlice(
       startAngle: -math.pi / 2,
-      sliceCenter: Offset(center.dx + gap + separateDistance, center.dy - gap - separateDistance),
+      sliceCenter: Offset(center.dx + gap + separateDistance,
+          center.dy - gap - separateDistance),
       seedRelativePositions: const [
         Offset(22, -22),
         Offset(36, -14),

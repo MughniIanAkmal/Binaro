@@ -48,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/materi/{id}', [MateriController::class, 'materiDetail']);
         Route::get('/quiz/{id?}', [KuisController::class, 'quizDetail']);
         Route::post('/quiz/{id}/submit', [KuisController::class, 'quizSubmit']);
+        Route::get('/quiz/{id}/result', [KuisController::class, 'quizResult']);
 
         Route::get('/ujian', [UjianController::class, 'ujianIndex']);
         Route::get('/ujian/{id}/petunjuk', [UjianController::class, 'ujianPetunjuk']);

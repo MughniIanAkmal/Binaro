@@ -97,7 +97,7 @@ class Quiz extends Model
 
     public function soal()
     {
-        return $this->hasMany(SoalQuiz::class, 'id_quiz', 'id_quiz');
+        return $this->hasMany(SoalQuiz::class, 'id_quiz', 'id_quiz')->orderBy('urutan')->orderBy('id_soal');
     }
 
     public function hasilSiswa()

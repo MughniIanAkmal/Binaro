@@ -152,6 +152,7 @@ Route::middleware([EnsureAuthenticated::class])->group(function () {
             Route::get('/rekap', [RekapKuisController::class, 'rekap'])->name('rekap');
             Route::get('/export/{idQuiz}', [RekapKuisController::class, 'exportRekap'])->name('export');
             Route::post('/rekap/feedback', [RekapKuisController::class, 'simpanFeedback'])->name('rekap.feedback');
+            Route::post('/rekap/jawaban/{idJawaban}/nilai', [RekapKuisController::class, 'nilaiEssay'])->name('rekap.essay.nilai');
             Route::post('/rekap/kirim', [RekapKuisController::class, 'kirimNilai'])->name('rekap.kirim');
             Route::post('/rekap/kirim-semua/{idQuiz}', [RekapKuisController::class, 'kirimNilaiSemua'])->name('rekap.kirim_semua');
             Route::post('/rekap/jadwalkan-remedial/{idQuiz}', [RekapKuisController::class, 'jadwalkanRemedial'])->name('rekap.jadwalkan_remedial');

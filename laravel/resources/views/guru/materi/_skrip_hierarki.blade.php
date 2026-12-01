@@ -55,6 +55,22 @@
         document.getElementById(prefix + '-input-kuis').classList.toggle('hidden', tipe !== 'kuis');
     }
 
+    function toggleMetodeKuis(metode) {
+        const importPanel = document.getElementById('tambah-import-kuis');
+        const manualPanel = document.getElementById('tambah-soal-manual');
+        const fileInput = document.getElementById('tambah-file-excel');
+        importPanel.classList.toggle('hidden', metode !== 'import');
+        fileInput.required = metode === 'import';
+        if (manualPanel) {
+            manualPanel.classList.toggle('hidden', metode !== 'manual');
+            // Matikan input komposer saat manual disembunyikan agar tidak ikut
+            // divalidasi/dikirim saat mode import dipilih.
+            manualPanel.querySelectorAll('input, textarea, select').forEach(el => {
+                el.disabled = metode !== 'manual';
+            });
+        }
+    }
+
     // Cascading Dropdown Handlers
     async function loadBabsForSelect(idMapel, targetSelectId, resetSubBabId = null, resetMateriId = null) {
         const select = document.getElementById(targetSelectId);

@@ -21,4 +21,9 @@ class HasilKuisSiswa extends Model
     {
         return $this->belongsTo(Siswa::class, 'id_siswa', 'id_siswa');
     }
+
+    public function jawabanSoal()
+    {
+        return $this->hasMany(JawabanQuiz::class, 'id_hasil', 'id_hasil');
+    }
 }

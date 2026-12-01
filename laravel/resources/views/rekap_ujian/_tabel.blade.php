@@ -67,7 +67,9 @@
                 <tbody class="divide-y divide-slate-100" id="rekap-tbody">
                     @forelse($hasils as $idx => $row)
                     @php
-                        $isLulus = ($row->nilai_akhir ?? 0) >= 70;
+                        $essayAnswers = $row->jawabanSoal->filter(fn ($answer) => $answer->soal?->tipe_soal === 'essay');
+                        $essayBelumDinilai = $essayAnswers->contains(fn ($answer) => $answer->nilai_diperoleh === null);
+                        $isLulus = ! $essayBelumDinilai && ($row->nilai_akhir ?? 0) >= 70;
                         $namaInisial = strtoupper(substr($row->siswa?->nama_siswa ?? 'S', 0, 2));
                         $colors = ['bg-sky-500', 'bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-pink-500'];
                         $avatarColor = $colors[$idx % count($colors)];
@@ -140,16 +142,21 @@
                         {{-- Nilai Akhir & Status --}}
                         <td class="px-4 py-3.5 text-center">
                             <div class="flex flex-col items-center gap-1">
-                                <span class="text-lg font-black {{ $isLulus ? 'text-emerald-600' : 'text-rose-500' }}">
-                                    {{ number_format($row->nilai_akhir ?? 0, 0) }}
-                                </span>
+                                @if($essayBelumDinilai)
+                                    <span class="text-xs font-bold text-amber-700">Sementara: {{ number_format($row->nilai_akhir ?? 0, 2) }}</span>
+                                    <span class="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Essay belum lengkap dinilai</span>
+                                @else
+                                    <span class="text-lg font-black {{ $isLulus ? 'text-emerald-600' : 'text-rose-500' }}">
+                                        {{ number_format($row->nilai_akhir ?? 0, 0) }}
+                                    </span>
+                                @endif
 
-                                @if($isQuiz)
+                                @if(!$essayBelumDinilai && $isQuiz)
                                     @if($isLulus)
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
                                         TUNTAS KKM
                                     </span>
-                                    @else
+                                    @elseif(!$essayBelumDinilai)
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-600 border border-rose-200">
                                         BELUM TUNTAS
                                     </span>
@@ -219,6 +226,38 @@
                             </div>
                         </td>
                     </tr>
+                    @if($essayAnswers->isNotEmpty())
+                    <tr class="bg-slate-50/70">
+                        <td colspan="8" class="px-4 pb-4">
+                            <details>
+                                <summary class="cursor-pointer py-2 text-[11px] font-bold text-primary">
+                                    Lihat jawaban essay ({{ $essayAnswers->count() }})
+                                </summary>
+                                <div class="space-y-3">
+                                    @foreach($essayAnswers as $answer)
+                                    <form method="POST" action="{{ route('guru.quiz.rekap.essay.nilai', $answer->id_jawaban) }}" class="rounded-lg border border-slate-200 bg-white p-3">
+                                        @csrf
+                                        <p class="text-[11px] font-bold text-slate-800">{{ $answer->soal?->pertanyaan }}</p>
+                                        <p class="my-2 whitespace-pre-wrap text-xs text-slate-700">{{ $answer->jawaban ?: '(Tidak ada jawaban)' }}</p>
+                                        <div class="flex flex-wrap items-end gap-2">
+                                            <label class="text-[10px] font-semibold text-slate-600">
+                                                Nilai (0–{{ $answer->soal?->bobot_nilai ?: 10 }} poin)
+                                                <input type="number" name="nilai_diperoleh" min="0" max="{{ $answer->soal?->bobot_nilai ?: 10 }}" step="0.01"
+                                                       value="{{ $answer->nilai_diperoleh }}" required
+                                                       class="mt-1 block w-28 rounded border border-slate-200 px-2 py-1 text-xs">
+                                            </label>
+                                            <button type="submit" class="rounded bg-primary px-3 py-1.5 text-[10px] font-bold text-white">Simpan Nilai</button>
+                                            @if($answer->dinilai_pada)
+                                                <span class="text-[10px] text-slate-400">Dinilai {{ $answer->dinilai_pada->format('d M Y H:i') }}</span>
+                                            @endif
+                                        </div>
+                                    </form>
+                                    @endforeach
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                    @endif
                     @empty
                     <tr>
                         <td colspan="8" class="py-16 text-center">

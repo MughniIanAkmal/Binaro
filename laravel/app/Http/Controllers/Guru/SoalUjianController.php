@@ -18,7 +18,7 @@ class SoalUjianController extends DasarUjianGuruController
         // Limit total bobot soal maximal 100 poin
         $currentTotal = $quiz->soal->sum('bobot_nilai');
         $bobotBaru = (int) $request->bobot_nilai;
-        if ($currentTotal + $bobotBaru > 100) {
+        if ($quiz->soal->count() >= 50 || $currentTotal + $bobotBaru > 100) {
             $sisa = max(0, 100 - $currentTotal);
 
             return back()->withInput()->with('error', "Total bobot soal melebihi batas maksimal 100 poin! Total bobot saat ini {$currentTotal} poin (sisa kuota: {$sisa} poin).");
@@ -41,15 +41,18 @@ class SoalUjianController extends DasarUjianGuruController
         SoalQuiz::create([
             'id_quiz' => $quiz->id_quiz,
             'pertanyaan' => trim($request->pertanyaan),
+            'tipe_soal' => $request->tipe_soal,
             'gambar' => $gambarPath,
-            'opsi_a' => trim($request->opsi_a),
-            'opsi_b' => trim($request->opsi_b),
-            'opsi_c' => trim($request->opsi_c),
-            'opsi_d' => trim($request->opsi_d),
-            'kunci_jawaban' => strtoupper($request->kunci_jawaban),
+            'opsi_a' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_a) : null,
+            'opsi_b' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_b) : null,
+            'opsi_c' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_c) : null,
+            'opsi_d' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_d) : null,
+            'kunci_jawaban' => $request->tipe_soal === 'pilihan_ganda' ? strtoupper($request->kunci_jawaban) : null,
             'bobot_nilai' => $request->bobot_nilai,
+            'urutan' => $quiz->soal->count() + 1,
             'tingkat_kesulitan' => $this->normalisasiKesulitan($request->input('tingkat_kesulitan'), $quiz->tingkat_level ?? 'sedang'),
         ]);
+        $this->syncQuizQuestionTotals($quiz->fresh());
 
         return redirect()->route('guru.ujian.show', $quiz->id_quiz)
             ->with('success', 'Soal ujian baru berhasil ditambahkan.');
@@ -60,7 +63,10 @@ class SoalUjianController extends DasarUjianGuruController
      */
     public function updateSoal(SoalUjianRequest $request, $idQuiz, $idSoal)
     {
-        $this->ownedQuiz($idQuiz);
+        $quiz = $this->ownedQuiz($idQuiz);
+        if ($quiz->hasilSiswa()->exists()) {
+            return back()->withInput()->with('error', 'Soal tidak dapat diubah setelah siswa mengumpulkan ujian.');
+        }
         $soal = SoalQuiz::where('id_quiz', $idQuiz)->findOrFail($idSoal);
 
         // Limit total bobot soal maximal 100 poin
@@ -86,11 +92,12 @@ class SoalUjianController extends DasarUjianGuruController
 
         $data = [
             'pertanyaan' => trim($request->pertanyaan),
-            'opsi_a' => trim($request->opsi_a),
-            'opsi_b' => trim($request->opsi_b),
-            'opsi_c' => trim($request->opsi_c),
-            'opsi_d' => trim($request->opsi_d),
-            'kunci_jawaban' => strtoupper($request->kunci_jawaban),
+            'tipe_soal' => $request->tipe_soal,
+            'opsi_a' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_a) : null,
+            'opsi_b' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_b) : null,
+            'opsi_c' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_c) : null,
+            'opsi_d' => $request->tipe_soal === 'pilihan_ganda' ? trim($request->opsi_d) : null,
+            'kunci_jawaban' => $request->tipe_soal === 'pilihan_ganda' ? strtoupper($request->kunci_jawaban) : null,
             'bobot_nilai' => $request->bobot_nilai,
             'tingkat_kesulitan' => $this->normalisasiKesulitan($request->input('tingkat_kesulitan'), $soal->tingkat_kesulitan ?? 'sedang'),
         ];
@@ -112,6 +119,7 @@ class SoalUjianController extends DasarUjianGuruController
         }
 
         $soal->update($data);
+        $this->syncQuizQuestionTotals($quiz->fresh());
 
         return redirect()->route('guru.ujian.show', $idQuiz)
             ->with('success', 'Soal ujian berhasil diperbarui.');
@@ -122,16 +130,32 @@ class SoalUjianController extends DasarUjianGuruController
      */
     public function destroySoal($idQuiz, $idSoal)
     {
-        $this->ownedQuiz($idQuiz);
+        $quiz = $this->ownedQuiz($idQuiz);
+        if ($quiz->hasilSiswa()->exists()) {
+            return back()->with('error', 'Soal tidak dapat dihapus setelah siswa mengumpulkan ujian.');
+        }
         $soal = SoalQuiz::where('id_quiz', $idQuiz)->findOrFail($idSoal);
 
         if ($soal->gambar && Storage::disk('public')->exists($soal->gambar)) {
             Storage::disk('public')->delete($soal->gambar);
         }
 
+        $quiz = $soal->quiz;
         $soal->delete();
+        if ($quiz) {
+            $this->syncQuizQuestionTotals($quiz);
+        }
 
         return redirect()->route('guru.ujian.show', $idQuiz)
             ->with('success', 'Soal ujian berhasil dihapus.');
+    }
+
+    private function syncQuizQuestionTotals($quiz): void
+    {
+        $soals = $quiz->soal()->get();
+        $quiz->update([
+            'jumlah_soal' => $soals->count(),
+            'total_poin' => $soals->isNotEmpty() ? $soals->sum('bobot_nilai') : null,
+        ]);
     }
 }

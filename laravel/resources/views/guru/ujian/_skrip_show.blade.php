@@ -108,6 +108,7 @@ function editSoal(soal) {
     const kes = (soal.tingkat_kesulitan || 'sedang').toLowerCase();
     document.getElementById('edit-tingkat-kesulitan').value = (kes === 'susah' ? 'sulit' : kes);
     document.getElementById('edit-pertanyaan').value = soal.pertanyaan || '';
+    document.getElementById('edit-tipe-soal').value = soal.tipe_soal || 'pilihan_ganda';
     document.getElementById('edit-opsi-a').value = soal.opsi_a || '';
     document.getElementById('edit-opsi-b').value = soal.opsi_b || '';
     document.getElementById('edit-opsi-c').value = soal.opsi_c || '';
@@ -116,6 +117,7 @@ function editSoal(soal) {
     const kunci = (soal.kunci_jawaban || 'A').toUpperCase();
     const radioKunci = document.getElementById(`edit-kunci-${kunci}`);
     if (radioKunci) radioKunci.checked = true;
+    toggleTipeSoal(document.getElementById('edit-tipe-soal'));
 
     // Handle gambar lama
     const containerGambarLama = document.getElementById('container-gambar-lama');
@@ -126,6 +128,17 @@ function editSoal(soal) {
     } else {
         containerGambarLama.classList.add('hidden');
         imgGambarLama.src = '';
+    }
+
+    function toggleTipeSoal(select) {
+        const form = select.closest('form');
+        const options = form.querySelector('.question-options-container');
+        const isEssay = select.value === 'essay';
+        options.classList.toggle('hidden', isEssay);
+        options.querySelectorAll('input').forEach(input => {
+            input.disabled = isEssay;
+            input.required = !isEssay && input.type === 'text';
+        });
     }
 
     handleModalEditBobot(bobotInput);

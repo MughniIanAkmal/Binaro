@@ -202,6 +202,13 @@ function addQuestionCard(defaultData = null) {
                 <textarea name="soal[${idx}][pertanyaan]" rows="2" maxlength="2000" placeholder="Tuliskan pertanyaan soal (maksimal 2000 karakter)..." class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-primary">${defaultData ? defaultData.pertanyaan : ''}</textarea>
             </div>
 
+            <label class="block text-xs font-semibold text-slate-700">Tipe Soal
+                <select name="soal[${idx}][tipe_soal]" class="question-type-select mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs" onchange="toggleTipeSoal(this)">
+                    <option value="pilihan_ganda">Pilihan Ganda</option>
+                    <option value="essay">Essay</option>
+                </select>
+            </label>
+
             <!-- Gambar Pendukung Soal (Opsional) -->
             <div class="bg-white p-3 rounded-xl border border-slate-200">
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">
@@ -216,7 +223,7 @@ function addQuestionCard(defaultData = null) {
             </div>
 
             <!-- Pilihan Jawaban A, B, C, D dan Kunci Jawaban -->
-            <div class="space-y-2">
+            <div class="space-y-2 question-options-container">
                 <label class="block text-[11px] font-bold text-slate-700">Pilihan Jawaban (Pilih Kunci Jawaban yang Benar):</label>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     <!-- Opsi A -->
@@ -259,7 +266,9 @@ function addQuestionCard(defaultData = null) {
             </div>
         `;
 
+        card.querySelector('.question-type-select').value = defaultData && defaultData.tipe_soal ? defaultData.tipe_soal : 'pilihan_ganda';
         container.appendChild(card);
+        toggleTipeSoal(card.querySelector('.question-type-select'));
         reindexCards();
         const newTotal = calculateTotalBobot();
         updateBobotIndicator(newTotal);
@@ -279,6 +288,17 @@ function addQuestionCard(defaultData = null) {
         }
         alert(error.message);
     }
+}
+
+function toggleTipeSoal(select) {
+    const card = select.closest('.soal-card');
+    const isEssay = select.value === 'essay';
+    const options = card.querySelector('.question-options-container');
+    options.classList.toggle('hidden', isEssay);
+    options.querySelectorAll('input').forEach(input => {
+        input.disabled = isEssay;
+        input.required = !isEssay && input.type === 'text';
+    });
 }
 
 function removeQuestionCard(idx) {

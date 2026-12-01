@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Guru;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 /**
  * Validasi satu soal ujian, dipakai bersama oleh
@@ -10,6 +11,13 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class SoalUjianRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'tipe_soal' => $this->input('tipe_soal', 'pilihan_ganda'),
+        ]);
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -20,14 +28,30 @@ class SoalUjianRequest extends FormRequest
         return [
             'pertanyaan' => 'required|string|max:2000',
             'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
-            'opsi_a' => 'required|string|max:255',
-            'opsi_b' => 'required|string|max:255',
-            'opsi_c' => 'required|string|max:255',
-            'opsi_d' => 'required|string|max:255',
-            'kunci_jawaban' => 'required|in:A,B,C,D',
+            'tipe_soal' => 'required|in:pilihan_ganda,essay',
+            'opsi_a' => 'nullable|required_if:tipe_soal,pilihan_ganda|string|max:255',
+            'opsi_b' => 'nullable|required_if:tipe_soal,pilihan_ganda|string|max:255',
+            'opsi_c' => 'nullable|required_if:tipe_soal,pilihan_ganda|string|max:255',
+            'opsi_d' => 'nullable|required_if:tipe_soal,pilihan_ganda|string|max:255',
+            'kunci_jawaban' => 'nullable|required_if:tipe_soal,pilihan_ganda|in:A,B,C,D',
             'bobot_nilai' => 'required|numeric|min:1|max:100',
             'tingkat_kesulitan' => 'nullable|in:mudah,sedang,susah,sulit',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($this->input('tipe_soal') !== 'essay') {
+                return;
+            }
+
+            foreach (['opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'kunci_jawaban'] as $field) {
+                if ($this->filled($field)) {
+                    $validator->errors()->add($field, 'Soal essay tidak boleh memiliki pilihan atau kunci jawaban pilihan ganda.');
+                }
+            }
+        });
     }
 
     public function messages(): array

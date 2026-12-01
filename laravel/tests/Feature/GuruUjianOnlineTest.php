@@ -821,4 +821,51 @@ class GuruUjianOnlineTest extends TestCase
         $response = $this->withSession($session)->put(route('guru.ujian.update', $quiz->id_quiz), $payload);
         $response->assertSessionHasErrors(['total_bobot']);
     }
+
+    public function test_guru_can_create_exam_with_essay_and_multiple_choice_questions()
+    {
+        $session = ['user_type' => 'guru', 'user_id' => $this->guru->id_guru];
+        $payload = [
+            'judul_quiz' => 'Ujian Essay Sains',
+            'id_mapel' => $this->mapel->id_mapel,
+            'tingkat_level' => 'sedang',
+            'durasi_menit' => 60,
+            'target_tipe' => 'semua',
+            'soal' => [
+                [
+                    'pertanyaan' => 'Jelaskan proses fotosintesis.',
+                    'tipe_soal' => 'essay',
+                    'bobot_nilai' => 70,
+                ],
+                [
+                    'pertanyaan' => 'Apa zat hijau daun?',
+                    'tipe_soal' => 'pilihan_ganda',
+                    'opsi_a' => 'Klorofil',
+                    'opsi_b' => 'Stomata',
+                    'opsi_c' => 'Xilem',
+                    'opsi_d' => 'Floem',
+                    'kunci_jawaban' => 'A',
+                    'bobot_nilai' => 30,
+                ],
+            ],
+        ];
+
+        $response = $this->withSession($session)->post(route('guru.ujian.store'), $payload);
+        $response->assertRedirect(route('guru.ujian.index'));
+
+        $quiz = Quiz::where('judul_quiz', 'Ujian Essay Sains')->firstOrFail();
+        $this->assertDatabaseHas('soal_quiz', [
+            'id_quiz' => $quiz->id_quiz,
+            'pertanyaan' => 'Jelaskan proses fotosintesis.',
+            'tipe_soal' => 'essay',
+            'opsi_a' => null,
+            'kunci_jawaban' => null,
+            'bobot_nilai' => 70,
+        ]);
+        $this->assertDatabaseHas('quiz', [
+            'id_quiz' => $quiz->id_quiz,
+            'jumlah_soal' => 2,
+            'total_poin' => 100,
+        ]);
+    }
 }

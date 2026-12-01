@@ -8,6 +8,7 @@ use App\Models\Quiz;
 use App\Models\SoalQuiz;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class KelolaUjianController extends DasarUjianGuruController
 {
@@ -93,7 +94,14 @@ class KelolaUjianController extends DasarUjianGuruController
             // Simpan soal awal jika ada diinput langsung dari form create
             if ($request->has('soal') && is_array($request->soal)) {
                 foreach ($request->soal as $index => $item) {
-                    if (empty($item['pertanyaan']) || empty($item['opsi_a']) || empty($item['opsi_b']) || empty($item['opsi_c']) || empty($item['opsi_d'])) {
+                    if (empty($item['pertanyaan'])) {
+                        continue;
+                    }
+                    $tipeSoal = $item['tipe_soal'] ?? 'pilihan_ganda';
+                    if ($tipeSoal === 'pilihan_ganda' && (
+                        empty($item['opsi_a']) || empty($item['opsi_b']) || empty($item['opsi_c'])
+                        || empty($item['opsi_d']) || empty($item['kunci_jawaban'])
+                    )) {
                         continue;
                     }
 
@@ -107,15 +115,22 @@ class KelolaUjianController extends DasarUjianGuruController
                         'id_quiz' => $quiz->id_quiz,
                         'pertanyaan' => trim($item['pertanyaan']),
                         'gambar' => $gambarPath,
-                        'opsi_a' => trim($item['opsi_a']),
-                        'opsi_b' => trim($item['opsi_b']),
-                        'opsi_c' => trim($item['opsi_c']),
-                        'opsi_d' => trim($item['opsi_d']),
-                        'kunci_jawaban' => strtoupper($item['kunci_jawaban'] ?? 'A'),
+                        'tipe_soal' => $tipeSoal,
+                        'opsi_a' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_a']) : null,
+                        'opsi_b' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_b']) : null,
+                        'opsi_c' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_c']) : null,
+                        'opsi_d' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_d']) : null,
+                        'kunci_jawaban' => $tipeSoal === 'pilihan_ganda' ? strtoupper($item['kunci_jawaban']) : null,
                         'bobot_nilai' => isset($item['bobot_nilai']) && is_numeric($item['bobot_nilai']) ? (int) $item['bobot_nilai'] : 10,
                         'tingkat_kesulitan' => $this->normalisasiKesulitan($item['tingkat_kesulitan'] ?? null, $request->tingkat_level ?? 'sedang'),
+                        'urutan' => $index + 1,
                     ]);
                 }
+                $soalTersimpan = $quiz->soal()->get();
+                $quiz->update([
+                    'jumlah_soal' => $soalTersimpan->count(),
+                    'total_poin' => $soalTersimpan->isNotEmpty() ? $soalTersimpan->sum('bobot_nilai') : null,
+                ]);
             }
 
             DB::commit();
@@ -136,6 +151,9 @@ class KelolaUjianController extends DasarUjianGuruController
     public function update(UpdateUjianRequest $request, $id)
     {
         $quiz = $this->ownedQuiz($id);
+        if ($request->has('soal') && $quiz->hasilSiswa()->exists()) {
+            return back()->withInput()->with('error', 'Susunan soal tidak dapat diubah setelah siswa mengumpulkan ujian.');
+        }
 
         $mapelDiizinkan = $this->mapelAmpuanIds()->push((int) $quiz->id_mapel);
         if (! $mapelDiizinkan->contains((int) $request->id_mapel)) {
@@ -213,7 +231,14 @@ class KelolaUjianController extends DasarUjianGuruController
                 $keptSoalIds = [];
 
                 foreach ($request->soal as $index => $item) {
-                    if (empty($item['pertanyaan']) || empty($item['opsi_a']) || empty($item['opsi_b']) || empty($item['opsi_c']) || empty($item['opsi_d'])) {
+                    if (empty($item['pertanyaan'])) {
+                        continue;
+                    }
+                    $tipeSoal = $item['tipe_soal'] ?? 'pilihan_ganda';
+                    if ($tipeSoal === 'pilihan_ganda' && (
+                        empty($item['opsi_a']) || empty($item['opsi_b']) || empty($item['opsi_c'])
+                        || empty($item['opsi_d']) || empty($item['kunci_jawaban'])
+                    )) {
                         continue;
                     }
 
@@ -237,13 +262,15 @@ class KelolaUjianController extends DasarUjianGuruController
                     $soalData = [
                         'pertanyaan' => trim($item['pertanyaan']),
                         'gambar' => $gambarPath,
-                        'opsi_a' => trim($item['opsi_a']),
-                        'opsi_b' => trim($item['opsi_b']),
-                        'opsi_c' => trim($item['opsi_c']),
-                        'opsi_d' => trim($item['opsi_d']),
-                        'kunci_jawaban' => strtoupper($item['kunci_jawaban'] ?? 'A'),
+                        'tipe_soal' => $tipeSoal,
+                        'opsi_a' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_a']) : null,
+                        'opsi_b' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_b']) : null,
+                        'opsi_c' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_c']) : null,
+                        'opsi_d' => $tipeSoal === 'pilihan_ganda' ? trim($item['opsi_d']) : null,
+                        'kunci_jawaban' => $tipeSoal === 'pilihan_ganda' ? strtoupper($item['kunci_jawaban']) : null,
                         'bobot_nilai' => isset($item['bobot_nilai']) && is_numeric($item['bobot_nilai']) ? (int) $item['bobot_nilai'] : 10,
                         'tingkat_kesulitan' => $this->normalisasiKesulitan($item['tingkat_kesulitan'] ?? null, $request->tingkat_level ?? 'sedang'),
+                        'urutan' => $index + 1,
                     ];
 
                     if ($soal) {
@@ -266,6 +293,11 @@ class KelolaUjianController extends DasarUjianGuruController
                         $sDel->delete();
                     }
                 }
+                $soalTersimpan = $quiz->soal()->get();
+                $quiz->update([
+                    'jumlah_soal' => $soalTersimpan->count(),
+                    'total_poin' => $soalTersimpan->isNotEmpty() ? $soalTersimpan->sum('bobot_nilai') : null,
+                ]);
             }
 
             DB::commit();

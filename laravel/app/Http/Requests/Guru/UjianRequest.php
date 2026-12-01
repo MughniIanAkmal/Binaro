@@ -111,6 +111,39 @@ abstract class UjianRequest extends FormRequest
                 }
             }
         });
+
+        $validator->after(function (Validator $validator): void {
+            $soals = $this->input('soal', []);
+            if (! is_array($soals)) {
+                return;
+            }
+
+            foreach ($soals as $index => $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                if (empty($item['pertanyaan'])) {
+                    continue;
+                }
+
+                $tipe = $item['tipe_soal'] ?? 'pilihan_ganda';
+                if ($tipe === 'pilihan_ganda') {
+                    foreach (['opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'kunci_jawaban'] as $field) {
+                        if (empty($item[$field])) {
+                            $validator->errors()->add("soal.{$index}.{$field}", 'Pilihan ganda harus memiliki empat opsi dan satu kunci jawaban.');
+                        }
+                    }
+                } elseif ($tipe === 'essay') {
+                    foreach (['opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'kunci_jawaban'] as $field) {
+                        if (! empty($item[$field])) {
+                            $validator->errors()->add("soal.{$index}.{$field}", 'Soal essay tidak boleh memiliki opsi atau kunci pilihan ganda.');
+                        }
+                    }
+                }
+            }
+
+        });
     }
 
     public function waktuMulaiCarbon(): ?Carbon

@@ -7,8 +7,9 @@ class StoreUjianRequest extends UjianRequest
     public function rules(): array
     {
         return parent::rules() + [
-            'soal' => 'nullable|array',
+            'soal' => 'nullable|array|max:50',
             'soal.*.pertanyaan' => 'nullable|string|max:2000',
+            'soal.*.tipe_soal' => 'nullable|in:pilihan_ganda,essay',
             'soal.*.opsi_a' => 'nullable|string|max:255',
             'soal.*.opsi_b' => 'nullable|string|max:255',
             'soal.*.opsi_c' => 'nullable|string|max:255',

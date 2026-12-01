@@ -55,6 +55,10 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($hasils as $idx => $row)
+                    @php
+                        $essayAnswers = $row->jawabanSoal->filter(fn ($answer) => $answer->soal?->tipe_soal === 'essay');
+                        $essayBelumDinilai = $essayAnswers->contains(fn ($answer) => $answer->nilai_diperoleh === null);
+                    @endphp
                     <tr class="hover:bg-slate-50/50 transition">
                         <td class="p-3.5 text-center font-bold text-slate-400">{{ $idx + 1 }}</td>
                         <td class="p-3.5 font-mono text-slate-600">{{ $row->siswa?->nisn ?? '-' }}</td>
@@ -62,14 +66,40 @@
                         <td class="p-3.5 text-center text-emerald-600 font-bold">{{ $row->jumlah_benar }}</td>
                         <td class="p-3.5 text-center text-rose-600 font-bold">{{ $row->jumlah_salah }}</td>
                         <td class="p-3.5 text-center">
-                            <span class="px-2.5 py-1 rounded-lg font-black {{ $row->nilai_akhir >= 70 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                                {{ number_format($row->nilai_akhir, 0) }}
-                            </span>
+                            @if($essayBelumDinilai)
+                                <span class="font-bold text-amber-700">Sementara {{ number_format($row->nilai_akhir, 2) }}</span>
+                            @else
+                                <span class="rounded-lg border px-2.5 py-1 font-black {{ $row->nilai_akhir >= 70 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700' }}">
+                                    {{ number_format($row->nilai_akhir, 0) }}
+                                </span>
+                            @endif
                         </td>
                         <td class="p-3.5 text-right text-slate-400 text-[11px]">
                             {{ $row->created_at?->format('d M Y H:i') ?? '-' }}
                         </td>
                     </tr>
+                    @if($essayAnswers->isNotEmpty())
+                    <tr class="bg-slate-50">
+                        <td colspan="7" class="p-4">
+                            <details>
+                                <summary class="cursor-pointer text-[11px] font-bold text-primary">Lihat dan nilai essay ({{ $essayAnswers->count() }})</summary>
+                                <div class="mt-3 space-y-3">
+                                    @foreach($essayAnswers as $answer)
+                                    <form method="POST" action="{{ route('guru.quiz.rekap.essay.nilai', $answer->id_jawaban) }}" class="rounded-lg border border-slate-200 bg-white p-3">
+                                        @csrf
+                                        <p class="text-[11px] font-bold">{{ $answer->soal?->pertanyaan }}</p>
+                                        <p class="my-2 whitespace-pre-wrap text-xs">{{ $answer->jawaban ?: '(Tidak ada jawaban)' }}</p>
+                                        <label class="text-[10px] font-semibold">Nilai (maks. {{ $answer->soal?->bobot_nilai ?: 10 }})
+                                            <input type="number" name="nilai_diperoleh" min="0" max="{{ $answer->soal?->bobot_nilai ?: 10 }}" step="0.01" value="{{ $answer->nilai_diperoleh }}" required class="ml-1 w-24 rounded border border-slate-200 px-2 py-1">
+                                        </label>
+                                        <button type="submit" class="ml-2 rounded bg-primary px-3 py-1.5 text-[10px] font-bold text-white">Simpan Nilai</button>
+                                    </form>
+                                    @endforeach
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                    @endif
                     @empty
                     <tr>
                         <td colspan="7" class="p-8 text-center text-slate-400 italic">

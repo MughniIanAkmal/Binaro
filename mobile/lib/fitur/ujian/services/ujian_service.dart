@@ -52,7 +52,7 @@ class UjianService {
     required int waktuMenit,
   }) async {
     try {
-      await ApiClient.post(
+      final response = await ApiClient.post(
         '/siswa/ujian/$quizId/submit',
         body: {
           'jawaban': jawaban,
@@ -60,9 +60,13 @@ class UjianService {
         },
         timeout: const Duration(seconds: 10),
       );
+      if (ApiClient.decodeSuccessBody(response) == null) {
+        throw Exception('Jawaban ujian gagal dikirim. Silakan coba lagi.');
+      }
       await LocalDatabase.instance.clearUjianDraft(quizId);
     } catch (e) {
       debugPrint('UjianService.submitExam error: $e');
+      rethrow;
     }
   }
 
@@ -92,13 +96,26 @@ class UjianService {
     return null;
   }
 
-  static Future<void> submitQuiz({
+  static Future<Map<String, dynamic>?> fetchQuizResult(int quizId) async {
+    try {
+      final response = await ApiClient.get('/siswa/quiz/$quizId/result');
+      final decoded = ApiClient.decodeSuccessBody(response);
+      if (decoded != null && decoded['data'] is Map<String, dynamic>) {
+        return Map<String, dynamic>.from(decoded['data'] as Map);
+      }
+    } catch (e) {
+      debugPrint('UjianService.fetchQuizResult error: $e');
+    }
+    return null;
+  }
+
+  static Future<Map<String, dynamic>> submitQuiz({
     required int quizId,
     required Map<String, String> jawaban,
     required int waktuMenit,
   }) async {
     try {
-      await ApiClient.post(
+      final response = await ApiClient.post(
         '/siswa/quiz/$quizId/submit',
         body: {
           'jawaban': jawaban,
@@ -106,8 +123,15 @@ class UjianService {
         },
         timeout: const Duration(seconds: 10),
       );
+      final decoded = ApiClient.decodeSuccessBody(response);
+      if (decoded == null || decoded['data'] is! Map<String, dynamic>) {
+        throw Exception('Jawaban kuis gagal dikirim. Silakan coba lagi.');
+      }
+      await LocalDatabase.instance.clearUjianDraft(quizId);
+      return Map<String, dynamic>.from(decoded['data'] as Map);
     } catch (e) {
       debugPrint('UjianService.submitQuiz error: $e');
+      rethrow;
     }
   }
 

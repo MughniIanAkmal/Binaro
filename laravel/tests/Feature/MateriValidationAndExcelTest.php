@@ -49,6 +49,30 @@ class MateriValidationAndExcelTest extends TestCase
         ]);
     }
 
+    public function test_manual_quiz_creation_does_not_depend_on_missing_student_web_route()
+    {
+        $this->guru->mapel()->attach($this->mapel->id_mapel);
+
+        $response = $this->withSession([
+            'user_id' => $this->guru->id_guru,
+            'user_type' => 'guru',
+        ])->post(route('guru.materi.store'), [
+            'id_sub_bab' => $this->subBab->id_sub_bab,
+            'judul_materi' => 'Kuis Bahasa Inggris',
+            'tipe_materi' => 'kuis',
+            'metode_kuis' => 'manual',
+        ]);
+
+        $quiz = Quiz::where('judul_quiz', 'Kuis: Kuis Bahasa Inggris')->firstOrFail();
+        $response->assertRedirect(route('guru.quiz.bank', $quiz->id_quiz));
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('materi', [
+            'id_sub_bab' => $this->subBab->id_sub_bab,
+            'judul_materi' => 'Kuis Bahasa Inggris',
+            'tipe_materi' => 'kuis',
+        ]);
+    }
+
     public function test_nama_bab_validation_max_characters_and_symbols()
     {
         $session = ['user_id' => $this->guru->id_guru, 'user_type' => 'guru'];

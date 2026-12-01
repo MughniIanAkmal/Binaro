@@ -72,18 +72,22 @@ class SoalKuisModel {
   final int id;
   final int nomor;
   final String pertanyaan;
+  final String tipeSoal;
+  final int poin;
+  final String? gambar;
   final String? ilustrasi;
   final List<OpsiKuisModel> opsi;
-  final String? kunci;
   final String? tips;
 
   const SoalKuisModel({
     required this.id,
     this.nomor = 1,
     required this.pertanyaan,
+    this.tipeSoal = 'pilihan_ganda',
+    this.poin = 10,
+    this.gambar,
     this.ilustrasi,
     this.opsi = const [],
-    this.kunci,
     this.tips,
   });
 
@@ -98,9 +102,11 @@ class SoalKuisModel {
       id: int.tryParse(json['id']?.toString() ?? '0') ?? 0,
       nomor: int.tryParse(json['nomor']?.toString() ?? '1') ?? 1,
       pertanyaan: json['pertanyaan'] ?? '',
+      tipeSoal: json['tipe_soal'] ?? 'pilihan_ganda',
+      poin: int.tryParse(json['poin']?.toString() ?? '10') ?? 10,
+      gambar: json['gambar']?.toString(),
       ilustrasi: json['ilustrasi'],
       opsi: opsiList,
-      kunci: json['kunci'] ?? json['kunci_jawaban'],
       tips: json['tips'] ?? json['pembahasan'],
     );
   }
@@ -110,9 +116,11 @@ class SoalKuisModel {
       'id': id,
       'nomor': nomor,
       'pertanyaan': pertanyaan,
+      'tipe_soal': tipeSoal,
+      'poin': poin,
+      'gambar': gambar,
       'ilustrasi': ilustrasi,
       'opsi': opsi.map((o) => o.toJson()).toList(),
-      'kunci': kunci,
       'tips': tips,
     };
   }

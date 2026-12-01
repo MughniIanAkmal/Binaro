@@ -177,15 +177,28 @@ class MateriGuruController extends Controller
         }
 
         // Quiz, soal, dan materi harus berhasil bersama atau dibatalkan bersama.
-        $materi = DB::transaction(function () use ($request, $subBab, $filePdfPath) {
+        $idQuizDibuat = null;
+
+        if ($request->tipe_materi === 'kuis' && $request->input('metode_kuis') === 'manual' && $request->has('soal')) {
+            $errorsSoalManual = $this->validasiSoalManualKuis($request);
+            if (! empty($errorsSoalManual)) {
+                return back()->withInput()->withErrors($errorsSoalManual)
+                    ->with('error', reset($errorsSoalManual) ?: 'Susunan soal kuis belum valid. Silakan perbaiki isian yang ditandai.');
+            }
+        }
+
+        $materi = DB::transaction(function () use ($request, $subBab, $filePdfPath, &$idQuizDibuat) {
             $idQuiz = null;
 
             if ($request->tipe_materi === 'kuis') {
                 $quiz = Quiz::create([
                     'id_sub_bab' => $subBab->id_sub_bab,
+                    'id_mapel' => $subBab->bab?->id_mapel,
+                    'id_guru' => session('user_type') === 'guru' ? session('user_id') : null,
                     'judul_quiz' => 'Kuis: '.$request->judul_materi,
                 ]);
                 $idQuiz = $quiz->id_quiz;
+                $idQuizDibuat = $idQuiz;
 
                 if ($request->hasFile('file_excel')) {
                     $ext = strtolower($request->file('file_excel')->getClientOriginalExtension());
@@ -196,26 +209,45 @@ class MateriGuruController extends Controller
                     if (! empty($rows)) {
                         array_shift($rows); // skip header
                         foreach ($rows as $r) {
-                            if (count($r) >= 6) {
+                            if (count($r) >= 6 && $quiz->soal()->count() < 50) {
                                 [$pertanyaan, $a, $b, $c, $d, $kunci] = array_map('trim', array_slice($r, 0, 6));
                                 $kUpper = strtoupper($kunci);
                                 if ($pertanyaan && $a && $b && $c && $d && in_array($kUpper, ['A', 'B', 'C', 'D'])) {
                                     SoalQuiz::create([
                                         'id_quiz' => $idQuiz,
                                         'pertanyaan' => $pertanyaan,
+                                        'tipe_soal' => 'pilihan_ganda',
                                         'opsi_a' => $a,
                                         'opsi_b' => $b,
                                         'opsi_c' => $c,
                                         'opsi_d' => $d,
                                         'kunci_jawaban' => $kUpper,
+                                        'urutan' => $quiz->soal()->count() + 1,
                                     ]);
                                 }
                             }
                         }
                     }
+
+                    $soals = $quiz->soal()->orderBy('urutan')->get();
+                    if ($soals->isNotEmpty()) {
+                        $totalPoin = min(100, $soals->count() * 10);
+                        $poinDasar = intdiv($totalPoin, $soals->count());
+                        $sisaPoin = $totalPoin % $soals->count();
+                        foreach ($soals as $index => $soal) {
+                            $soal->update(['bobot_nilai' => $poinDasar + ($index < $sisaPoin ? 1 : 0)]);
+                        }
+                        $quiz->update([
+                            'jumlah_soal' => $soals->count(),
+                            'total_poin' => $totalPoin,
+                        ]);
+                    }
                 }
             }
 
+            if ($request->tipe_materi === 'kuis' && $request->input('metode_kuis') === 'manual' && $request->has('soal')) {
+                $this->simpanSoalManualKuis($quiz, $request);
+            }
             return Materi::create([
                 'id_bab' => $subBab->id_bab,
                 'id_sub_bab' => $subBab->id_sub_bab,
@@ -233,11 +265,147 @@ class MateriGuruController extends Controller
             'materi_baru',
             'Materi pembelajaran baru',
             "Materi \"{$materi->judul_materi}\" telah ditambahkan. Silakan buka materi untuk mempelajarinya.",
-            route('siswa.materi.view', $materi->id_materi, false),
+            '/api/siswa/materi/'.$materi->id_materi,
             ['id_materi' => $materi->id_materi, 'id_sub_bab' => $materi->id_sub_bab],
         );
 
+        if ($request->tipe_materi === 'kuis' && $request->input('metode_kuis') === 'manual' && $idQuizDibuat) {
+            return redirect()->route('guru.quiz.bank', $idQuizDibuat)
+                ->with('success', 'Materi dan soal kuis berhasil ditambahkan.');
+        }
+
         return back()->with('success', 'Materi berhasil ditambahkan.');
+    }
+
+    /**
+     * Validasi susunan soal manual kuis di luar transaction (agar error
+     * dapat dikembalikan ke form tanpa memicu 500). Berarti mengembalikan
+     * array kunci -> pesan (kosong jika valid).
+     */
+    private function validasiSoalManualKuis(Request $request): array
+    {
+        $rules = [
+            'jumlah_soal' => 'nullable|integer|min:1|max:50',
+            'total_poin' => 'nullable|integer|min:1|max:100',
+            'soal' => 'required|array|min:1|max:50',
+            'soal.*.tipe_soal' => 'required|in:pilihan_ganda,essay',
+            'soal.*.pertanyaan' => 'required|string|max:1000',
+            'soal.*.bobot_nilai' => 'required|integer|min:1|max:100',
+            'soal.*.opsi_a' => 'nullable|string|max:255',
+            'soal.*.opsi_b' => 'nullable|string|max:255',
+            'soal.*.opsi_c' => 'nullable|string|max:255',
+            'soal.*.opsi_d' => 'nullable|string|max:255',
+            'soal.*.kunci_jawaban' => 'nullable|in:A,B,C,D',
+            'soal.*.gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:2048',
+        ];
+        $messages = [
+            'soal.*.tipe_soal.in' => 'Jenis soal wajib Pilihan Ganda atau Essay.',
+            'soal.*.pertanyaan.required' => 'Pertanyaan soal wajib diisi.',
+            'soal.*.bobot_nilai.required' => 'Poin soal wajib diisi.',
+            'soal.*.gambar.image' => 'Berkas gambar soal harus berupa gambar yang valid.',
+            'soal.*.gambar.max' => 'Ukuran gambar soal maksimal 2 MB.',
+        ];
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), $rules, $messages);
+        if ($validator->fails()) {
+            return $validator->errors()->toArray();
+        }
+
+        $data = $validator->validated();
+        $soals = $data['soal'];
+        $jumlah = count($soals);
+
+        $errors = [];
+        if ((int) ($data['jumlah_soal'] ?? $jumlah) !== $jumlah) {
+            $errors['jumlah_soal'][] = 'Jumlah kartu soal harus sama dengan pengaturan jumlah soal.';
+        }
+
+        foreach ($soals as $index => $soal) {
+            $n = $index + 1;
+            if ($soal['tipe_soal'] === 'pilihan_ganda') {
+                foreach (['opsi_a' => 'A', 'opsi_b' => 'B', 'opsi_c' => 'C', 'opsi_d' => 'D'] as $opsi => $huruf) {
+                    if (trim((string) ($soal[$opsi] ?? '')) === '') {
+                        $errors["soal.$index.$opsi"][] = "Pilihan $huruf wajib diisi untuk soal #$n (Pilihan Ganda).";
+                    }
+                }
+                if (! in_array(strtoupper((string) ($soal['kunci_jawaban'] ?? '')), ['A', 'B', 'C', 'D'], true)) {
+                    $errors["soal.$index.kunci_jawaban"][] = "Kunci jawaban soal #$n wajib A, B, C, atau D.";
+                }
+            }
+        }
+
+        // Tandai tiap soal pertamanya yang pertanyaan duplikat dengan soal lain.
+        $pelihat = array_map(fn ($s) => mb_strtolower(trim($s['pertanyaan'])), $soals);
+        $jumlahPelihat = array_count_values($pelihat);
+        $indexPertama = [];
+        foreach ($pelihat as $index => $pelihatSoal) {
+            if ($jumlahPelihat[$pelihatSoal] > 1 && ! isset($indexPertama[$pelihatSoal])) {
+                $indexPertama[$pelihatSoal] = $index;
+            }
+        }
+        foreach ($pelihat as $index => $pelihatSoal) {
+            if ($jumlahPelihat[$pelihatSoal] > 1 && $index === $indexPertama[$pelihatSoal]) {
+                $errors["soal.$index.pertanyaan"][] = 'Pertanyaan duplikat dengan soal lain. Pastikan tiap soal berbeda.';
+            }
+        }
+
+        $totalBobot = (int) array_sum(array_map(fn ($s) => (int) $s['bobot_nilai'], $soals));
+        if ((int) ($data['total_poin'] ?? $totalBobot) !== $totalBobot) {
+            $errors['total_poin'][] = 'Jumlah poin kuis tidak sesuai dengan total bobot soal yang diisikan.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Simpan susunan soal manual kuis (sudah teruji valid) di dalam
+     * transaction yang sedang berjalan. Gambar disimpan ke disk public
+     * dan dibersihkan otomatis bila transaksi batal.
+     */
+    private function simpanSoalManualKuis(Quiz $quiz, Request $request): void
+    {
+        $soals = $request->soal;
+        $newFiles = [];
+        $urutanAwal = $quiz->soal()->count();
+        $totalBobot = 0;
+
+        try {
+            foreach ($soals as $index => $soal) {
+                $gambar = ! empty($soal['gambar']) ? $soal['gambar']->store('soal_kuis', 'public') : null;
+                if ($gambar) {
+                    $newFiles[] = $gambar;
+                }
+
+                $adalahPG = $soal['tipe_soal'] === 'pilihan_ganda';
+                $ambilOpsi = fn (string $k) => $adalahPG && ! empty($soal[$k]) ? trim((string) $soal[$k]) : null;
+                $totalBobot += (int) $soal['bobot_nilai'];
+
+                SoalQuiz::create([
+                    'id_quiz' => $quiz->id_quiz,
+                    'pertanyaan' => trim($soal['pertanyaan']),
+                    'tipe_soal' => $soal['tipe_soal'],
+                    'gambar' => $gambar,
+                    'opsi_a' => $ambilOpsi('opsi_a'),
+                    'opsi_b' => $ambilOpsi('opsi_b'),
+                    'opsi_c' => $ambilOpsi('opsi_c'),
+                    'opsi_d' => $ambilOpsi('opsi_d'),
+                    'kunci_jawaban' => $adalahPG ? strtoupper($soal['kunci_jawaban']) : null,
+                    'bobot_nilai' => (int) $soal['bobot_nilai'],
+                    'urutan' => $urutanAwal + $index + 1,
+                ]);
+            }
+
+            $quiz->update([
+                'jumlah_soal' => $urutanAwal + count($soals),
+                'total_poin' => (int) $totalBobot,
+            ]);
+        } catch (\Throwable $exception) {
+            foreach (array_unique($newFiles) as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $exception;
+        }
     }
 
     public function updateMateri(UpdateMateriRequest $request, $id)
@@ -279,7 +447,7 @@ class MateriGuruController extends Controller
                 'materi_diperbarui',
                 'Materi pembelajaran diperbarui',
                 "Materi \"{$materi->judul_materi}\" telah diperbarui. Silakan periksa materi terbaru.",
-                route('siswa.materi.view', $materi->id_materi, false),
+                '/api/siswa/materi/'.$materi->id_materi,
                 ['id_materi' => $materi->id_materi, 'id_sub_bab' => $materi->id_sub_bab],
             );
         }

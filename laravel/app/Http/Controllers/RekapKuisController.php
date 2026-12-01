@@ -4,14 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Guru;
 use App\Models\HasilKuisSiswa;
+use App\Models\JawabanQuiz;
 use App\Models\Notifikasi;
 use App\Models\Quiz;
 use App\Services\NotifikasiService;
+use App\Services\PenilaianQuizService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class RekapKuisController extends Controller
 {
-    public function __construct(private readonly NotifikasiService $notifikasiService) {}
+    public function __construct(
+        private readonly NotifikasiService $notifikasiService,
+        private readonly PenilaianQuizService $penilaianService
+    ) {}
 
     public function rekap(Request $request)
     {
@@ -22,7 +28,7 @@ class RekapKuisController extends Controller
         $selectedQuiz = null;
         if ($selectedQuizId) {
             $selectedQuiz = Quiz::with(['subBab.bab.mataPelajaran', 'mataPelajaran'])->find($selectedQuizId);
-            $hasils = HasilKuisSiswa::with('siswa')
+            $hasils = HasilKuisSiswa::with(['siswa', 'jawabanSoal.soal'])
                 ->where('id_quiz', $selectedQuizId)
                 ->latest()
                 ->get();
@@ -106,6 +112,62 @@ class RekapKuisController extends Controller
         return back()->with('success', 'Umpan balik berhasil disimpan.');
     }
 
+    public function nilaiEssay(Request $request, $idJawaban)
+    {
+        $request->validate([
+            'nilai_diperoleh' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $jawaban = JawabanQuiz::with(['soal', 'hasil.quiz', 'hasil.jawabanSoal.soal'])->findOrFail($idJawaban);
+        $quiz = $jawaban->hasil->quiz;
+        if ($quiz?->id_guru && (int) $quiz->id_guru !== (int) session('user_id')) {
+            abort(403, 'Akses ditolak.');
+        }
+        if ($jawaban->soal?->tipe_soal !== 'essay') {
+            abort(422, 'Hanya jawaban essay yang dapat diberi nilai manual.');
+        }
+
+        $nilai = (float) $request->input('nilai_diperoleh');
+        $bobot = (float) ($jawaban->soal->bobot_nilai ?: 10);
+        if ($nilai > $bobot) {
+            return back()->withInput()->withErrors([
+                'nilai_diperoleh' => "Nilai maksimal untuk soal ini adalah {$bobot} poin.",
+            ]);
+        }
+
+        $sebelumnyaBelumDinilai = $jawaban->nilai_diperoleh === null;
+        $ringkasan = DB::transaction(function () use ($jawaban, $nilai, $quiz): array {
+            $jawaban->update([
+                'nilai_diperoleh' => $nilai,
+                'dinilai_oleh' => session('user_type') === 'guru' ? session('user_id') : null,
+                'dinilai_pada' => now(),
+            ]);
+
+            $ringkasan = $this->penilaianService->hitungUlang($jawaban->hasil, $quiz);
+            if ($quiz->id_sub_bab !== null && ! $ringkasan['essay_belum_dinilai']) {
+                $jawaban->hasil->update(['status_kirim' => true, 'waktu_kirim' => now()]);
+            }
+
+            return $ringkasan;
+        });
+
+        if ($sebelumnyaBelumDinilai && $quiz->id_sub_bab !== null && ! $ringkasan['essay_belum_dinilai']) {
+            $siswa = $jawaban->hasil->siswa;
+            if ($siswa) {
+                $this->notifikasiService->kirim(
+                    $siswa,
+                    'nilai_kuis_dirilis',
+                    'Penilaian kuis selesai',
+                    "Nilai akhir {$quiz->judul_quiz} Anda adalah ".number_format($ringkasan['nilai_akhir'], 0).'.',
+                    url('/api/siswa/quiz/'.$quiz->id_quiz.'/result'),
+                    ['id_hasil' => $jawaban->hasil->id_hasil, 'id_quiz' => $quiz->id_quiz],
+                );
+            }
+        }
+
+        return back()->with('success', 'Nilai essay berhasil disimpan.');
+    }
+
     public function kirimNilai(Request $request)
     {
         $request->validate([
@@ -122,6 +184,9 @@ class RekapKuisController extends Controller
         // Kuis materi tidak menggunakan fitur kirim nilai
         if (! empty($hasil->quiz?->id_sub_bab)) {
             return back()->with('error', 'Kuis materi pembelajaran tidak memerlukan rilis nilai. Fitur kirim nilai hanya tersedia untuk Ujian Online resmi.');
+        }
+        if ($this->essayBelumDinilai($hasil)) {
+            return back()->with('error', 'Nilai belum dapat dirilis karena masih ada jawaban essay yang belum dinilai.');
         }
 
         $guruId = session('user_id');
@@ -156,7 +221,7 @@ class RekapKuisController extends Controller
                 'nilai_ujian_dirilis',
                 'Nilai ujian telah dirilis',
                 trim($pesan),
-                route('siswa.ujian.result', $hasil->quiz?->id_quiz, false),
+                url('/api/siswa/ujian/'.$hasil->quiz?->id_quiz.'/result'),
                 ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $hasil->quiz?->id_quiz],
             );
 
@@ -189,8 +254,14 @@ class RekapKuisController extends Controller
         }
 
         $terkirim = 0;
+        $belumDinilai = 0;
         foreach ($hasils as $h) {
             if ($h->status_kirim) {
+                continue;
+            }
+            if ($this->essayBelumDinilai($h)) {
+                $belumDinilai++;
+
                 continue;
             }
 
@@ -217,14 +288,19 @@ class RekapKuisController extends Controller
                 'nilai_ujian_dirilis',
                 'Nilai ujian telah dirilis',
                 trim($pesan),
-                route('siswa.ujian.result', $quiz->id_quiz, false),
+                url('/api/siswa/ujian/'.$quiz->id_quiz.'/result'),
                 ['id_hasil' => $h->id_hasil, 'id_quiz' => $quiz->id_quiz],
             );
 
             $terkirim++;
         }
 
-        return back()->with('success', "Berhasil mengirim nilai ujian ke {$terkirim} siswa.");
+        $pesan = "Berhasil mengirim nilai ujian ke {$terkirim} siswa.";
+        if ($belumDinilai > 0) {
+            $pesan .= " {$belumDinilai} siswa belum dapat dirilis karena essay belum dinilai.";
+        }
+
+        return back()->with($belumDinilai > 0 ? 'warning' : 'success', $pesan);
     }
 
     public function jadwalkanRemedial(Request $request, $idQuiz)
@@ -277,5 +353,13 @@ class RekapKuisController extends Controller
         }
 
         return back()->with('success', "Jadwal remedial berhasil diterbitkan dan dinotifikasikan ke {$jumlahDijadwalkan} siswa.");
+    }
+
+    private function essayBelumDinilai(HasilKuisSiswa $hasil): bool
+    {
+        return $hasil->jawabanSoal()
+            ->whereNull('nilai_diperoleh')
+            ->whereHas('soal', fn ($query) => $query->where('tipe_soal', 'essay'))
+            ->exists();
     }
 }

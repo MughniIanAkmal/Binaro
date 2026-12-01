@@ -66,7 +66,7 @@ class _PengerjaanUjianPageState extends State<PengerjaanUjianPage> {
         });
       } else {
         t.cancel();
-        _submitExam(autoSubmit: true);
+        _submitExam();
       }
     });
   }
@@ -138,7 +138,7 @@ class _PengerjaanUjianPageState extends State<PengerjaanUjianPage> {
         .catchError((_) {});
   }
 
-  Future<void> _submitExam({bool autoSubmit = false}) async {
+  Future<void> _submitExam() async {
     if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
 
@@ -150,12 +150,21 @@ class _PengerjaanUjianPageState extends State<PengerjaanUjianPage> {
       }
     });
 
-    await UjianService.submitExam(
-      quizId: widget.quizId,
-      jawaban: answersPayload,
-      waktuMenit: ((_totalSeconds - _remainingSeconds) ~/ 60)
-          .clamp(0, _totalSeconds ~/ 60),
-    );
+    try {
+      await UjianService.submitExam(
+        quizId: widget.quizId,
+        jawaban: answersPayload,
+        waktuMenit: ((_totalSeconds - _remainingSeconds) ~/ 60)
+            .clamp(0, _totalSeconds ~/ 60),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -363,9 +372,10 @@ class _PengerjaanUjianPageState extends State<PengerjaanUjianPage> {
   // ---------------------------------------------------------------------------
   Widget _buildQuestionCard(Map<String, dynamic> q) {
     final String tag = q['tag'] ?? 'Pecahan Sederhana';
-    final int poin = (q['poin'] ?? 5) as int;
+    final int poin = int.tryParse(q['poin']?.toString() ?? '5') ?? 5;
     final String pertanyaan = q['pertanyaan'] ?? '';
-    final bool hasDiagram = q['diagram'] != null || _currentIndex == 4;
+    final String? gambar = q['gambar']?.toString();
+    final bool hasDiagram = q['diagram'] != null;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -425,13 +435,25 @@ class _PengerjaanUjianPageState extends State<PengerjaanUjianPage> {
               height: 1.45,
             ),
           ),
+          if (gambar != null && gambar.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                gambar,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => const Text(
+                  'Gambar soal tidak dapat dimuat.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
 
-          // Diagram Pecahan 8 Potong
           if (hasDiagram) ...[
             _buildPieDiagramCard(),
-            const SizedBox(height: 14),
-            _buildWatermelonPhotoBox(),
           ],
         ],
       ),
@@ -516,85 +538,40 @@ class _PengerjaanUjianPageState extends State<PengerjaanUjianPage> {
   // ---------------------------------------------------------------------------
   // FOTO SEMANGKA DIPOTONG 8
   // ---------------------------------------------------------------------------
-  Widget _buildWatermelonPhotoBox() {
-    return Container(
-      width: double.infinity,
-      height: 130,
-      decoration: BoxDecoration(
-        color: AppColors.warningLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.warningLight),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Ilustrasi Semangka di atas talenan
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('🍉', style: TextStyle(fontSize: 48)),
-              SizedBox(width: 12),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '1 Buah Semangka Segar',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.accentDeep),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Dipotong menjadi 8 bagian sama rata',
-                    style: TextStyle(fontSize: 11, color: AppColors.accentDeep),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Badge Pojok Bawah: 🍉 Semangka dipotong 8
-          Positioned(
-            left: 12,
-            bottom: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('🍉', style: TextStyle(fontSize: 11)),
-                  SizedBox(width: 4),
-                  Text(
-                    'Semangka dipotong 8',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // 3. PILIHAN JAWABAN (A, B, C, D)
   // ---------------------------------------------------------------------------
   Widget _buildOptionsList(Map<String, dynamic> q) {
+    if (q['tipe_soal'] == 'essay') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Jawaban Essay',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            key: ValueKey(q['id_soal'] ?? _currentIndex),
+            initialValue: _selectedAnswers[_currentIndex] ?? '',
+            minLines: 5,
+            maxLines: 10,
+            maxLength: 5000,
+            decoration: InputDecoration(
+              hintText: 'Tuliskan jawabanmu...',
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onChanged: (value) {
+              _selectedAnswers[_currentIndex] = value;
+              _persistDraft(_currentIndex);
+            },
+          ),
+        ],
+      );
+    }
+
     return OpsiJawabanList(
       question: q,
       selectedOption: _selectedAnswers[_currentIndex] ?? '',

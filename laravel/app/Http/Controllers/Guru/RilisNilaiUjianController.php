@@ -26,8 +26,14 @@ class RilisNilaiUjianController extends DasarUjianGuruController
         }
 
         $terkirim = 0;
+        $belumDinilai = 0;
         foreach ($hasils as $h) {
             if ($h->status_kirim) {
+                continue;
+            }
+            if ($this->essayBelumDinilai($h)) {
+                $belumDinilai++;
+
                 continue;
             }
 
@@ -54,14 +60,19 @@ class RilisNilaiUjianController extends DasarUjianGuruController
                 'nilai_ujian_dirilis',
                 'Nilai ujian telah dirilis',
                 trim($pesan),
-                route('siswa.ujian.result', $id, false),
+                url('/api/siswa/ujian/'.$id.'/result'),
                 ['id_hasil' => $h->id_hasil, 'id_quiz' => (int) $id],
             );
 
             $terkirim++;
         }
 
-        return back()->with('success', "Berhasil merilis & menampilkan nilai ujian ke {$terkirim} siswa! Siswa kini dapat langsung melihat nilai di aplikasi.");
+        $pesan = "Berhasil merilis & menampilkan nilai ujian ke {$terkirim} siswa.";
+        if ($belumDinilai > 0) {
+            $pesan .= " {$belumDinilai} siswa menunggu penilaian essay.";
+        }
+
+        return back()->with($belumDinilai > 0 ? 'warning' : 'success', $pesan);
     }
 
     /**
@@ -74,6 +85,9 @@ class RilisNilaiUjianController extends DasarUjianGuruController
 
         if ($hasil->quiz && $hasil->quiz->id_guru != $guru->id_guru) {
             abort(403, 'Akses ditolak.');
+        }
+        if ($this->essayBelumDinilai($hasil)) {
+            return back()->with('error', 'Nilai belum dapat dirilis karena masih ada jawaban essay yang belum dinilai.');
         }
 
         $newStatus = ! $hasil->status_kirim;
@@ -102,7 +116,7 @@ class RilisNilaiUjianController extends DasarUjianGuruController
                 'nilai_ujian_dirilis',
                 'Nilai ujian telah dirilis',
                 trim($pesan),
-                route('siswa.ujian.result', $hasil->quiz->id_quiz, false),
+                url('/api/siswa/ujian/'.$hasil->quiz->id_quiz.'/result'),
                 ['id_hasil' => $hasil->id_hasil, 'id_quiz' => $hasil->quiz->id_quiz],
             );
         }
@@ -110,5 +124,13 @@ class RilisNilaiUjianController extends DasarUjianGuruController
         $statusMsg = $newStatus ? 'berhasil ditampilkan ke siswa' : 'berhasil disembunyikan (siswa kembali menunggu nilai)';
 
         return back()->with('success', "Nilai siswa {$statusMsg}.");
+    }
+
+    private function essayBelumDinilai(HasilKuisSiswa $hasil): bool
+    {
+        return $hasil->jawabanSoal()
+            ->whereNull('nilai_diperoleh')
+            ->whereHas('soal', fn ($query) => $query->where('tipe_soal', 'essay'))
+            ->exists();
     }
 }
