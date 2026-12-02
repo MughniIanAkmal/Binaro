@@ -258,12 +258,61 @@
                     <span class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs"><i class="fas fa-list-check"></i></span>
                     <div>
                         <h2 class="text-sm font-bold text-slate-800">Daftar Soal Ujian, Gambar Pendukung & Bobot Nilai</h2>
-                        <p class="text-[11px] text-slate-400">Sunting butir pertanyaan, bobot poin tiap soal, atau tambahkan butir soal baru.</p>
+                        <p class="text-[11px] text-slate-400">Sunting butir pertanyaan, bobot poin tiap soal, tambahkan butir soal baru, atau impor dari file CSV.</p>
                     </div>
                 </div>
-                <button type="button" onclick="addQuestionCard()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition border border-emerald-200">
+                <button type="button" onclick="addQuestionCard()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition border border-emerald-200 shrink-0">
                     <i class="fas fa-plus"></i> Tambah Soal Baru
                 </button>
+            </div>
+
+            <!-- IMPORT SOAL VIA FILE CSV -->
+            <div id="csv-import-panel" class="p-4 rounded-2xl border border-dashed border-sky-300 bg-sky-50/40 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center text-sm shadow-xs shrink-0">
+                            <i class="fas fa-file-csv"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-800">Import Soal dari File CSV</h3>
+                            <p class="text-[11px] text-slate-500">Unggah file <code class="px-1 py-0.5 bg-white rounded border border-slate-200 text-[10px]">.csv</code> untuk menambahkan atau mengganti daftar soal secara otomatis.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="downloadCsvTemplate()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-sky-700 text-[11px] font-bold rounded-xl border border-sky-200 transition shadow-xs self-start sm:self-auto shrink-0">
+                        <i class="fas fa-download"></i> Unduh Template CSV
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                    <div class="md:col-span-5">
+                        <input type="file" id="csv-soal-file" accept=".csv,text/csv" class="w-full text-xs text-slate-600 bg-white border border-slate-200 rounded-xl p-1.5 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-sky-100 file:text-sky-800 hover:file:bg-sky-200 cursor-pointer">
+                    </div>
+                    <div class="md:col-span-4">
+                        <select id="csv-import-mode" class="w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-primary">
+                            <option value="append">Tambahkan ke daftar soal</option>
+                            <option value="replace">Ganti semua soal saat ini</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-3">
+                        <button type="button" onclick="importSoalFromCsv()" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl transition shadow-xs">
+                            <i class="fas fa-file-import"></i> Import Soal CSV
+                        </button>
+                    </div>
+                </div>
+
+                <p class="text-[10px] text-slate-500 leading-relaxed">
+                    <strong class="text-slate-700">Format kolom CSV:</strong>
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">pertanyaan</code>,
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">tipe_soal</code> (pilihan_ganda / essay),
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">opsi_a</code>,
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">opsi_b</code>,
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">opsi_c</code>,
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">opsi_d</code>,
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">kunci_jawaban</code> (A/B/C/D),
+                    <code class="px-1 py-0.5 bg-white rounded border border-slate-200">bobot_nilai</code> (1-100). Mendukung pemisah koma (<code class="px-1 bg-white rounded">,</code>) maupun titik koma (<code class="px-1 bg-white rounded">;</code>).
+                </p>
+
+                <div id="csv-import-feedback" class="hidden"></div>
             </div>
 
             <!-- INDIKATOR TOTAL BOBOT SOAL (MAKSIMAL 100 POINT) -->

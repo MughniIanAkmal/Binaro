@@ -155,6 +155,16 @@ function handleBobotChange(input) {
     }
 }
 
+function escapeHtml(str) {
+    if (str === null || typeof str === 'undefined') return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function addQuestionCard(defaultData = null) {
     try {
         const currentTotal = calculateTotalBobot();
@@ -179,6 +189,8 @@ function addQuestionCard(defaultData = null) {
         card.className = 'soal-card bg-slate-50/70 rounded-2xl p-5 border border-slate-200 space-y-4 transition';
         card.id = `soal-card-${idx}`;
 
+        const kunci = defaultData && defaultData.kunci ? String(defaultData.kunci).toUpperCase() : 'A';
+
         card.innerHTML = `
             <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div class="flex items-center gap-2">
@@ -188,7 +200,7 @@ function addQuestionCard(defaultData = null) {
                 <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
                     <div class="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-slate-200 focus-within:border-primary">
                         <label class="text-[11px] font-bold text-slate-600">Bobot:</label>
-                        <input type="number" name="soal[${idx}][bobot_nilai]" value="${defaultBobot}" min="1" max="100" oninput="handleBobotChange(this)" onchange="handleBobotChange(this)" class="w-14 px-1.5 py-0.5 text-xs font-bold text-center border border-slate-200 rounded focus:outline-none focus:border-primary soal-bobot-input">
+                        <input type="number" name="soal[${idx}][bobot_nilai]" value="${escapeHtml(defaultBobot)}" min="1" max="100" oninput="handleBobotChange(this)" onchange="handleBobotChange(this)" class="w-14 px-1.5 py-0.5 text-xs font-bold text-center border border-slate-200 rounded focus:outline-none focus:border-primary soal-bobot-input">
                         <span class="text-[10px] text-slate-400 font-semibold">Poin</span>
                     </div>
                     <button type="button" onclick="removeQuestionCard(${idx})" class="text-slate-400 hover:text-rose-600 text-xs transition p-1" title="Hapus Soal Ini">
@@ -199,7 +211,7 @@ function addQuestionCard(defaultData = null) {
 
             <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Teks Pertanyaan <span class="text-rose-500">*</span></label>
-                <textarea name="soal[${idx}][pertanyaan]" rows="2" maxlength="2000" placeholder="Tuliskan pertanyaan soal (maksimal 2000 karakter)..." class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-primary">${defaultData ? defaultData.pertanyaan : ''}</textarea>
+                <textarea name="soal[${idx}][pertanyaan]" rows="2" maxlength="2000" placeholder="Tuliskan pertanyaan soal (maksimal 2000 karakter)..." class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-primary">${defaultData ? escapeHtml(defaultData.pertanyaan) : ''}</textarea>
             </div>
 
             <label class="block text-xs font-semibold text-slate-700">Tipe Soal
@@ -229,37 +241,37 @@ function addQuestionCard(defaultData = null) {
                     <!-- Opsi A -->
                     <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 focus-within:border-primary">
                         <label class="flex items-center gap-1.5 cursor-pointer shrink-0">
-                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="A" ${!defaultData || defaultData.kunci === 'A' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
+                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="A" ${kunci === 'A' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
                             <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold flex items-center justify-center">A</span>
                         </label>
-                        <input type="text" name="soal[${idx}][opsi_a]" value="${defaultData && defaultData.opsi_a ? defaultData.opsi_a : ''}" maxlength="255" placeholder="Pilihan jawaban A" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
+                        <input type="text" name="soal[${idx}][opsi_a]" value="${defaultData && defaultData.opsi_a ? escapeHtml(defaultData.opsi_a) : ''}" maxlength="255" placeholder="Pilihan jawaban A" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
                     </div>
 
                     <!-- Opsi B -->
                     <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 focus-within:border-primary">
                         <label class="flex items-center gap-1.5 cursor-pointer shrink-0">
-                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="B" ${defaultData && defaultData.kunci === 'B' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
+                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="B" ${kunci === 'B' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
                             <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold flex items-center justify-center">B</span>
                         </label>
-                        <input type="text" name="soal[${idx}][opsi_b]" value="${defaultData && defaultData.opsi_b ? defaultData.opsi_b : ''}" maxlength="255" placeholder="Pilihan jawaban B" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
+                        <input type="text" name="soal[${idx}][opsi_b]" value="${defaultData && defaultData.opsi_b ? escapeHtml(defaultData.opsi_b) : ''}" maxlength="255" placeholder="Pilihan jawaban B" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
                     </div>
 
                     <!-- Opsi C -->
                     <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 focus-within:border-primary">
                         <label class="flex items-center gap-1.5 cursor-pointer shrink-0">
-                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="C" ${defaultData && defaultData.kunci === 'C' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
+                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="C" ${kunci === 'C' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
                             <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold flex items-center justify-center">C</span>
                         </label>
-                        <input type="text" name="soal[${idx}][opsi_c]" value="${defaultData && defaultData.opsi_c ? defaultData.opsi_c : ''}" maxlength="255" placeholder="Pilihan jawaban C" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
+                        <input type="text" name="soal[${idx}][opsi_c]" value="${defaultData && defaultData.opsi_c ? escapeHtml(defaultData.opsi_c) : ''}" maxlength="255" placeholder="Pilihan jawaban C" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
                     </div>
 
                     <!-- Opsi D -->
                     <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 focus-within:border-primary">
                         <label class="flex items-center gap-1.5 cursor-pointer shrink-0">
-                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="D" ${defaultData && defaultData.kunci === 'D' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
+                            <input type="radio" name="soal[${idx}][kunci_jawaban]" value="D" ${kunci === 'D' ? 'checked' : ''} class="text-emerald-600 focus:ring-0">
                             <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold flex items-center justify-center">D</span>
                         </label>
-                        <input type="text" name="soal[${idx}][opsi_d]" value="${defaultData && defaultData.opsi_d ? defaultData.opsi_d : ''}" maxlength="255" placeholder="Pilihan jawaban D" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
+                        <input type="text" name="soal[${idx}][opsi_d]" value="${defaultData && defaultData.opsi_d ? escapeHtml(defaultData.opsi_d) : ''}" maxlength="255" placeholder="Pilihan jawaban D" class="w-full text-xs border-0 focus:ring-0 p-0 text-slate-800 placeholder-slate-400">
                     </div>
                 </div>
                 <p class="text-[10px] text-slate-400 italic">Centang radio button pada opsi huruf untuk menandai kunci jawaban yang benar.</p>
@@ -388,6 +400,399 @@ function previewImage(input, previewId) {
     }
 }
 
+function showCsvImportFeedback(type, title, items = []) {
+    const box = document.getElementById('csv-import-feedback');
+    if (!box) return;
+
+    const styles = {
+        success: {
+            wrapper: 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs text-emerald-900 flex items-start gap-2.5',
+            icon: 'fas fa-circle-check text-emerald-600 mt-0.5 text-sm shrink-0',
+        },
+        warning: {
+            wrapper: 'p-3 rounded-xl border border-amber-300 bg-amber-50 text-xs text-amber-900 flex items-start gap-2.5',
+            icon: 'fas fa-triangle-exclamation text-amber-600 mt-0.5 text-sm shrink-0',
+        },
+        error: {
+            wrapper: 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-xs text-rose-900 flex items-start gap-2.5',
+            icon: 'fas fa-circle-exclamation text-rose-600 mt-0.5 text-sm shrink-0',
+        },
+    };
+
+    const st = styles[type] || styles.error;
+    let listHtml = '';
+    if (items.length > 0) {
+        const maxItems = 10;
+        const visible = items.slice(0, maxItems);
+        const remaining = items.length - visible.length;
+        listHtml = '<ul class="mt-1 list-disc list-inside space-y-0.5 text-[11px]">'
+            + visible.map(msg => `<li>${escapeHtml(msg)}</li>`).join('')
+            + (remaining > 0 ? `<li class="font-semibold">...dan ${remaining} catatan lainnya.</li>` : '')
+            + '</ul>';
+    }
+
+    box.className = st.wrapper;
+    box.innerHTML = `
+        <i class="${st.icon}"></i>
+        <div class="min-w-0 flex-1">
+            <strong class="font-bold block">${escapeHtml(title)}</strong>
+            ${listHtml}
+        </div>
+    `;
+    box.classList.remove('hidden');
+}
+
+function downloadCsvTemplate() {
+    const csvRows = [
+        ['pertanyaan', 'tipe_soal', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'kunci_jawaban', 'bobot_nilai'],
+        ['Berapakah hasil dari 12 + 8?', 'pilihan_ganda', '18', '20', '22', '24', 'B', '10'],
+        ['Ibu kota negara Indonesia adalah...', 'pilihan_ganda', 'Bandung', 'Surabaya', 'Jakarta', 'Medan', 'C', '10'],
+        ['Jelaskan secara singkat proses fotosintesis pada tumbuhan.', 'essay', '', '', '', '', '', '20'],
+    ];
+
+    const encodeCell = (val) => {
+        const str = String(val ?? '');
+        if (/[",\r\n;]/.test(str)) {
+            return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+    };
+
+    const csvContent = '\uFEFF' + csvRows.map(row => row.map(encodeCell).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'template_soal_ujian.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function detectCsvDelimiter(text) {
+    let firstLine = '';
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"') {
+            inQuotes = !inQuotes;
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+            if (firstLine.trim().length > 0) break;
+        } else {
+            firstLine += ch;
+        }
+    }
+
+    const counts = { ',': 0, ';': 0, '\t': 0 };
+    inQuotes = false;
+    for (let i = 0; i < firstLine.length; i++) {
+        const ch = firstLine[i];
+        if (ch === '"') {
+            inQuotes = !inQuotes;
+        } else if (!inQuotes && Object.prototype.hasOwnProperty.call(counts, ch)) {
+            counts[ch]++;
+        }
+    }
+
+    let best = ',';
+    if (counts[';'] > counts[best]) best = ';';
+    if (counts['\t'] > counts[best]) best = '\t';
+    return best;
+}
+
+function parseCsvText(rawText) {
+    const text = String(rawText || '').replace(/^\uFEFF/, '');
+    const delimiter = detectCsvDelimiter(text);
+    const rows = [];
+    let currentRow = [];
+    let currentCell = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+            if (ch === '"') {
+                if (next === '"') {
+                    currentCell += '"';
+                    i++;
+                } else {
+                    inQuotes = false;
+                }
+            } else {
+                currentCell += ch;
+            }
+        } else if (ch === '"') {
+            inQuotes = true;
+        } else if (ch === delimiter) {
+            currentRow.push(currentCell.trim());
+            currentCell = '';
+        } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && next === '\n') {
+                i++;
+            }
+            currentRow.push(currentCell.trim());
+            if (currentRow.some(cell => cell !== '')) {
+                rows.push(currentRow);
+            }
+            currentRow = [];
+            currentCell = '';
+        } else {
+            currentCell += ch;
+        }
+    }
+
+    currentRow.push(currentCell.trim());
+    if (currentRow.some(cell => cell !== '')) {
+        rows.push(currentRow);
+    }
+
+    return { rows, unclosedQuote: inQuotes };
+}
+
+function resolveCsvHeaders(headerRow) {
+    const aliases = {
+        pertanyaan: ['pertanyaan', 'soal', 'teks_pertanyaan', 'question'],
+        tipe_soal: ['tipe_soal', 'tipe', 'jenis', 'jenis_soal', 'type'],
+        opsi_a: ['opsi_a', 'pilihan_a', 'jawaban_a', 'a'],
+        opsi_b: ['opsi_b', 'pilihan_b', 'jawaban_b', 'b'],
+        opsi_c: ['opsi_c', 'pilihan_c', 'jawaban_c', 'c'],
+        opsi_d: ['opsi_d', 'pilihan_d', 'jawaban_d', 'd'],
+        kunci_jawaban: ['kunci_jawaban', 'kunci', 'jawaban_benar', 'jawaban', 'answer'],
+        bobot_nilai: ['bobot_nilai', 'bobot', 'poin', 'nilai', 'skor', 'score'],
+    };
+
+    const map = {};
+    headerRow.forEach((rawCol, idx) => {
+        const norm = String(rawCol || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+        for (const [field, names] of Object.entries(aliases)) {
+            if (names.includes(norm) && typeof map[field] === 'undefined') {
+                map[field] = idx;
+            }
+        }
+    });
+
+    return map;
+}
+
+function normalizeCsvTipeSoal(raw) {
+    const val = String(raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (!val || val === 'pilihan_ganda' || val === 'pg' || val === 'pilgan' || val === 'multiple_choice') {
+        return 'pilihan_ganda';
+    }
+    if (val === 'essay' || val === 'esai' || val === 'uraian' || val === 'isian') {
+        return 'essay';
+    }
+    return null;
+}
+
+function isBlankQuestionCard(card) {
+    if (!card) return false;
+    if (card.querySelector('input[name*="[id_soal]"]')) return false;
+
+    const textarea = card.querySelector('textarea[name*="[pertanyaan]"]');
+    if (textarea && textarea.value.trim() !== '') return false;
+
+    const optionInputs = card.querySelectorAll('.question-options-container input[type="text"]');
+    for (const inp of optionInputs) {
+        if (inp.value.trim() !== '') return false;
+    }
+
+    const fileInput = card.querySelector('input[type="file"][name*="[gambar]"]');
+    if (fileInput && fileInput.files && fileInput.files.length > 0) return false;
+
+    return true;
+}
+
+function importSoalFromCsv() {
+    const fileInput = document.getElementById('csv-soal-file');
+    const modeSelect = document.getElementById('csv-import-mode');
+    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+        showCsvImportFeedback('error', 'Pilih file CSV terlebih dahulu sebelum melakukan import.');
+        return;
+    }
+
+    const file = fileInput.files[0];
+    const fileName = (file.name || '').toLowerCase();
+    if (!fileName.endsWith('.csv') && file.type !== 'text/csv' && file.type !== 'application/vnd.ms-excel') {
+        showCsvImportFeedback('error', 'Format file tidak didukung. Harap pilih file berekstensi .csv.');
+        return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+        showCsvImportFeedback('error', 'Ukuran file CSV terlalu besar (maksimal 2 MB).');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            const parsed = parseCsvText(event.target.result);
+            if (parsed.unclosedQuote) {
+                showCsvImportFeedback('error', 'Format CSV tidak valid: terdapat tanda kutip ganda (") yang tidak tertutup.');
+                return;
+            }
+
+            if (parsed.rows.length < 2) {
+                showCsvImportFeedback('error', 'File CSV tidak berisi data soal. Pastikan baris 1 adalah header dan minimal ada 1 baris soal.');
+                return;
+            }
+
+            const headerMap = resolveCsvHeaders(parsed.rows[0]);
+            if (typeof headerMap.pertanyaan === 'undefined') {
+                showCsvImportFeedback('error', 'Header kolom "pertanyaan" tidak ditemukan pada baris pertama CSV. Gunakan Template CSV sebagai acuan.');
+                return;
+            }
+
+            const getCell = (row, field) => {
+                const idx = headerMap[field];
+                return typeof idx === 'number' && idx < row.length ? row[idx] : '';
+            };
+
+            const errors = [];
+            const importedQuestions = [];
+
+            for (let i = 1; i < parsed.rows.length; i++) {
+                const row = parsed.rows[i];
+                const csvRowNum = i + 1;
+
+                const pertanyaan = getCell(row, 'pertanyaan').trim();
+                const rawTipe = getCell(row, 'tipe_soal');
+                const tipeSoal = normalizeCsvTipeSoal(rawTipe);
+                const opsiA = getCell(row, 'opsi_a').trim();
+                const opsiB = getCell(row, 'opsi_b').trim();
+                const opsiC = getCell(row, 'opsi_c').trim();
+                const opsiD = getCell(row, 'opsi_d').trim();
+                const kunci = getCell(row, 'kunci_jawaban').trim().toUpperCase();
+                const rawBobot = getCell(row, 'bobot_nilai').trim();
+
+                if (!pertanyaan) {
+                    errors.push(`Baris ${csvRowNum}: Kolom pertanyaan tidak boleh kosong.`);
+                    continue;
+                }
+                if (pertanyaan.length > 2000) {
+                    errors.push(`Baris ${csvRowNum}: Pertanyaan melebihi batas 2000 karakter.`);
+                    continue;
+                }
+                if (!tipeSoal) {
+                    errors.push(`Baris ${csvRowNum}: Tipe soal "${rawTipe}" tidak dikenali (gunakan pilihan_ganda atau essay).`);
+                    continue;
+                }
+
+                let bobot = 10;
+                if (rawBobot !== '') {
+                    if (!/^\d+$/.test(rawBobot)) {
+                        errors.push(`Baris ${csvRowNum}: Bobot nilai "${rawBobot}" harus berupa bilangan bulat antara 1 sampai 100.`);
+                        continue;
+                    }
+                    bobot = parseInt(rawBobot, 10);
+                    if (bobot < 1 || bobot > 100) {
+                        errors.push(`Baris ${csvRowNum}: Bobot nilai (${bobot}) harus berada di antara 1 sampai 100.`);
+                        continue;
+                    }
+                }
+
+                if (tipeSoal === 'pilihan_ganda') {
+                    if (!opsiA || !opsiB || !opsiC || !opsiD) {
+                        errors.push(`Baris ${csvRowNum}: Soal pilihan ganda wajib mengisi opsi_a, opsi_b, opsi_c, dan opsi_d.`);
+                        continue;
+                    }
+                    if (opsiA.length > 255 || opsiB.length > 255 || opsiC.length > 255 || opsiD.length > 255) {
+                        errors.push(`Baris ${csvRowNum}: Setiap pilihan jawaban maksimal 255 karakter.`);
+                        continue;
+                    }
+                    if (!['A', 'B', 'C', 'D'].includes(kunci)) {
+                        errors.push(`Baris ${csvRowNum}: Kunci jawaban "${kunci}" harus berupa A, B, C, atau D.`);
+                        continue;
+                    }
+                }
+
+                importedQuestions.push({
+                    pertanyaan,
+                    tipe_soal: tipeSoal,
+                    opsi_a: tipeSoal === 'pilihan_ganda' ? opsiA : '',
+                    opsi_b: tipeSoal === 'pilihan_ganda' ? opsiB : '',
+                    opsi_c: tipeSoal === 'pilihan_ganda' ? opsiC : '',
+                    opsi_d: tipeSoal === 'pilihan_ganda' ? opsiD : '',
+                    kunci: tipeSoal === 'pilihan_ganda' ? kunci : 'A',
+                    bobot,
+                });
+            }
+
+            if (errors.length > 0) {
+                showCsvImportFeedback('error', `Import dibatalkan karena ditemukan ${errors.length} kesalahan pada file CSV:`, errors);
+                return;
+            }
+
+            if (importedQuestions.length === 0) {
+                showCsvImportFeedback('error', 'Tidak ada soal valid yang dapat diimpor dari file CSV.');
+                return;
+            }
+
+            const mode = modeSelect ? modeSelect.value : 'append';
+            const container = document.getElementById('soal-container');
+            const existingCards = Array.from(document.querySelectorAll('.soal-card'));
+
+            if (mode === 'replace') {
+                if (importedQuestions.length > 50) {
+                    showCsvImportFeedback('error', `Jumlah soal di CSV (${importedQuestions.length} soal) melebihi batas maksimal 50 soal per ujian.`);
+                    return;
+                }
+                const hasContent = existingCards.some(card => !isBlankQuestionCard(card));
+                if (hasContent && !confirm('Semua soal yang saat ini ada di form akan diganti dengan soal dari file CSV. Lanjutkan?')) {
+                    return;
+                }
+                if (container) container.innerHTML = '';
+                questionCount = 0;
+            } else {
+                const nonBlankCards = existingCards.filter(card => !isBlankQuestionCard(card));
+                if (nonBlankCards.length + importedQuestions.length > 50) {
+                    showCsvImportFeedback('error', `Total soal akan menjadi ${nonBlankCards.length + importedQuestions.length}, melebihi batas maksimal 50 soal per ujian.`);
+                    return;
+                }
+                existingCards.filter(isBlankQuestionCard).forEach(card => card.remove());
+                if (document.querySelectorAll('.soal-card').length === 0) {
+                    questionCount = 0;
+                }
+            }
+
+            importedQuestions.forEach(item => addQuestionCard(item));
+
+            const totalCards = document.querySelectorAll('.soal-card').length;
+            const calcSoalInput = document.getElementById('calc-input-soal');
+            if (calcSoalInput && totalCards > 0) {
+                calcSoalInput.value = totalCards;
+                calculateWaktuPerSoal();
+            }
+
+            const pgCount = importedQuestions.filter(q => q.tipe_soal === 'pilihan_ganda').length;
+            const essayCount = importedQuestions.filter(q => q.tipe_soal === 'essay').length;
+            const totalBobot = calculateTotalBobot();
+            const detailSummary = [
+                `Rincian impor: ${pgCount} soal Pilihan Ganda, ${essayCount} soal Essay.`,
+                `Total soal di formulir saat ini: ${totalCards} soal (Total bobot: ${totalBobot} / 100 Poin).`,
+            ];
+
+            if (totalBobot > 100) {
+                detailSummary.push('Perhatian: Total bobot melebihi 100 poin. Silakan sesuaikan bobot tiap soal sebelum menyimpan ujian.');
+                showCsvImportFeedback('warning', `Berhasil mengimpor ${importedQuestions.length} soal dari CSV, tetapi total bobot melebihi 100 poin.`, detailSummary);
+            } else {
+                showCsvImportFeedback('success', `Berhasil mengimpor ${importedQuestions.length} soal dari file CSV.`, detailSummary);
+            }
+
+            fileInput.value = '';
+        } catch (err) {
+            showCsvImportFeedback('error', 'Gagal memproses file CSV: ' + err.message);
+        }
+    };
+    reader.onerror = function() {
+        showCsvImportFeedback('error', 'Gagal membaca file CSV dari perangkat Anda.');
+    };
+    reader.readAsText(file, 'UTF-8');
+}
+
 // Inisialisasi 1 soal awal jika form baru & proteksi form submit
 document.addEventListener('DOMContentLoaded', function() {
     addQuestionCard();
@@ -399,6 +804,16 @@ document.addEventListener('DOMContentLoaded', function() {
     if (formUjian) {
         formUjian.addEventListener('submit', function(e) {
             try {
+                const csvFileInput = document.getElementById('csv-soal-file');
+                if (csvFileInput && csvFileInput.files && csvFileInput.files.length > 0) {
+                    e.preventDefault();
+                    const panel = document.getElementById('csv-import-panel');
+                    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    showCsvImportFeedback('warning', 'File CSV belum diimpor. Klik tombol "Import Soal CSV" terlebih dahulu atau kosongkan pilihan file CSV sebelum menyimpan.');
+                    alert('Anda telah memilih file CSV tetapi belum menekan tombol "Import Soal CSV". Silakan klik "Import Soal CSV" terlebih dahulu atau kosongkan pilihan file CSV.');
+                    return false;
+                }
+
                 const total = calculateTotalBobot();
                 if (total > 100) {
                     const kelebihan = Math.round((total - 100) * 100) / 100;
