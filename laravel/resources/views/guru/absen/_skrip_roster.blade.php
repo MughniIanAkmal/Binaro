@@ -44,11 +44,10 @@
     function aksiSiswaHtml(item) {
         const st = item.status;
         const namaAman = escapeJs(item.nama).replace(/&#39;/g, "\\'");
-        const ketAman = escapeJs(item.keterangan).replace(/&#39;/g, "\\'");
-        const tombolUbah = `<button type="button" onclick="bukaModalEditSiswa(${item.id_siswa}, '${namaAman}', '${st}', '${ketAman}')"
+        const tombolUbah = `<button type="button" onclick="bukaModalEditSiswa(${item.id_siswa})"
                 class="border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">Ubah</button>`;
         if (st === 'Belum Absen') {
-            return `<button type="button" onclick="bukaModalEditSiswa(${item.id_siswa}, '${namaAman}', 'Belum Absen', '')"
+            return `<button type="button" onclick="bukaModalEditSiswa(${item.id_siswa}, 'Izin')"
                     class="bg-sky-50 hover:bg-sky-100 text-primary border border-sky-200 text-[11px] font-bold px-2.5 py-1 rounded-lg transition flex items-center gap-1">
                 <i class="fas fa-user-pen text-[10px]"></i> Izin / Sakit</button>
             <button type="button" onclick="alpaCepat(${item.id_siswa}, '${namaAman}')"
@@ -56,18 +55,19 @@
                 <i class="fas fa-times text-[10px]"></i> Tetapkan Alpa</button>`;
         }
         if (st === 'Sakit') {
-            return `<button type="button" onclick="lihatSuratSakit('${namaAman}', '${ketAman}')"
+            return `<button type="button" onclick="lihatSuratSiswa(${item.id_siswa})"
                     class="border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">Lihat Surat</button>` + tombolUbah;
         }
         if (st === 'Izin') {
-            return `<button type="button" onclick="lihatDetailIzin('${namaAman}', '${ketAman}')"
-                    class="border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">Detail Izin</button>` + tombolUbah;
+            const labelIzin = item.berkas_surat ? 'Lihat Surat' : 'Detail Izin';
+            return `<button type="button" onclick="lihatSuratSiswa(${item.id_siswa})"
+                    class="border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition">${labelIzin}</button>` + tombolUbah;
         }
         return tombolUbah;
     }
 
     function barisSiswaHtml(item) {
-        const klip = item.status === 'Sakit' ? '<i class="fas fa-paperclip text-[10px] ml-1 text-slate-400"></i>' : '';
+        const klip = item.berkas_surat ? '<i class="fas fa-paperclip text-[10px] ml-1 text-primary" title="Surat terlampir"></i>' : '';
         const nama = escapeJs(item.nama);
         return `<div class="item-siswa p-3 rounded-xl border transition flex items-center justify-between gap-3 ${item.is_new ? 'border-sky-300 bg-sky-50/40' : 'border-slate-100 bg-white hover:bg-slate-50/80'}"
              data-id="${item.id_siswa}" data-nama="${nama.toLowerCase()}" data-nisn="${item.nisn || ''}" data-status="${item.status}" data-no="${item.no_urut}">
@@ -91,22 +91,11 @@
         const hadir = STATE_SISWA.filter(s => s.status === 'Hadir').length;
         const izin = STATE_SISWA.filter(s => s.status === 'Izin').length;
         const sakit = STATE_SISWA.filter(s => s.status === 'Sakit').length;
-        const alpa = STATE_SISWA.filter(s => s.status === 'Alpa').length;
         const belum = STATE_SISWA.filter(s => s.status === 'Belum Absen').length;
-        const terlambat = STATE_SISWA.filter(s => s.status === 'Hadir' && (s.keterangan || '').toLowerCase().includes('terlambat')).length;
-        const tepat = Math.max(0, hadir - terlambat);
-        const persen = total > 0 ? Math.round(hadir / total * 100) : 0;
-        const siswaBelum = STATE_SISWA.find(s => s.status === 'Belum Absen');
 
         setText('kpiHadir', hadir);
-        setText('kpiPersen', persen + '% Masuk');
-        setText('kpiTepat', tepat);
-        setText('kpiToleransi', terlambat);
         setText('kpiIzinSakit', izin + sakit);
-        setText('kpiIzin', izin);
-        setText('kpiSakit', sakit);
         setText('kpiBelum', belum);
-        setText('kpiNamaBelum', siswaBelum ? siswaBelum.nama : 'Semua sudah presensi');
         setText('cntTabSemua', total);
         setText('cntTabHadir', hadir);
         setText('cntTabIzin', izin);
@@ -154,6 +143,9 @@
         item.jam = data.jam || item.jam;
         item.keterangan = data.keterangan || item.status;
         item.metode = data.metode || 'manual_guru';
+        if (data.berkas_surat !== undefined) {
+            item.berkas_surat = data.berkas_surat;
+        }
         item.is_new = true;
         renderKpi();
         renderRoster();

@@ -46,13 +46,6 @@
                 </select>
             </form>
 
-            <!-- Tombol Unduh Rekap (Excel/PDF) -->
-            <button type="button" onclick="openModalUnduh()"
-                    class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition">
-                <i class="fas fa-arrow-down-to-line text-xs text-slate-500"></i>
-                <span>Unduh Rekap (Excel/PDF)</span>
-            </button>
-
             <!-- Tombol Simpan & Kunci Absensi -->
             <button type="button" onclick="kunciAbsensiHariIni()"
                     id="btnKunciAbsen"
@@ -92,9 +85,6 @@
                 <div class="text-2xl font-black text-slate-900 mt-1">
                     <span id="kpiTotal">{{ $totalSiswa }}</span> <span class="text-sm font-semibold text-slate-600">Siswa</span>
                 </div>
-                <p class="text-[11px] text-slate-500 font-medium mt-1">
-                    Wali Kelas: {{ $guru->nama_guru ? explode(',', $guru->nama_guru)[0] : '-' }}
-                </p>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-sky-50 text-primary flex items-center justify-center text-xl shrink-0">
                 <i class="fas fa-users"></i>
@@ -105,15 +95,9 @@
         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm flex items-center justify-between">
             <div>
                 <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">SUDAH HADIR</p>
-                <div class="flex items-center gap-2 mt-1">
-                    <span id="kpiHadir" class="text-2xl font-black text-slate-900">{{ $hadirCount }}</span>
-                    <span id="kpiPersen" class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
-                        {{ $persenHadir }}% Masuk
-                    </span>
+                <div class="text-2xl font-black text-slate-900 mt-1">
+                    <span id="kpiHadir">{{ $hadirCount }}</span> <span class="text-sm font-semibold text-slate-600">Siswa</span>
                 </div>
-                <p class="text-[11px] text-slate-500 font-medium mt-1">
-                    <span id="kpiTepat">{{ $tepatWaktuCount }}</span> Tepat Waktu &bull; <span id="kpiToleransi">{{ $terlambatCount }}</span> Terlambat
-                </p>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
                 <i class="fas fa-circle-check"></i>
@@ -126,14 +110,6 @@
                 <p class="text-[10px] font-bold text-amber-600 uppercase tracking-wider">IZIN & SAKIT</p>
                 <div class="text-2xl font-black text-slate-900 mt-1">
                     <span id="kpiIzinSakit">{{ $izinSakitCount }}</span> <span class="text-sm font-semibold text-slate-600">Siswa</span>
-                </div>
-                <div class="flex items-center gap-1.5 mt-1 text-[10px]">
-                    <span class="bg-sky-50 text-sky-700 font-bold px-2 py-0.5 rounded border border-sky-100">
-                        <span id="kpiIzin">{{ $izinCount }}</span> Izin
-                    </span>
-                    <span class="bg-amber-50 text-amber-700 font-bold px-2 py-0.5 rounded border border-amber-100">
-                        <span id="kpiSakit">{{ $sakitCount }}</span> Sakit
-                    </span>
                 </div>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
@@ -148,9 +124,6 @@
                 <div class="text-2xl font-black text-slate-900 mt-1">
                     <span id="kpiBelum">{{ $belumCount }}</span> <span class="text-sm font-semibold text-slate-600">Siswa</span>
                 </div>
-                <p id="kpiNamaBelum" class="text-[11px] text-rose-500 font-semibold mt-1 truncate max-w-[130px]">
-                    {{ $namaBelumAbsen }}
-                </p>
             </div>
             <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl shrink-0">
                 <i class="fas fa-calendar-xmark"></i>

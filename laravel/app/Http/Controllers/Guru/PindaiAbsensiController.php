@@ -14,6 +14,8 @@ use App\Services\RekapAbsensiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class PindaiAbsensiController extends Controller
 {
@@ -238,7 +240,58 @@ class PindaiAbsensiController extends Controller
             'status' => 'required|in:Izin,Sakit,Alpa',
             'tanggal' => 'nullable|date|before_or_equal:today',
             'keterangan' => 'nullable|string|max:255',
-            'berkas_surat' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'berkas_surat' => [
+                'nullable',
+                'file',
+                'max:5120',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (! $value) {
+                        return;
+                    }
+
+                    $ext = strtolower((string) $value->getClientOriginalExtension());
+                    $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx'];
+                    if (! in_array($ext, $allowedExt, true)) {
+                        $fail('Format surat harus berupa gambar (JPG, PNG, WEBP), PDF, atau DOCX.');
+
+                        return;
+                    }
+
+                    $mime = '';
+                    $pathname = $value->getPathname();
+                    if ($pathname !== '' && is_file($pathname)) {
+                        if (is_readable($pathname)) {
+                            $mime = strtolower((string) $value->getMimeType());
+                        } elseif (function_exists('finfo_open')) {
+                            $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+                            if ($finfo) {
+                                $mime = strtolower((string) @finfo_file($finfo, $pathname));
+                                @finfo_close($finfo);
+                            }
+                        }
+                    }
+                    $allowedMimesByExt = [
+                        'jpg' => ['image/jpeg', 'image/pjpeg'],
+                        'jpeg' => ['image/jpeg', 'image/pjpeg'],
+                        'png' => ['image/png'],
+                        'gif' => ['image/gif'],
+                        'webp' => ['image/webp'],
+                        'pdf' => ['application/pdf', 'application/x-pdf'],
+                        'doc' => ['application/msword', 'application/vnd.ms-office', 'application/cdfv2'],
+                        'docx' => [
+                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            'application/zip',
+                        ],
+                    ];
+
+                    if ($mime !== '' && ! in_array($mime, $allowedMimesByExt[$ext] ?? [], true)) {
+                        $fail('Isi file surat tidak sesuai dengan format gambar, PDF, atau DOCX yang diizinkan.');
+                    }
+                },
+            ],
+        ], [
+            'berkas_surat.file' => 'Lampiran surat tidak valid.',
+            'berkas_surat.max' => 'Ukuran file surat maksimal 5MB.',
         ]);
 
         $tanggal = $data['tanggal'] ?? today()->toDateString();
@@ -252,55 +305,99 @@ class PindaiAbsensiController extends Controller
             ], 423);
         }
 
-        // Izin & Sakit wajib disertai alasan/keterangan.
-        if (in_array($data['status'], ['Izin', 'Sakit']) && trim((string) ($data['keterangan'] ?? '')) === '') {
+        $absenSebelumnya = Absen::where('id_siswa', $siswa->id_siswa)
+            ->whereDate('tanggal', $tanggal)
+            ->first();
+
+        $hasUploadedFile = $request->hasFile('berkas_surat');
+        $hasExistingFile = ! empty($absenSebelumnya?->berkas_surat);
+        $keteranganInput = trim((string) ($data['keterangan'] ?? ''));
+
+        // Izin & Sakit wajib disertai unggahan surat (atau keterangan manual dari rekap admin).
+        if (in_array($data['status'], ['Izin', 'Sakit'], true)
+            && ! $hasUploadedFile
+            && ! $hasExistingFile
+            && $keteranganInput === ''
+        ) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Keterangan wajib diisi untuk status '.$data['status'].'. Jelaskan alasan siswa.',
+                'message' => 'Surat '.strtolower($data['status']).' wajib diunggah (gambar, PDF, atau DOCX).',
             ], 422);
         }
 
         $guruId = $this->absensiService->guruPencatatId();
         $waktu = now();
+        $statusSebelumnya = $absenSebelumnya?->status;
+        $keteranganSebelumnya = $absenSebelumnya?->keterangan;
+        $berkasPath = $absenSebelumnya?->berkas_surat;
 
-        $keterangan = $data['keterangan'] ?? $data['status'];
-        $absenSebelumnya = Absen::where('id_siswa', $siswa->id_siswa)
-            ->whereDate('tanggal', $tanggal)
-            ->first();
+        if ($hasUploadedFile) {
+            if ($berkasPath && Storage::disk('public')->exists($berkasPath)) {
+                Storage::disk('public')->delete($berkasPath);
+            }
+            $uploaded = $request->file('berkas_surat');
+            $ext = strtolower((string) $uploaded->getClientOriginalExtension());
+            $berkasPath = $uploaded->storeAs('surat_izin', Str::random(40).'.'.$ext, 'public');
+            $keterangan = $keteranganInput !== ''
+                ? $keteranganInput
+                : 'Surat '.$data['status'].': '.Str::limit($uploaded->getClientOriginalName(), 200, '...');
+        } elseif ($data['status'] === 'Alpa') {
+            if ($berkasPath && Storage::disk('public')->exists($berkasPath)) {
+                Storage::disk('public')->delete($berkasPath);
+            }
+            $berkasPath = null;
+            $keterangan = $keteranganInput !== '' ? $keteranganInput : 'Alpa tanpa keterangan';
+        } else {
+            $keterangan = $keteranganInput !== ''
+                ? $keteranganInput
+                : ($berkasPath ? 'Surat '.$data['status'].' terlampir' : $data['status']);
+        }
 
         $payload = [
             'id_guru' => $guruId,
             'status' => $data['status'],
             'keterangan' => $keterangan,
+            'berkas_surat' => $berkasPath,
             'metode' => 'manual_guru',
             'waktu_absen' => $waktu,
         ];
 
-        if ($request->hasFile('berkas_surat')) {
-            $payload['berkas_surat'] = $request->file('berkas_surat')->store('surat_izin', 'public');
-        }
-
-        Absen::updateOrCreate(
-            [
+        if ($absenSebelumnya) {
+            $absenSebelumnya->update($payload);
+        } else {
+            Absen::create(array_merge([
                 'id_siswa' => $data['id_siswa'],
                 'tanggal' => $tanggal,
-            ],
-            $payload
-        );
+            ], $payload));
+        }
 
-        if (! $absenSebelumnya || $absenSebelumnya->status !== $data['status'] || $absenSebelumnya->keterangan !== $keterangan) {
-            $this->kirimAbsensiPenting(
-                (int) $siswa->id_kelas,
-                'status_absensi_berubah',
-                'Status absensi siswa berubah',
-                "Status absensi {$siswa->nama_siswa} berubah menjadi {$data['status']}.",
-                [
-                    'id_siswa' => $siswa->id_siswa,
-                    'id_kelas' => $siswa->id_kelas,
-                    'status' => $data['status'],
-                    'tanggal' => $tanggal,
-                ],
-            );
+        $perluNotifikasi = ! $absenSebelumnya
+            || $statusSebelumnya !== $data['status']
+            || $keteranganSebelumnya !== $keterangan
+            || $hasUploadedFile;
+
+        if ($perluNotifikasi) {
+            $idKelas = (int) $siswa->id_kelas;
+            $idSiswa = (int) $siswa->id_siswa;
+            $namaSiswa = $siswa->nama_siswa;
+            $statusBaru = $data['status'];
+            $metadata = [
+                'id_siswa' => $idSiswa,
+                'id_kelas' => $idKelas,
+                'status' => $statusBaru,
+                'tanggal' => $tanggal,
+            ];
+
+            // Notifikasi tidak boleh menahan respons simpan absensi.
+            app()->terminating(function () use ($idKelas, $namaSiswa, $statusBaru, $metadata): void {
+                $this->kirimAbsensiPenting(
+                    $idKelas,
+                    'status_absensi_berubah',
+                    'Status absensi siswa berubah',
+                    "Status absensi {$namaSiswa} berubah menjadi {$statusBaru}.",
+                    $metadata,
+                );
+            });
         }
 
         return response()->json([
@@ -313,6 +410,7 @@ class PindaiAbsensiController extends Controller
                 'status' => $data['status'],
                 'jam' => $waktu->format('H.i').' WIB',
                 'keterangan' => $keterangan,
+                'berkas_surat' => $berkasPath,
                 'metode' => 'manual_guru',
             ],
         ]);

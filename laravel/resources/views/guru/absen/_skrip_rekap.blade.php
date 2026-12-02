@@ -3,6 +3,8 @@
     const ENDPOINT_STATUS = @json(route('guru.absen.update_status'));
     const ENDPOINT_KUNCI = @json(route('guru.absen.kunci'));
     const ENDPOINT_REKAP_BULANAN = @json(route('guru.absen.rekap_bulanan'));
+    const TANGGAL_ABSEN = @json($selectedDate);
+    const STORAGE_BASE_URL = @json(asset('storage'));
     const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
     // State siswa kelas ini — semua aksi memperbarui UI langsung dari state tanpa reload
     const STATE_SISWA = @json($daftarKehadiran);
@@ -37,8 +39,6 @@
     }
 
     // Modal Handlers
-    function openModalUnduh() { document.getElementById('modalUnduh').classList.remove('hidden'); }
-    function closeModalUnduh() { document.getElementById('modalUnduh').classList.add('hidden'); }
     function openModalBulanPenuh() { document.getElementById('modalBulanPenuh').classList.remove('hidden'); }
     function closeModalBulanPenuh() { document.getElementById('modalBulanPenuh').classList.add('hidden'); }
 
@@ -97,50 +97,153 @@
         ).join('');
     }
 
-    // Ubah Status Siswa Modal
-    function bukaModalEditSiswa(id, nama, status, ket) {
-        document.getElementById('editIdSiswa').value = id;
-        document.getElementById('editNamaSiswa').textContent = nama;
-        document.getElementById('editPilihStatus').value = status === 'Belum Absen' ? 'Izin' : status;
-        document.getElementById('editKeterangan').value = ket === 'Belum Pindai' ? '' : ket;
+    // Ubah Status Siswa Modal (Upload Surat Izin / Sakit)
+    const EKSTENSI_SURAT_IZIN = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx'];
+    const UKURAN_MAKS_SURAT = 5 * 1024 * 1024;
+    let editHasExistingSurat = false;
+
+    function bukaModalEditSiswa(idSiswa, defaultStatus = null) {
+        const item = STATE_SISWA.find(s => s.id_siswa === Number(idSiswa));
+        if (!item) return;
+
+        document.getElementById('editIdSiswa').value = item.id_siswa;
+        document.getElementById('editNamaSiswa').textContent = item.nama;
+
+        const targetStatus = defaultStatus || (item.status === 'Belum Absen' || item.status === 'Hadir' ? 'Izin' : item.status);
+        document.getElementById('editPilihStatus').value = targetStatus;
+
+        const fileInput = document.getElementById('editBerkasSurat');
+        fileInput.value = '';
+        document.getElementById('editBerkasSuratNama').textContent = 'No file chosen';
+        document.getElementById('editSuratDipilih').classList.add('hidden');
+        tampilkanErrorSurat('');
+
+        editHasExistingSurat = Boolean(item.berkas_surat);
+        const boxSaatIni = document.getElementById('editSuratSaatIni');
+        if (editHasExistingSurat) {
+            const link = document.getElementById('editSuratSaatIniLink');
+            const namaFile = String(item.berkas_surat).split('/').pop();
+            link.href = STORAGE_BASE_URL + '/' + item.berkas_surat;
+            link.textContent = namaFile;
+            boxSaatIni.classList.remove('hidden');
+        } else {
+            boxSaatIni.classList.add('hidden');
+        }
+
         sinkronKeteranganModal();
         document.getElementById('modalEditSiswa').classList.remove('hidden');
     }
-    function closeModalEditSiswa() { document.getElementById('modalEditSiswa').classList.add('hidden'); }
 
-    // Placeholder + keharusan keterangan mengikuti status di modal
-    const KET_PLACEHOLDER = {
-        Izin: 'Contoh: Acara keluarga, keperluan keluar sekolah...',
-        Sakit: 'Contoh: Demam, sakit perut, surat dokter terlampir...',
-        Alpa: 'Contoh: Tidak hadir tanpa kabar (opsional)...'
-    };
+    function closeModalEditSiswa() {
+        document.getElementById('modalEditSiswa').classList.add('hidden');
+    }
+
+    function tampilkanErrorSurat(pesan) {
+        const el = document.getElementById('editSuratError');
+        if (!el) return;
+        if (!pesan) {
+            el.textContent = '';
+            el.classList.add('hidden');
+        } else {
+            el.textContent = pesan;
+            el.classList.remove('hidden');
+        }
+    }
+
+    function validasiFileSurat(file) {
+        if (!file) return null;
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        if (!EKSTENSI_SURAT_IZIN.includes(ext)) {
+            return 'Format file tidak didukung. Gunakan gambar (JPG, PNG, WEBP), PDF, atau DOCX.';
+        }
+        if (file.size > UKURAN_MAKS_SURAT) {
+            return 'Ukuran file maksimal 5MB.';
+        }
+        return null;
+    }
+
+    function previewNamaSurat() {
+        const file = document.getElementById('editBerkasSurat').files[0];
+        const infoEl = document.getElementById('editSuratDipilih');
+        const nameEl = document.getElementById('editSuratDipilihNama');
+        tampilkanErrorSurat('');
+
+        if (!file) {
+            document.getElementById('editBerkasSuratNama').textContent = 'No file chosen';
+            infoEl.classList.add('hidden');
+            return;
+        }
+
+        const err = validasiFileSurat(file);
+        if (err) {
+            infoEl.classList.add('hidden');
+            tampilkanErrorSurat(err);
+            return;
+        }
+
+        const kb = Math.max(1, Math.round(file.size / 1024));
+        const sizeLabel = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+        document.getElementById('editBerkasSuratNama').textContent = file.name;
+        nameEl.textContent = `${file.name} (${sizeLabel})`;
+        infoEl.classList.remove('hidden');
+    }
+
     function sinkronKeteranganModal() {
         const st = document.getElementById('editPilihStatus').value;
-        const input = document.getElementById('editKeterangan');
-        input.placeholder = KET_PLACEHOLDER[st] || '';
-        const wajib = st === 'Izin' || st === 'Sakit';
-        document.getElementById('editKetWajib').classList.toggle('hidden', !wajib);
-        document.getElementById('editKetHint').textContent = wajib
-            ? 'Wajib diisi untuk status ' + st + '.'
-            : 'Opsional untuk status Alpa.';
+        const wrapper = document.getElementById('editSuratWrapper');
+        tampilkanErrorSurat('');
+
+        if (st === 'Alpa') {
+            wrapper.classList.add('hidden');
+            return;
+        }
+
+        wrapper.classList.remove('hidden');
+        document.getElementById('editSuratLabel').textContent = 'Upload Surat ' + st;
+        document.getElementById('editSuratWajib').classList.toggle('hidden', editHasExistingSurat);
+        document.getElementById('editSuratHint').textContent = editHasExistingSurat
+            ? `Surat sudah terlampir. Pilih file baru (gambar, PDF, atau DOCX, maks. 5MB) jika ingin menggantinya.`
+            : `Wajib mengunggah surat ${st.toLowerCase()}. Format: Gambar (JPG, PNG, WEBP), PDF, atau DOCX (Maks. 5MB).`;
     }
 
     async function simpanPerubahanStatus() {
         const idSiswa = document.getElementById('editIdSiswa').value;
         const status = document.getElementById('editPilihStatus').value;
-        const ket = document.getElementById('editKeterangan').value.trim();
+        const fileInput = document.getElementById('editBerkasSurat');
+        const file = fileInput.files[0];
 
-        if ((status === 'Izin' || status === 'Sakit') && !ket) {
-            alert('Keterangan wajib diisi untuk status ' + status + '. Jelaskan alasan ' + (status === 'Izin' ? 'izin' : 'sakit') + ' siswa.');
-            document.getElementById('editKeterangan').focus();
-            return;
+        if (status === 'Izin' || status === 'Sakit') {
+            if (!file && !editHasExistingSurat) {
+                tampilkanErrorSurat(`Silakan pilih file surat ${status.toLowerCase()} (gambar, PDF, atau DOCX) terlebih dahulu.`);
+                fileInput.focus();
+                return;
+            }
+            const err = validasiFileSurat(file);
+            if (err) {
+                tampilkanErrorSurat(err);
+                fileInput.focus();
+                return;
+            }
         }
+
+        const fd = new FormData();
+        fd.append('id_siswa', idSiswa);
+        fd.append('status', status);
+        fd.append('tanggal', TANGGAL_ABSEN);
+        if (file && (status === 'Izin' || status === 'Sakit')) {
+            fd.append('berkas_surat', file);
+        }
+
+        const btn = document.getElementById('btnSimpanEditSiswa');
+        const labelAsli = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
 
         try {
             const res = await fetch(ENDPOINT_STATUS, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
-                body: JSON.stringify({ id_siswa: idSiswa, status: status, keterangan: ket })
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
+                body: fd
             });
             const data = await res.json();
             if (data.status === 'ok') {
@@ -150,13 +253,22 @@
                     status: data.siswa.status,
                     jam: data.siswa.jam,
                     keterangan: data.siswa.keterangan,
+                    berkas_surat: data.siswa.berkas_surat,
                     metode: data.siswa.metode,
                 });
             } else {
-                alert(data.message || 'Gagal memperbarui status');
+                const msg = data.message || (data.errors ? Object.values(data.errors).flat()[0] : null) || 'Gagal memperbarui status';
+                if (status === 'Izin' || status === 'Sakit') {
+                    tampilkanErrorSurat(msg);
+                } else {
+                    alert(msg);
+                }
             }
         } catch (e) {
             alert('Gagal memperbarui status');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = labelAsli;
         }
     }
 
@@ -167,7 +279,7 @@
             const res = await fetch(ENDPOINT_STATUS, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF_TOKEN },
-                body: JSON.stringify({ id_siswa: id, status: 'Alpa', keterangan: 'Alpa tanpa keterangan' })
+                body: JSON.stringify({ id_siswa: id, status: 'Alpa', tanggal: TANGGAL_ABSEN, keterangan: 'Alpa tanpa keterangan' })
             });
             const data = await res.json();
             if (data.status === 'ok') {
@@ -176,10 +288,68 @@
                     status: data.siswa.status,
                     jam: data.siswa.jam,
                     keterangan: data.siswa.keterangan,
+                    berkas_surat: data.siswa.berkas_surat ?? null,
                     metode: data.siswa.metode,
                 });
             }
         } catch(e) {}
+    }
+
+    function lihatSuratSiswa(idSiswa) {
+        const item = STATE_SISWA.find(s => s.id_siswa === Number(idSiswa));
+        if (!item) return;
+
+        document.getElementById('lihatSuratJudul').textContent = `Surat ${item.status} Siswa`;
+        document.getElementById('lihatSuratSiswa').textContent = `${item.nama} (${item.nisn || '-'})`;
+
+        const konten = document.getElementById('lihatSuratKonten');
+        const unduhBtn = document.getElementById('lihatSuratUnduhBtn');
+
+        if (item.berkas_surat) {
+            const url = STORAGE_BASE_URL + '/' + item.berkas_surat;
+            const namaFile = String(item.berkas_surat).split('/').pop();
+            const ext = (namaFile.split('.').pop() || '').toLowerCase();
+
+            unduhBtn.href = url;
+            unduhBtn.classList.remove('hidden');
+
+            if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
+                konten.innerHTML = `
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center">
+                        <img src="${escapeJs(url)}" alt="Surat ${escapeJs(item.status)}" class="max-h-80 mx-auto rounded-lg object-contain">
+                    </div>
+                    <p class="text-[11px] text-slate-500">Lampiran: <span class="font-semibold text-slate-700">${escapeJs(namaFile)}</span></p>`;
+            } else if (ext === 'pdf') {
+                konten.innerHTML = `
+                    <iframe src="${escapeJs(url)}" class="w-full h-80 rounded-xl border border-slate-200 bg-slate-50"></iframe>
+                    <p class="text-[11px] text-slate-500">Lampiran PDF: <span class="font-semibold text-slate-700">${escapeJs(namaFile)}</span></p>`;
+            } else {
+                konten.innerHTML = `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-sky-100 text-primary flex items-center justify-center text-xl shrink-0">
+                            <i class="fas fa-file-word"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-bold text-slate-900 truncate">${escapeJs(namaFile)}</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Dokumen Word (${ext.toUpperCase()}). Klik tombol di bawah untuk mengunduh/membuka surat.</p>
+                        </div>
+                    </div>`;
+            }
+        } else {
+            unduhBtn.classList.add('hidden');
+            konten.innerHTML = `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Keterangan ${escapeJs(item.status)}</p>
+                    <p class="font-semibold text-slate-800">${escapeJs(item.keterangan || '-')}</p>
+                </div>`;
+        }
+
+        document.getElementById('modalLihatSurat').classList.remove('hidden');
+    }
+
+    function closeModalLihatSurat() {
+        document.getElementById('modalLihatSurat').classList.add('hidden');
+        document.getElementById('lihatSuratKonten').innerHTML = '';
     }
 
     function lihatSuratSakit(nama, ket) {

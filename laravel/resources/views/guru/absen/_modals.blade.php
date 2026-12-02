@@ -1,60 +1,3 @@
-<!-- ================= MODAL UNDUH REKAP (EXCEL / PDF) ================= -->
-<div id="modalUnduh" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in duration-200">
-        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-            <div>
-                <h3 class="font-extrabold text-base text-slate-900">Unduh Rekap Presensi</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Pilih format unduhan rekap absensi {{ $kelas->paralel ?? '4B' }}</p>
-            </div>
-            <button onclick="closeModalUnduh()" class="text-slate-400 hover:text-slate-600 text-lg">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-
-        <div class="space-y-3">
-            <!-- Format 1: Excel -->
-            <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_kelas' => $kelasId]) }}"
-               class="p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex items-center gap-4 group">
-                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition">
-                    <i class="fas fa-file-excel"></i>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <h4 class="font-extrabold text-sm text-slate-900 group-hover:text-emerald-700 transition">
-                        Format Microsoft Excel / CSV
-                    </h4>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                        Lengkap dengan tabel siswa, NISN, status, jam scan, dan keterangan (UTF-8 Excel siap olah).
-                    </p>
-                </div>
-                <i class="fas fa-download text-slate-400 group-hover:text-emerald-600"></i>
-            </a>
-
-            <!-- Format 2: PDF Resmi -->
-            <a href="{{ route('absensi.rekap.export.pdf', ['tanggal' => $selectedDate, 'id_kelas' => $kelasId]) }}" target="_blank"
-               class="p-4 rounded-xl border border-slate-200 hover:border-primary hover:bg-sky-50/40 transition flex items-center gap-4 group">
-                <div class="w-12 h-12 rounded-xl bg-sky-100 text-primary flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition">
-                    <i class="fas fa-file-pdf"></i>
-                </div>
-                <div class="flex-1 min-w-0">
-                    <h4 class="font-extrabold text-sm text-slate-900 group-hover:text-primary transition">
-                        Dokumen PDF Resmi (Kop Sekolah)
-                    </h4>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                        Siap cetak & tanda tangan Kepala Sekolah & Wali Kelas dengan kop surat resmi.
-                    </p>
-                </div>
-                <i class="fas fa-arrow-up-right-from-square text-slate-400 group-hover:text-primary"></i>
-            </a>
-        </div>
-
-        <div class="pt-2 text-right">
-            <button onclick="closeModalUnduh()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">
-                Tutup
-            </button>
-        </div>
-    </div>
-</div>
-
 <!-- ================= MODAL REKAP 1 BULAN PENUH ================= -->
 <div id="modalBulanPenuh" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
@@ -153,10 +96,10 @@
 
 <!-- ================= MODAL UBAH STATUS SISWA ================= -->
 <div id="modalEditSiswa" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
         <div class="flex justify-between items-center pb-2 border-b border-slate-100">
             <h3 class="font-extrabold text-sm text-slate-900">Ubah Presensi Siswa</h3>
-            <button onclick="closeModalEditSiswa()" class="text-slate-400 hover:text-slate-600">
+            <button type="button" onclick="closeModalEditSiswa()" class="text-slate-400 hover:text-slate-600">
                 <i class="fas fa-times"></i>
             </button>
         </div>
@@ -179,22 +122,74 @@
                 <p class="text-[10px] text-slate-400 mt-1">Hadir hanya dicatat otomatis lewat scan QR atau input kode QR.</p>
             </div>
 
-            <div>
-                <label class="block font-bold text-slate-700 mb-1.5">
-                    Keterangan <span id="editKetWajib" class="text-rose-500">*</span>
+            <div id="editSuratWrapper" class="space-y-1.5">
+                <label class="block font-bold text-slate-700">
+                    <span id="editSuratLabel">Upload Surat Izin</span> <span id="editSuratWajib" class="text-rose-500">*</span>
                 </label>
-                <input type="text" id="editKeterangan" maxlength="255" placeholder="Contoh: Acara keluarga..."
-                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-primary">
-                <p id="editKetHint" class="text-[10px] text-slate-400 mt-0.5">Wajib diisi untuk status Izin atau Sakit.</p>
+
+                <div id="editSuratSaatIni" class="hidden p-2.5 rounded-xl bg-sky-50/70 border border-sky-200 text-[11px] flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <i class="fas fa-paperclip text-primary shrink-0"></i>
+                        <span class="text-slate-600 truncate">Surat saat ini: <a id="editSuratSaatIniLink" href="#" target="_blank" class="font-bold text-primary hover:underline"></a></span>
+                    </div>
+                </div>
+
+                <div class="flex items-center w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl overflow-hidden focus-within:ring-1 focus-within:ring-primary">
+                    <input type="file" id="editBerkasSurat" name="berkas_surat" onchange="previewNamaSurat()"
+                           accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,image/jpeg,image/png,image/gif,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                           class="sr-only">
+                    <label for="editBerkasSurat" class="shrink-0 px-3 py-2 text-xs font-bold text-primary bg-sky-50 hover:bg-sky-100 border-r border-slate-300 cursor-pointer transition">
+                        Choose File
+                    </label>
+                    <span id="editBerkasSuratNama" class="min-w-0 px-3 py-2 text-xs text-slate-500 truncate">No file chosen</span>
+                </div>
+
+                <p id="editSuratDipilih" class="hidden text-[11px] font-semibold text-emerald-700 flex items-center gap-1.5">
+                    <i class="fas fa-circle-check"></i>
+                    <span id="editSuratDipilihNama" class="truncate"></span>
+                </p>
+
+                <p id="editSuratError" class="hidden text-[11px] font-semibold text-rose-600"></p>
+
+                <p id="editSuratHint" class="text-[10px] text-slate-400">
+                    Wajib mengunggah surat izin/sakit. Format: Gambar (JPG, PNG, WEBP), PDF, atau DOCX (Maks. 5MB).
+                </p>
             </div>
         </div>
 
         <div class="pt-2 flex justify-end gap-2">
-            <button onclick="closeModalEditSiswa()" class="px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg">
+            <button type="button" onclick="closeModalEditSiswa()" class="px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg">
                 Batal
             </button>
-            <button onclick="simpanPerubahanStatus()" class="px-4 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-hover transition">
+            <button type="button" id="btnSimpanEditSiswa" onclick="simpanPerubahanStatus()" class="px-4 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary-hover transition disabled:opacity-50 disabled:cursor-not-allowed">
                 Simpan
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODAL PREVIEW SURAT IZIN / SAKIT ================= -->
+<div id="modalLihatSurat" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] flex flex-col">
+        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+            <div>
+                <h3 id="lihatSuratJudul" class="font-extrabold text-sm text-slate-900">Surat Keterangan</h3>
+                <p id="lihatSuratSiswa" class="text-xs text-slate-500 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeModalLihatSurat()" class="text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div id="lihatSuratKonten" class="flex-1 overflow-y-auto space-y-3 text-xs"></div>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-between items-center gap-2">
+            <a id="lihatSuratUnduhBtn" href="#" target="_blank" class="hidden px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary-hover transition inline-flex items-center gap-1.5">
+                <i class="fas fa-arrow-up-right-from-square text-[11px]"></i>
+                <span>Buka / Unduh File</span>
+            </a>
+            <button type="button" onclick="closeModalLihatSurat()" class="ml-auto px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                Tutup
             </button>
         </div>
     </div>
