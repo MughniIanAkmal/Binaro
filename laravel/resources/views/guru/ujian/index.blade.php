@@ -3,77 +3,74 @@
 @section('page_title', 'Ujian Online')
 
 @section('header_actions')
-    <a href="{{ route('guru.ujian.create') }}"
-       class="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-[12px] font-bold text-white shadow-sm hover:opacity-90 transition bg-primary"
-       >
-        <i class="fas fa-plus text-[11px]"></i> Buat Ujian Baru
-    </a>
 @endsection
 
 @section('content')
 <div class="space-y-5">
-    <!-- Statistik Cards -->
+    <!-- 3 KPI Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-blue-50 text-primary flex items-center justify-center text-lg font-bold">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-primary/60 hover:shadow-md transition group">
+            <div>
+                <div class="text-2xl font-black text-slate-900">{{ number_format($totalUjian) }}</div>
+                <div class="text-xs font-bold text-slate-600 mt-0.5">Total Ujian</div>
+                <div class="text-[11px] text-slate-400">Semua mata pelajaran</div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-sky-50 text-primary group-hover:bg-primary group-hover:text-white transition flex items-center justify-center text-xl font-bold">
                 <i class="fas fa-file-signature"></i>
             </div>
-            <div>
-                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Ujian</p>
-                <h3 class="text-xl font-bold text-slate-800">{{ number_format($totalUjian) }}</h3>
-            </div>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg font-bold">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-emerald-600/60 hover:shadow-md transition group">
+            <div>
+                <div class="text-2xl font-black text-emerald-600">{{ number_format($totalSoal) }}</div>
+                <div class="text-xs font-bold text-slate-600 mt-0.5">Total Bank Soal</div>
+                <div class="text-[11px] text-emerald-600 font-medium">Butir soal tersimpan</div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition flex items-center justify-center text-xl font-bold">
                 <i class="fas fa-list-check"></i>
             </div>
-            <div>
-                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Bank Soal</p>
-                <h3 class="text-xl font-bold text-slate-800">{{ number_format($totalSoal) }}</h3>
-            </div>
         </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg font-bold">
-                <i class="fas fa-user-check"></i>
-            </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-purple-600/60 hover:shadow-md transition group">
             <div>
-                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Siswa Sudah Mengerjakan</p>
-                <h3 class="text-xl font-bold text-slate-800">{{ number_format($totalHasil) }}</h3>
+                <div class="text-2xl font-black text-purple-600">{{ number_format($totalHasil) }}</div>
+                <div class="text-xs font-bold text-slate-600 mt-0.5">Siswa Sudah Mengerjakan</div>
+                <div class="text-[11px] text-slate-400">Total pengerjaan ujian</div>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition flex items-center justify-center text-xl font-bold">
+                <i class="fas fa-user-check"></i>
             </div>
         </div>
     </div>
 
-    <!-- Filter & Search Bar -->
-    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <form method="GET" action="{{ route('guru.ujian.index') }}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <!-- Search Text -->
-            <div class="md:col-span-4">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Cari Judul / Keterangan</label>
+    <!-- Search Toolbar & Table Card -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Toolbar Header - Single Row Layout -->
+        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <form method="GET" action="{{ route('guru.ujian.index') }}" class="flex items-center gap-2 flex-wrap">
                 <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
-                        <i class="fas fa-magnifying-glass text-xs"></i>
-                    </span>
-                    <input type="text" name="search" id="search-ujian" value="{{ $search }}" placeholder="Ketik kata kunci ujian..." maxlength="100" oninput="this.value = this.value.replace(/[^a-zA-Z0-9\s]/g, '')" class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-primary focus:bg-white transition">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" name="search" id="search-ujian" value="{{ $search }}" placeholder="Cari ujian..." maxlength="100"
+                           oninput="this.value = this.value.replace(/[^a-zA-Z0-9\s]/g, '')"
+                           class="pl-8 pr-8 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-primary w-44">
+                    @if($search)
+                        <a href="{{ route('guru.ujian.index', array_filter(['level' => $level, 'mapel_id' => $mapelId])) }}"
+                           title="Reset pencarian" aria-label="Reset pencarian"
+                           class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition">
+                            <i class="fas fa-xmark text-[11px]"></i>
+                        </a>
+                    @endif
                 </div>
-            </div>
-
-            <!-- Filter Level -->
-            <div class="md:col-span-3">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Tingkat Kesulitan</label>
-                <select name="level" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-primary focus:bg-white transition">
+                <button type="submit" class="inline-flex items-center gap-2 px-4 h-9 rounded-xl text-[12px] font-bold text-white shadow-sm hover:opacity-90 transition bg-primary shrink-0">
+                    <i class="fas fa-search text-[11px]"></i> Cari
+                </button>
+                <select name="level" onchange="this.form.submit()" class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-primary">
                     <option value="">Semua Level</option>
-                    <option value="mudah" {{ $level === 'mudah' ? 'selected' : '' }}><i class="fas fa-circle text-emerald-500"></i>  Mudah</option>
-                    <option value="sedang" {{ $level === 'sedang' ? 'selected' : '' }}><i class="fas fa-circle text-amber-400"></i>  Sedang</option>
-                    <option value="susah" {{ $level === 'susah' ? 'selected' : '' }}><i class="fas fa-circle text-rose-500"></i>  Susah</option>
+                    <option value="mudah" {{ $level === 'mudah' ? 'selected' : '' }}>Mudah</option>
+                    <option value="sedang" {{ $level === 'sedang' ? 'selected' : '' }}>Sedang</option>
+                    <option value="susah" {{ $level === 'susah' ? 'selected' : '' }}>Susah</option>
                 </select>
-            </div>
-
-            <!-- Filter Mapel -->
-            <div class="md:col-span-3">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Mata Pelajaran</label>
-                <select name="mapel_id" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-primary focus:bg-white transition">
+                <select name="mapel_id" onchange="this.form.submit()" class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-primary">
                     <option value="">Semua Mapel</option>
                     @foreach($mapels as $mapel)
                         <option value="{{ $mapel->id_mapel }}" {{ (string)$mapelId === (string)$mapel->id_mapel ? 'selected' : '' }}>
@@ -81,47 +78,37 @@
                         </option>
                     @endforeach
                 </select>
-            </div>
-
-            <!-- Buttons -->
-            <div class="md:col-span-2 flex items-center gap-2">
-                <button type="submit" class="flex-1 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-xl transition text-center shadow-sm">
-                    Filter
-                </button>
                 @if($search || $level || $mapelId)
-                <a href="{{ route('guru.ujian.index') }}" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold rounded-xl transition" title="Reset filter">
-                    <i class="fas fa-rotate-left"></i>
-                </a>
+                    <a href="{{ route('guru.ujian.index') }}" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold" title="Reset Filter">
+                        <i class="fas fa-rotate-left"></i>
+                    </a>
                 @endif
-            </div>
-        </form>
-    </div>
+            </form>
 
-    <!-- Table of Ujian -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-800">Daftar Ujian Online ({{ $ujians->total() }})</h2>
-            <span class="text-[11px] text-slate-400">Menampilkan {{ $ujians->firstItem() ?? 0 }} - {{ $ujians->lastItem() ?? 0 }} dari {{ $ujians->total() }}</span>
+            <a href="{{ route('guru.ujian.create') }}"
+               class="inline-flex items-center gap-2 px-4 h-9 rounded-xl text-[12px] font-bold text-white shadow-sm hover:opacity-90 transition bg-primary shrink-0">
+                <i class="fas fa-plus text-[11px]"></i> Buat Ujian Baru
+            </a>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50/70 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
+            <table class="w-full text-left text-xs text-slate-700">
+                <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200">
                     <tr>
-                        <th class="py-3.5 px-4 w-12 text-center">No</th>
-                        <th class="py-3.5 px-4">Nama / Judul Ujian</th>
-                        <th class="py-3.5 px-4">Mata Pelajaran</th>
-                        <th class="py-3.5 px-4 text-center">Tingkat Level</th>
-                        <th class="py-3.5 px-4 text-center">Jadwal &amp; Durasi</th>
-                        <th class="py-3.5 px-4 text-center">Target Siswa</th>
-                        <th class="py-3.5 px-4 text-center">Jumlah Soal</th>
-                        <th class="py-3.5 px-4 text-center">Aksi</th>
+                        <th class="py-3 px-4 w-12 text-center">No</th>
+                        <th class="py-3 px-4">Nama / Judul Ujian</th>
+                        <th class="py-3 px-4">Mata Pelajaran</th>
+                        <th class="py-3 px-4 text-center">Tingkat Level</th>
+                        <th class="py-3 px-4 text-center">Jadwal &amp; Durasi</th>
+                        <th class="py-3 px-4 text-center">Target Siswa</th>
+                        <th class="py-3 px-4 text-center">Jumlah Soal</th>
+                        <th class="py-3 px-4 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($ujians as $index => $ujian)
-                    <tr class="hover:bg-slate-50/60 transition">
-                        <td class="py-3.5 px-4 text-center text-slate-400 font-semibold">
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3 px-4 text-center font-bold text-slate-400">
                             {{ $ujians->firstItem() + $index }}
                         </td>
                         <td class="py-3.5 px-4">
