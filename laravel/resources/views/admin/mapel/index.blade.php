@@ -116,18 +116,17 @@
                                     <span>Edit</span>
                                 </button>
                                 <!-- Delete Action -->
-                                <form action="{{ route('mapel.destroy', $mapel->id_mapel) }}" method="POST"
-                                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus mata pelajaran {{ addslashes($mapel->nama_mapel) }}? Semua bab dan materi terkait dapat terpengaruh.');"
-                                      class="inline-block">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit"
-                                            title="Hapus Mata Pelajaran"
-                                            class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
-                                        <i class="fas fa-trash-can text-[11px]"></i>
-                                        <span>Hapus</span>
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        data-action="{{ route('mapel.destroy', $mapel->id_mapel) }}"
+                                        data-nama="{{ $mapel->nama_mapel }}"
+                                        data-kelas="{{ $mapel->kelas ? 'Kelas ' . $mapel->kelas->nama_kelas : '' }}"
+                                        data-bab="{{ $mapel->bab_count ?? $mapel->bab()->count() }}"
+                                        onclick="openDeleteMapelModal(this)"
+                                        title="Hapus Mata Pelajaran"
+                                        class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                                    <i class="fas fa-trash-can text-[11px]"></i>
+                                    <span>Hapus</span>
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -240,6 +239,33 @@
     </div>
 </div>
 
+{{-- Modal Konfirmasi Hapus Mapel (Admin) --}}
+<div id="hapusMapelModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4" onclick="if (event.target === this) closeDeleteMapelModal()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center">
+        <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg mx-auto mb-3.5">
+            <i class="fas fa-trash-can"></i>
+        </div>
+        <h3 class="font-bold text-sm text-slate-900">Hapus Mata Pelajaran?</h3>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            Mata pelajaran <strong id="hapusMapelNama" class="text-slate-800"></strong><span id="hapusMapelKelasWrap" class="hidden"> (<span id="hapusMapelKelas"></span>)</span> akan dihapus permanen.
+            <span id="hapusMapelInfo" class="block mt-1 text-[11px] text-slate-400"></span>
+        </p>
+
+        <form id="hapusMapelForm" action="" method="POST" class="grid grid-cols-2 gap-2.5 mt-5 text-xs">
+            @csrf
+            @method('DELETE')
+            <button type="button" onclick="closeDeleteMapelModal()"
+                    class="px-4 py-2.5 border border-slate-200 rounded-xl font-semibold text-slate-600 hover:bg-slate-50 transition">
+                Batal
+            </button>
+            <button type="submit" id="hapusMapelSubmit"
+                    class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold transition shadow-xs flex items-center justify-center gap-1.5">
+                <span>Ya, Hapus</span>
+            </button>
+        </form>
+    </div>
+</div>
+
 <script>
     const formMapel = document.getElementById('mapelModalForm');
     const modalMapel = document.getElementById('mapelModal');
@@ -247,6 +273,14 @@
     const subtitleMapel = document.getElementById('mapelModalSubtitle');
     const methodMapel = document.getElementById('mapelModalMethod');
     const submitBtnMapel = document.getElementById('mapelModalSubmit');
+
+    const modalHapusMapel = document.getElementById('hapusMapelModal');
+    const formHapusMapel = document.getElementById('hapusMapelForm');
+    const namaHapusMapel = document.getElementById('hapusMapelNama');
+    const kelasWrapHapusMapel = document.getElementById('hapusMapelKelasWrap');
+    const kelasHapusMapel = document.getElementById('hapusMapelKelas');
+    const infoHapusMapel = document.getElementById('hapusMapelInfo');
+    const submitBtnHapusMapel = document.getElementById('hapusMapelSubmit');
 
     function openMapelModal() {
         modalMapel.classList.remove('hidden');
@@ -285,5 +319,58 @@
         submitBtnMapel.innerHTML = '<i class="fas fa-save"></i> Simpan Perubahan';
         openMapelModal();
     }
+
+    function openDeleteMapelModal(button) {
+        if (!button || !modalHapusMapel || !formHapusMapel) return;
+
+        const actionUrl = button.dataset.action || '';
+        const nama = button.dataset.nama || 'ini';
+        const kelas = button.dataset.kelas || '';
+        const babCount = parseInt(button.dataset.bab || '0', 10);
+
+        formHapusMapel.action = actionUrl;
+        namaHapusMapel.textContent = nama;
+
+        if (kelas) {
+            kelasHapusMapel.textContent = kelas;
+            kelasWrapHapusMapel.classList.remove('hidden');
+        } else {
+            kelasHapusMapel.textContent = '';
+            kelasWrapHapusMapel.classList.add('hidden');
+        }
+
+        if (babCount > 0) {
+            infoHapusMapel.textContent = `Terdapat ${babCount} bab terkait yang juga akan terpengaruh.`;
+        } else {
+            infoHapusMapel.textContent = 'Data yang dihapus tidak dapat dikembalikan.';
+        }
+
+        submitBtnHapusMapel.disabled = false;
+        submitBtnHapusMapel.innerHTML = '<span>Ya, Hapus</span>';
+
+        modalHapusMapel.classList.remove('hidden');
+        modalHapusMapel.classList.add('flex');
+    }
+
+    function closeDeleteMapelModal() {
+        if (!modalHapusMapel) return;
+        modalHapusMapel.classList.add('hidden');
+        modalHapusMapel.classList.remove('flex');
+    }
+
+    if (formHapusMapel) {
+        formHapusMapel.addEventListener('submit', function() {
+            if (submitBtnHapusMapel) {
+                submitBtnHapusMapel.disabled = true;
+                submitBtnHapusMapel.innerHTML = '<i class="fas fa-spinner fa-spin text-[11px]"></i><span>Menghapus...</span>';
+            }
+        });
+    }
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && modalHapusMapel && !modalHapusMapel.classList.contains('hidden')) {
+            closeDeleteMapelModal();
+        }
+    });
 </script>
 @endsection
