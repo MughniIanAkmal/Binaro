@@ -49,7 +49,17 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 self-end sm:self-center">
+                <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
+                    <!-- Pilih Semester Bab (Ganjil / Genap) -->
+                    <form action="{{ route('guru.materi.bab.semester', $bab->id_bab) }}" method="POST" class="inline">
+                        @csrf
+                        @method('PATCH')
+                        <select name="semester" onchange="this.form.submit()" aria-label="Semester {{ $bab->nama_bab }}" title="Semester bab ini di aplikasi siswa" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer">
+                            <option value="1" {{ (int) ($bab->semester ?? 1) === 1 ? 'selected' : '' }}>Semester Ganjil</option>
+                            <option value="2" {{ (int) ($bab->semester ?? 1) === 2 ? 'selected' : '' }}>Semester Genap</option>
+                        </select>
+                    </form>
+
                     <!-- Tombol Kunci / Buka Akses Bab untuk Siswa -->
                     <form action="{{ route('guru.materi.toggle-lock.bab', $bab->id_bab) }}" method="POST" class="inline">
                         @csrf

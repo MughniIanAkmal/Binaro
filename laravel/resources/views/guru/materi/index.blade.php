@@ -372,8 +372,8 @@ function validateIndexVideoUrl(input, silent = false) {
 function validateIndexExcel(input) {
     if (!input || !input.files || !input.files[0]) return true;
     const name = input.files[0].name.toLowerCase();
-    if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
-        alert('Format file ditolak!\n\nBagian kuis HANYA menerima format Excel (.xlsx atau .xls).');
+    if (!name.endsWith('.xlsx') && !name.endsWith('.xls') && !name.endsWith('.csv')) {
+        alert('Format file ditolak!\n\nBagian kuis HANYA menerima format Excel/CSV (.xlsx, .xls, atau .csv).');
         input.value = '';
         return false;
     }

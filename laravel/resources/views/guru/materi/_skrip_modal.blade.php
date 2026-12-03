@@ -86,6 +86,9 @@
         switchActionTab(mode);
         if (mode === 'tambah') {
             setTambahTarget(target);
+            if (target === 'materi' && typeof window.syncTambahMateriInputs === 'function') {
+                window.syncTambahMateriInputs();
+            }
 
             if (prefill.locked) {
                 // Sembunyikan Target Selector & Mode Switcher agar guru fokus

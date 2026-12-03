@@ -37,6 +37,7 @@ class MateriValidationAndExcelTest extends TestCase
         $this->mapel = MataPelajaran::create([
             'nama_mapel' => 'Bahasa & Sains Terpadu',
         ]);
+        $this->guru->mapel()->attach($this->mapel->id_mapel);
 
         $this->bab = Bab::create([
             'id_mapel' => $this->mapel->id_mapel,
@@ -51,8 +52,6 @@ class MateriValidationAndExcelTest extends TestCase
 
     public function test_manual_quiz_creation_does_not_depend_on_missing_student_web_route()
     {
-        $this->guru->mapel()->attach($this->mapel->id_mapel);
-
         $response = $this->withSession([
             'user_id' => $this->guru->id_guru,
             'user_type' => 'guru',

@@ -44,7 +44,7 @@ class MataPelajaranController extends ApiController
             $babTotal = $m->bab_count;
             $babRentang = $babTotal > 0 ? "Bab 1 - {$babTotal}" : 'Belum Ada Bab';
 
-            $progData = app(DashboardController::class)->calculateMapelProgress($m->id_mapel, $siswaId);
+            $progData = app(DashboardController::class)->calculateMapelProgress($m->id_mapel, $siswaId, $semesterAktif);
             $progress = $progData['progress'];
 
             if (str_contains($lower, 'matematika')) {

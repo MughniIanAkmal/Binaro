@@ -21,6 +21,7 @@ class UjianPage extends StatefulWidget {
 
 class _UjianPageState extends State<UjianPage> {
   bool _isLoading = true;
+  bool _hasError = false;
   int _activeTab = 0; // 0 = Tersedia, 1 = Selesai
 
   Map<String, dynamic> _banner = {
@@ -48,6 +49,7 @@ class _UjianPageState extends State<UjianPage> {
 
     if (data != null) {
       setState(() {
+        _hasError = false;
         _banner = Map<String, dynamic>.from(data['banner'] ?? _banner);
         _tersediaCount = data['tersedia_count'] ?? 0;
         _selesaiCount = data['selesai_count'] ?? 0;
@@ -65,6 +67,7 @@ class _UjianPageState extends State<UjianPage> {
       });
     } else {
       setState(() {
+        _hasError = true;
         _isLoading = false;
       });
     }
@@ -111,9 +114,11 @@ class _UjianPageState extends State<UjianPage> {
                             if (_activeTab == 0) ...[
                               if (_ujianTersediaList.isEmpty)
                                 _buildEmptyState(
-                                  icon: Icons.assignment_outlined,
-                                  title: 'Belum Ada Ujian Tersedia',
-                                  subtitle: 'Guru belum mengunggah jadwal ujian online untuk kelasmu saat ini.',
+                                  icon: _hasError ? Icons.cloud_off_rounded : Icons.assignment_outlined,
+                                  title: _hasError ? 'Gagal Memuat Daftar Ujian' : 'Belum Ada Ujian Tersedia',
+                                  subtitle: _hasError
+                                      ? 'Tidak dapat terhubung ke server. Tarik halaman ke bawah untuk mencoba lagi.'
+                                      : 'Guru belum mengunggah jadwal ujian online untuk kelasmu saat ini.',
                                 )
                               else
                                 ..._ujianTersediaList.map((exam) => _buildTersediaCard(exam)),
@@ -617,7 +622,7 @@ class _UjianPageState extends State<UjianPage> {
     final String tanggal = exam['tanggal'] ?? '';
     final String keterangan = exam['keterangan'] ?? 'Selesai';
     final bool isPublished = exam['is_published'] == true;
-    final int? nilai = exam['nilai'];
+    final int? nilai = (exam['nilai'] as num?)?.toInt();
     final String badgeNilai = isPublished ? '★ ${nilai ?? 0}' : 'Menunggu Nilai';
     final Color badgeBgColor = isPublished ? AppColors.accent : AppColors.primaryLight;
     final Color badgeTextColor = isPublished ? Colors.white : AppColors.primary;

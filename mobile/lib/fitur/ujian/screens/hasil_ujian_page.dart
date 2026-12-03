@@ -41,11 +41,11 @@ class _HasilUjianPageState extends State<HasilUjianPage> {
   @override
   Widget build(BuildContext context) {
     final bool isPublished = _resultData['is_published'] == true;
-    final String namaSiswa = _resultData['nama_siswa'] ?? widget.user?['nama_siswa'] ?? widget.user?['nm_siswa'] ?? 'Siswa';
-    final int nilai = (_resultData['nilai_akhir'] ?? 0) as int;
-    final int benar = (_resultData['jumlah_benar'] ?? 0) as int;
-    final int salah = (_resultData['jumlah_salah'] ?? 0) as int;
-    final int menit = (_resultData['durasi_menit'] ?? 0) as int;
+    final String namaSiswa = _resultData['nm_siswa'] ?? _resultData['nama_siswa'] ?? widget.user?['nm_siswa'] ?? widget.user?['nama_siswa'] ?? 'Siswa';
+    final int nilai = (_resultData['nilai_akhir'] as num?)?.toInt() ?? 0;
+    final int benar = (_resultData['jumlah_benar'] as num?)?.toInt() ?? 0;
+    final int salah = (_resultData['jumlah_salah'] as num?)?.toInt() ?? 0;
+    final int menit = (_resultData['durasi_menit'] as num?)?.toInt() ?? 0;
     final String statusTeks = _resultData['status_teks'] ?? (nilai >= 75 ? 'Lulus KKM' : 'Perlu Remedial');
     final String labelKkm = _resultData['label_kkm'] ?? (nilai >= 75 ? 'LULUS KKM (Target: 75)' : 'BELUM LULUS (Target: 75)');
     final Map<String, dynamic> mapel = _resultData['mapel'] != null && _resultData['mapel'] is Map

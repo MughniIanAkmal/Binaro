@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Siswa;
 use App\Http\Controllers\Api\ApiController;
 use App\Models\HasilKuisSiswa;
 use App\Models\Quiz;
+use App\Models\Siswa;
 use Illuminate\Http\Request;
 
 class UjianController extends ApiController
@@ -16,7 +17,24 @@ class UjianController extends ApiController
             return $this->error('User tidak terautentikasi', 401);
         }
 
+        $siswa = Siswa::find($siswaId);
+        $idKelasSiswa = $siswa?->id_kelas;
+
         $allQuizzes = Quiz::whereNull('id_sub_bab')
+            ->where(function ($query) use ($siswaId) {
+                $query->whereNull('target_tipe')
+                    ->orWhere('target_tipe', '!=', 'pilihan')
+                    ->orWhereHas('targetSiswa', fn ($q) => $q->where('siswa.id_siswa', $siswaId));
+            })
+            ->when($idKelasSiswa, function ($query) use ($idKelasSiswa) {
+                $query->where(function ($q) use ($idKelasSiswa) {
+                    $q->where('target_tipe', 'pilihan')
+                        ->orWhereNull('id_mapel')
+                        ->orWhereHas('mataPelajaran', function ($m) use ($idKelasSiswa) {
+                            $m->whereNull('id_kelas')->orWhere('id_kelas', $idKelasSiswa);
+                        });
+                });
+            })
             ->with(['mataPelajaran', 'guru', 'soal',
                 'hasilSiswa' => function ($q) use ($siswaId) {
                     if ($siswaId) {
@@ -33,6 +51,10 @@ class UjianController extends ApiController
             $mapelNama = $q->mataPelajaran?->nama_mapel ?? 'Umum';
             $soalCount = $q->soal->count();
 
+            $hasPg = $q->soal->contains(fn ($s) => ($s->tipe_soal ?: 'pilihan_ganda') !== 'essay');
+            $hasEssay = $q->soal->contains(fn ($s) => $s->tipe_soal === 'essay');
+            $tipeSoalLabel = ($hasPg && $hasEssay) ? 'PG & Essay' : ($hasEssay ? 'Essay' : 'Pilihan Ganda');
+
             if (! $hasil) {
                 $jadwalInfo = $this->formatJadwalTersedia($q, $soalCount);
                 $ujianTersedia[] = [
@@ -43,7 +65,7 @@ class UjianController extends ApiController
                     'guru' => $q->guru?->nama_guru ?? 'Guru Pengampu',
                     'durasi_menit' => $q->durasi_menit ?? 60,
                     'total_soal' => $soalCount,
-                    'tipe_soal' => 'Pilihan Ganda',
+                    'tipe_soal' => $tipeSoalLabel,
                     'badge_mapel' => $mapelNama,
                     'waktu_mulai' => $q->waktu_mulai?->toIso8601String(),
                     'waktu_selesai' => $q->waktu_selesai?->toIso8601String(),
@@ -83,7 +105,7 @@ class UjianController extends ApiController
                 'id_quiz' => $latestHasil->id_quiz,
                 'mapel' => $latestHasil->quiz->mataPelajaran?->nama_mapel ?? 'Umum',
                 'judul' => $latestHasil->quiz->judul_quiz,
-                'tanggal' => $latestHasil->created_at?->format('d M') ?? ''.' • Selesai',
+                'tanggal' => ($latestHasil->created_at?->format('d M') ?? 'Baru saja').' • Selesai',
                 'nilai' => $nilaiAkhir,
                 'badge' => "{$nilaiAkhir} – ".($nilaiAkhir >= 75 ? 'Lulus' : 'Remedial'),
             ];
@@ -128,19 +150,21 @@ class UjianController extends ApiController
             ? 'Batas akhir pengerjaan: '.$quiz->waktu_selesai->translatedFormat('d M Y, H:i').' WIB'
             : 'Ada kendala saat membuka soal? Beritahu guru pengawasmu';
 
-        return $this->success([
-            'id_quiz' => (int) $quiz->id_quiz,
-            'kategori_badge' => strtoupper($quiz->tingkat_level ?? 'Ujian Online'),
-            'judul_quiz' => $quiz->judul_quiz,
-            'guru' => $quiz->guru?->nama_guru ?? 'Guru Pengampu',
-            'waktu_mulai' => $quiz->waktu_mulai?->toIso8601String(),
-            'waktu_selesai' => $quiz->waktu_selesai?->toIso8601String(),
-            'ringkasan' => [
-                'waktu_menit' => $quiz->durasi_menit ?? 60,
-                'total_soal' => $quiz->soal->count(),
-                'target_kkm' => 75,
-                'koreksi' => 'Otomatis',
-            ],
+            $hasEssay = $quiz->soal->contains(fn ($s) => $s->tipe_soal === 'essay');
+
+            return $this->success([
+                'id_quiz' => (int) $quiz->id_quiz,
+                'kategori_badge' => strtoupper($quiz->tingkat_level ?? 'Ujian Online'),
+                'judul_quiz' => $quiz->judul_quiz,
+                'guru' => $quiz->guru?->nama_guru ?? 'Guru Pengampu',
+                'waktu_mulai' => $quiz->waktu_mulai?->toIso8601String(),
+                'waktu_selesai' => $quiz->waktu_selesai?->toIso8601String(),
+                'ringkasan' => [
+                    'waktu_menit' => $quiz->durasi_menit ?? 60,
+                    'total_soal' => $quiz->soal->count(),
+                    'target_kkm' => 75,
+                    'koreksi' => $hasEssay ? 'PG Otomatis + Essay Manual' : 'Otomatis',
+                ],
             'petunjuk_pengerjaan' => [
                 ['nomor' => 1, 'warna' => 'blue', 'teks' => 'Berdoa sebelum mulai.'],
                 ['nomor' => 2, 'warna' => 'orange', 'teks' => 'Pilih salah satu jawaban A, B, C, atau D.'],

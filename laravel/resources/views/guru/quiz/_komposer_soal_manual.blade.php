@@ -309,6 +309,12 @@
         const form = document.getElementById('komposer-soal-' + ck).closest('form');
         if (form) {
             form.addEventListener('submit', event => {
+                const komposerSection = document.getElementById('komposer-soal-' + ck);
+                const jumlahInput = kEl(ck, 'jumlah-soal');
+                if (!komposerSection || jumlahInput?.disabled || komposerSection.closest('.hidden')) {
+                    return;
+                }
+
                 const cards = Array.from(container.querySelectorAll('.question-card'));
                 const target = Number(kEl(ck, 'total-poin').value || 0);
                 const sum = cards.reduce((t, card) => t + Number(card.querySelector('.question-points').value || 0), 0);
@@ -339,6 +345,9 @@
 
         if (autoApply) {
             komposerTerapkan(ck);
+        }
+        if (typeof window.syncTambahMateriInputs === 'function') {
+            window.syncTambahMateriInputs();
         }
     };
     window.komposerInit = komposerInit;

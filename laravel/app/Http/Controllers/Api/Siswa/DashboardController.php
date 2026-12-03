@@ -145,9 +145,12 @@ class DashboardController extends ApiController
      * Hitung progress kuis siswa per mata pelajaran berdasarkan bab yang terbuka (unlocked).
      * Public karena dipanggil lintas controller dari Api\Siswa\MapelController.
      */
-    public function calculateMapelProgress(int $idMapel, int $idSiswa): array
+    public function calculateMapelProgress(int $idMapel, int $idSiswa, ?int $semester = null): array
     {
         $unlockedBabsQuery = Bab::where('id_mapel', $idMapel);
+        if ($semester !== null && Schema::hasColumn('bab', 'semester')) {
+            $unlockedBabsQuery->where('semester', $semester);
+        }
         if (Schema::hasColumn('bab', 'is_locked')) {
             $unlockedBabsQuery->where('is_locked', false);
         }

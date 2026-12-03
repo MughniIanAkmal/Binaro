@@ -46,30 +46,89 @@
                 btn.className = 'py-2.5 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:border-primary transition text-center flex flex-col items-center gap-1';
             }
         });
+        if (target === 'materi') {
+            syncTambahMateriInputs();
+        }
     }
+
+    // Sinkronkan visibilitas dan status disabled/required form Tambah Materi
+    // agar input required yang tersembunyi tidak memblokir submit HTML5.
+    function syncTambahMateriInputs() {
+        const form = document.getElementById('form-tambah-materi');
+        if (!form) return;
+
+        const checkedTipe = form.querySelector('input[name="tipe_materi"]:checked');
+        const tipe = checkedTipe ? checkedTipe.value : 'video';
+
+        const videoPanel = document.getElementById('tambah-input-video');
+        const docPanel = document.getElementById('tambah-input-dokumen');
+        const kuisPanel = document.getElementById('tambah-input-kuis');
+        if (videoPanel) videoPanel.classList.toggle('hidden', tipe !== 'video');
+        if (docPanel) docPanel.classList.toggle('hidden', tipe !== 'dokumen');
+        if (kuisPanel) kuisPanel.classList.toggle('hidden', tipe !== 'kuis');
+
+        const urlVideoInput = document.getElementById('tambah-url-video');
+        if (urlVideoInput) urlVideoInput.disabled = (tipe !== 'video');
+
+        const filePdfInput = document.getElementById('tambah-file-pdf');
+        if (filePdfInput) filePdfInput.disabled = (tipe !== 'dokumen');
+
+        const metodeRadios = form.querySelectorAll('input[name="metode_kuis"]');
+        metodeRadios.forEach(radio => {
+            radio.disabled = (tipe !== 'kuis');
+        });
+
+        const checkedMetode = form.querySelector('input[name="metode_kuis"]:checked');
+        const metode = checkedMetode ? checkedMetode.value : 'manual';
+        toggleMetodeKuis(metode, tipe);
+    }
+    window.syncTambahMateriInputs = syncTambahMateriInputs;
 
     // Toggle Tipe Input in Tambah Form
     function toggleTipeInput(prefix, tipe) {
+        if (prefix === 'tambah') {
+            syncTambahMateriInputs();
+            return;
+        }
         document.getElementById(prefix + '-input-video').classList.toggle('hidden', tipe !== 'video');
         document.getElementById(prefix + '-input-dokumen').classList.toggle('hidden', tipe !== 'dokumen');
         document.getElementById(prefix + '-input-kuis').classList.toggle('hidden', tipe !== 'kuis');
     }
 
-    function toggleMetodeKuis(metode) {
+    function toggleMetodeKuis(metode, tipeOverride = null) {
+        const form = document.getElementById('form-tambah-materi');
+        const checkedTipe = form ? form.querySelector('input[name="tipe_materi"]:checked') : null;
+        const activeTipe = tipeOverride ?? (checkedTipe ? checkedTipe.value : 'video');
+        const isKuisAktif = activeTipe === 'kuis';
+
         const importPanel = document.getElementById('tambah-import-kuis');
         const manualPanel = document.getElementById('tambah-soal-manual');
         const fileInput = document.getElementById('tambah-file-excel');
-        importPanel.classList.toggle('hidden', metode !== 'import');
-        fileInput.required = metode === 'import';
+
+        const isImportAktif = isKuisAktif && metode === 'import';
+        const isManualAktif = isKuisAktif && metode === 'manual';
+
+        if (importPanel) importPanel.classList.toggle('hidden', !isImportAktif);
+        if (fileInput) {
+            fileInput.disabled = !isImportAktif;
+            fileInput.required = isImportAktif;
+        }
         if (manualPanel) {
-            manualPanel.classList.toggle('hidden', metode !== 'manual');
-            // Matikan input komposer saat manual disembunyikan agar tidak ikut
-            // divalidasi/dikirim saat mode import dipilih.
+            manualPanel.classList.toggle('hidden', !isManualAktif);
+            // Matikan input komposer saat tidak aktif agar tidak ikut
+            // divalidasi/dikirim saat memilih Video, PDF, atau mode Import.
             manualPanel.querySelectorAll('input, textarea, select').forEach(el => {
-                el.disabled = metode !== 'manual';
+                el.disabled = !isManualAktif;
             });
+            if (isManualAktif && typeof window.komposerToggleTipe === 'function') {
+                manualPanel.querySelectorAll('.question-card').forEach(card => {
+                    window.komposerToggleTipe('tambah', card);
+                });
+            }
         }
     }
+
+    document.addEventListener('DOMContentLoaded', syncTambahMateriInputs);
 
     // Cascading Dropdown Handlers
     async function loadBabsForSelect(idMapel, targetSelectId, resetSubBabId = null, resetMateriId = null) {

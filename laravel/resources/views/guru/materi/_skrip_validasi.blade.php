@@ -108,13 +108,39 @@
 
         if (tipe === 'video') {
             const vInput = isEdit ? document.getElementById('edit-new-video-url') : document.getElementById('tambah-url-video');
+            if (!isEdit && (!vInput || !vInput.value.trim())) {
+                alert('URL Video wajib diisi jika memilih tipe materi Video.');
+                vInput?.focus();
+                return false;
+            }
             if (vInput && vInput.value.trim()) {
                 if (!validateVideoUrlInput(vInput)) return false;
             }
         }
 
+        if (tipe === 'dokumen' && !isEdit) {
+            const pInput = document.getElementById('tambah-file-pdf');
+            if (!pInput || !pInput.files || !pInput.files[0]) {
+                alert('File dokumen PDF wajib diunggah jika memilih tipe Dokumen.');
+                pInput?.focus();
+                return false;
+            }
+            if (!pInput.files[0].name.toLowerCase().endsWith('.pdf')) {
+                alert('Berkas dokumen wajib berformat PDF (.pdf).');
+                pInput.value = '';
+                pInput.focus();
+                return false;
+            }
+        }
+
         if (tipe === 'kuis') {
+            const checkedMetode = !isEdit ? form.querySelector('input[name="metode_kuis"]:checked') : null;
             const xInput = isEdit ? document.getElementById('edit-file-excel') : document.getElementById('tambah-file-excel');
+            if (!isEdit && checkedMetode?.value === 'import' && (!xInput || !xInput.files || !xInput.files[0])) {
+                alert('Pilih file Excel atau CSV untuk mengimpor soal.');
+                xInput?.focus();
+                return false;
+            }
             if (xInput && xInput.files && xInput.files[0]) {
                 if (!validateExcelFileOnly(xInput)) return false;
             }
