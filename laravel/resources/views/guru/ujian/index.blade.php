@@ -241,13 +241,16 @@
                                 <a href="{{ route('guru.ujian.edit', $ujian->id_quiz) }}" class="p-1.5 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 transition" title="Edit Ujian">
                                     <i class="fas fa-pen-to-square"></i>
                                 </a>
-                                <form action="{{ route('guru.ujian.destroy', $ujian->id_quiz) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus ujian \'{{ $ujian->judul_quiz }}\'? Seluruh soal dan data terkait akan ikut terhapus.')" class="inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="p-1.5 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Hapus Ujian">
-                                        <i class="fas fa-trash-can"></i>
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        data-action="{{ route('guru.ujian.destroy', $ujian->id_quiz) }}"
+                                        data-nama="{{ $ujian->judul_quiz }}"
+                                        data-mapel="{{ $ujian->mataPelajaran->nama_mapel ?? '' }}"
+                                        data-soal="{{ $ujian->soal_count ?? 0 }}"
+                                        onclick="openDeleteUjianModal(this)"
+                                        class="p-1.5 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition"
+                                        title="Hapus Ujian">
+                                    <i class="fas fa-trash-can"></i>
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -276,4 +279,95 @@
         @endif
     </div>
 </div>
+
+{{-- Modal Konfirmasi Hapus Ujian Online --}}
+<div id="hapusUjianModal" class="fixed inset-0 hidden items-center justify-center bg-slate-900/50 z-50 p-4 md:p-6" onclick="if (event.target === this) closeDeleteUjianModal()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center" role="dialog" aria-modal="true" aria-labelledby="hapusUjianTitle">
+        <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg mx-auto mb-3.5">
+            <i class="fas fa-trash-can"></i>
+        </div>
+        <h3 id="hapusUjianTitle" class="font-extrabold text-base text-slate-900">Hapus Ujian Online?</h3>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            Ujian <strong id="hapusUjianNama" class="text-slate-800"></strong><span id="hapusUjianMapelWrap" class="hidden"> (<span id="hapusUjianMapel"></span>)</span> akan dihapus permanen.
+            <span id="hapusUjianInfo" class="block mt-1 text-[11px] text-slate-400"></span>
+        </p>
+
+        <form id="hapusUjianForm" action="" method="POST" class="grid grid-cols-2 gap-2.5 mt-5 pt-4 border-t border-line">
+            @csrf
+            @method('DELETE')
+            <button type="button" onclick="closeDeleteUjianModal()"
+                    class="inline-flex items-center justify-center px-4 h-10 rounded-xl text-[12px] font-bold text-slate-700 bg-white border border-line hover:bg-slate-50 transition">
+                Batal
+            </button>
+            <button type="submit" id="hapusUjianSubmit"
+                    class="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl text-[12px] font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm">
+                <span>Ya, Hapus</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function openDeleteUjianModal(button) {
+    const modal = document.getElementById('hapusUjianModal');
+    const form = document.getElementById('hapusUjianForm');
+    const namaEl = document.getElementById('hapusUjianNama');
+    const mapelWrap = document.getElementById('hapusUjianMapelWrap');
+    const mapelEl = document.getElementById('hapusUjianMapel');
+    const infoEl = document.getElementById('hapusUjianInfo');
+    const submitBtn = document.getElementById('hapusUjianSubmit');
+    if (!button || !modal || !form) return;
+
+    form.action = button.dataset.action || '';
+    namaEl.textContent = button.dataset.nama || 'ini';
+
+    const mapel = button.dataset.mapel || '';
+    if (mapel) {
+        mapelEl.textContent = mapel;
+        mapelWrap.classList.remove('hidden');
+    } else {
+        mapelEl.textContent = '';
+        mapelWrap.classList.add('hidden');
+    }
+
+    const soalCount = parseInt(button.dataset.soal || '0', 10);
+    if (soalCount > 0) {
+        infoEl.textContent = `Sebanyak ${soalCount} soal dan data terkait akan ikut terhapus.`;
+    } else {
+        infoEl.textContent = 'Data yang dihapus tidak dapat dikembalikan.';
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Ya, Hapus</span>';
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeDeleteUjianModal() {
+    const modal = document.getElementById('hapusUjianModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+document.getElementById('hapusUjianForm') && document.getElementById('hapusUjianForm').addEventListener('submit', function() {
+    const submitBtn = document.getElementById('hapusUjianSubmit');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin text-[11px]"></i><span>Menghapus...</span>';
+    }
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('hapusUjianModal');
+        if (modal && !modal.classList.contains('hidden')) {
+            closeDeleteUjianModal();
+        }
+    }
+});
+</script>
 @endsection

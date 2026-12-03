@@ -27,9 +27,66 @@ document.addEventListener('click', function(e) {
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
         const modal = document.getElementById('modal-create-pr');
-        if (!modal.classList.contains('hidden')) {
+        if (modal && !modal.classList.contains('hidden')) {
             closeCreateModal();
         }
+        const hapusPrModal = document.getElementById('hapusPrModal');
+        if (hapusPrModal && !hapusPrModal.classList.contains('hidden')) {
+            closeDeletePrModal();
+        }
+    }
+});
+
+function openDeletePrModal(button) {
+    const modal = document.getElementById('hapusPrModal');
+    const form = document.getElementById('hapusPrForm');
+    const namaEl = document.getElementById('hapusPrNama');
+    const mapelWrap = document.getElementById('hapusPrMapelWrap');
+    const mapelEl = document.getElementById('hapusPrMapel');
+    const infoEl = document.getElementById('hapusPrInfo');
+    const submitBtn = document.getElementById('hapusPrSubmit');
+    if (!button || !modal || !form) return;
+
+    form.action = button.dataset.action || '';
+    namaEl.textContent = button.dataset.nama || 'ini';
+
+    const mapel = button.dataset.mapel || '';
+    if (mapel) {
+        mapelEl.textContent = mapel;
+        mapelWrap.classList.remove('hidden');
+    } else {
+        mapelEl.textContent = '';
+        mapelWrap.classList.add('hidden');
+    }
+
+    const notifCount = parseInt(button.dataset.notifikasi || '0', 10);
+    if (notifCount > 0) {
+        infoEl.textContent = `Sebanyak ${notifCount} notifikasi siswa terkait juga akan ikut terhapus.`;
+    } else {
+        infoEl.textContent = 'Data yang dihapus tidak dapat dikembalikan.';
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Ya, Hapus</span>';
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeDeletePrModal() {
+    const modal = document.getElementById('hapusPrModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+document.getElementById('hapusPrForm') && document.getElementById('hapusPrForm').addEventListener('submit', function() {
+    const submitBtn = document.getElementById('hapusPrSubmit');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin text-[11px]"></i><span>Menghapus...</span>';
     }
 });
 

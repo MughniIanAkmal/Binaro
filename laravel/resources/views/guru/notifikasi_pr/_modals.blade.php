@@ -275,3 +275,30 @@
         </div>
     </div>
 </div>
+
+<!-- MODAL 4: KONFIRMASI HAPUS PR -->
+<div id="hapusPrModal" class="fixed inset-0 hidden items-center justify-center bg-slate-900/50 z-50 p-4 md:p-6" onclick="if (event.target === this) closeDeletePrModal()">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center" role="dialog" aria-modal="true" aria-labelledby="hapusPrTitle">
+        <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg mx-auto mb-3.5">
+            <i class="fas fa-trash-can"></i>
+        </div>
+        <h3 id="hapusPrTitle" class="font-extrabold text-base text-slate-900">Hapus Pekerjaan Rumah?</h3>
+        <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            Pekerjaan rumah <strong id="hapusPrNama" class="text-slate-800"></strong><span id="hapusPrMapelWrap" class="hidden"> (<span id="hapusPrMapel"></span>)</span> akan dihapus permanen.
+            <span id="hapusPrInfo" class="block mt-1 text-[11px] text-slate-400"></span>
+        </p>
+
+        <form id="hapusPrForm" action="" method="POST" class="grid grid-cols-2 gap-2.5 mt-5 pt-4 border-t border-line">
+            @csrf
+            @method('DELETE')
+            <button type="button" onclick="closeDeletePrModal()"
+                    class="inline-flex items-center justify-center px-4 h-10 rounded-xl text-[12px] font-bold text-slate-700 bg-white border border-line hover:bg-slate-50 transition">
+                Batal
+            </button>
+            <button type="submit" id="hapusPrSubmit"
+                    class="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl text-[12px] font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-sm">
+                <span>Ya, Hapus</span>
+            </button>
+        </form>
+    </div>
+</div>

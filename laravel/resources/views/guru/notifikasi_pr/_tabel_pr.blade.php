@@ -84,14 +84,16 @@
                                     <i class="fas fa-pen-to-square text-xs"></i>
                                 </a>
                                 <!-- Delete -->
-                                <form action="{{ route('guru.notifikasi_pr.destroy', $pr->id_pr) }}" method="POST"
-                                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus PR \'{{ addslashes($pr->nama_pr) }}\'? Seluruh notifikasi yang terkirim untuk PR ini juga akan dihapus.')" class="inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition" title="Hapus PR">
-                                        <i class="fas fa-trash-can text-xs"></i>
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        data-action="{{ route('guru.notifikasi_pr.destroy', $pr->id_pr) }}"
+                                        data-nama="{{ $pr->nama_pr }}"
+                                        data-mapel="{{ $pr->mataPelajaran->nama_mapel ?? '' }}"
+                                        data-notifikasi="{{ $pr->notifikasi_count ?? 0 }}"
+                                        onclick="openDeletePrModal(this)"
+                                        class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition"
+                                        title="Hapus PR">
+                                    <i class="fas fa-trash-can text-xs"></i>
+                                </button>
                             </div>
                         </td>
                     </tr>
