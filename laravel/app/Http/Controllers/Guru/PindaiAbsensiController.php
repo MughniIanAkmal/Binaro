@@ -446,6 +446,16 @@ class PindaiAbsensiController extends Controller
             ], 404);
         }
 
+        if ($hasil['hasil'] === 'diluar_jam') {
+            return response()->json([
+                'status' => 'diluar_jam',
+                'success' => false,
+                'message' => $hasil['message'],
+                'batas_tutup' => $hasil['batas_tutup'] ?? null,
+                'jam' => $hasil['jam'] ?? null,
+            ], 422);
+        }
+
         if ($hasil['hasil'] === 'duplikat') {
             return response()->json([
                 'status' => 'duplikat',

@@ -89,23 +89,74 @@ class AbsensiScanFlowTest extends TestCase
         ]);
     }
 
-    public function test_scan_web_setelah_batas_tutup_tercatat_terlambat(): void
+    public function test_scan_web_setelah_batas_tutup_ditolak_dan_tidak_menulis_absen(): void
     {
         $this->travelTo(now()->setTime(13, 0));
 
         $response = $this->sebagaiGuru()
             ->postJson('/guru/absen/scan', ['kode' => $this->kode, 'metode' => 'scan']);
 
-        $response->assertOk()->assertJsonPath('statusAbsen', 'Terlambat');
+        // Setelah jam tutup sekolah (default 12:00) scan harus ditolak,
+        // tidak dicatat sebagai "Terlambat" lagi.
+        $response->assertStatus(422)
+            ->assertJsonPath('status', 'diluar_jam')
+            ->assertJsonPath('success', false);
+
+        $this->assertStringContainsString('jam tutup sekolah', $response->json('message'));
+        $this->assertDatabaseCount('absen', 0);
+    }
+
+    public function test_scan_web_pada_batas_tutup_exact_masih_diterima(): void
+    {
+        // Tepat di batas_tutup masih dianggap "open" — sama dengan aturan
+        // keteranganWaktu yang memakai > (strict), bukan >=.
+        $this->travelTo(now()->setTime(12, 0));
+
+        $response = $this->sebagaiGuru()
+            ->postJson('/guru/absen/scan', ['kode' => $this->kode, 'metode' => 'scan']);
+
+        $response->assertOk()->assertJsonPath('status', 'ok');
+        $this->assertDatabaseHas('absen', [
+            'id_siswa' => $this->siswa->id_siswa,
+            'status' => 'Hadir',
+        ]);
+    }
+
+    public function test_scan_web_setelah_batas_tutup_tidak_menaikkan_alpa_menjadi_hadir(): void
+    {
+        $this->travelTo(now()->setTime(7, 30));
+
+        Absen::create([
+            'id_guru' => $this->guru->id_guru,
+            'id_siswa' => $this->siswa->id_siswa,
+            'status' => 'Alpa',
+            'metode' => 'manual_guru',
+            'keterangan' => 'Alpha otomatis - tanpa keterangan',
+            'waktu_absen' => now(),
+            'tanggal' => today()->toDateString(),
+        ]);
+
+        // Lompat ke waktu setelah jam tutup sekolah — scan harus ditolak,
+        // tidak boleh memutakhirkan Alpa menjadi Hadir.
+        $this->travelTo(now()->setTime(13, 0));
+
+        $response = $this->sebagaiGuru()
+            ->postJson('/guru/absen/scan', ['kode' => $this->kode]);
+
+        $response->assertStatus(422)->assertJsonPath('status', 'diluar_jam');
 
         $this->assertDatabaseHas('absen', [
             'id_siswa' => $this->siswa->id_siswa,
-            'keterangan' => 'Terlambat',
+            'status' => 'Alpa',
         ]);
     }
 
     public function test_scan_duplikat_dalam_hari_yang_sama_ditolak(): void
     {
+        // Waktu harus sebelum batas_tutup (12:00) agar scan pertama diterima
+        // — uji ini mengecek alur duplikat, bukan alur penolakan jam tutup.
+        $this->travelTo(now()->setTime(7, 30));
+
         $this->sebagaiGuru()->postJson('/guru/absen/scan', ['kode' => $this->kode]);
 
         $response = $this->sebagaiGuru()->postJson('/guru/absen/scan', ['kode' => $this->kode]);
@@ -143,7 +194,8 @@ class AbsensiScanFlowTest extends TestCase
 
     public function test_api_guru_scan_qr_mencatat_keterangan_waktu(): void
     {
-        $this->travelTo(now()->setTime(13, 0));
+        // Sebelum batas_tutup default 12:00 -> Tepat Waktu.
+        $this->travelTo(now()->setTime(7, 30));
 
         $response = $this->actingAs($this->guru, 'sanctum')
             ->withSession(['user_id' => $this->guru->id_guru, 'user_type' => 'guru'])
@@ -152,13 +204,29 @@ class AbsensiScanFlowTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.status', 'Hadir')
-            ->assertJsonPath('data.keterangan', 'Terlambat');
+            ->assertJsonPath('data.keterangan', 'Tepat Waktu');
 
         $this->assertDatabaseHas('absen', [
             'id_siswa' => $this->siswa->id_siswa,
             'metode' => 'scan_qr',
-            'keterangan' => 'Terlambat',
+            'keterangan' => 'Tepat Waktu',
         ]);
+    }
+
+    public function test_api_guru_scan_qr_setelah_batas_tutup_ditolak(): void
+    {
+        $this->travelTo(now()->setTime(13, 0));
+
+        $response = $this->actingAs($this->guru, 'sanctum')
+            ->withSession(['user_id' => $this->guru->id_guru, 'user_type' => 'guru'])
+            ->postJson('/api/guru/absensi/scan-qr', ['kode_barcode' => $this->kode]);
+
+        // Scan lewat jam tutup sekolah harus ditolak dan tidak menulis absen.
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', fn ($msg) => is_string($msg) && str_contains($msg, 'jam tutup sekolah'));
+
+        $this->assertDatabaseCount('absen', 0);
     }
 
     public function test_api_guru_scan_qr_menolak_kode_tak_dikenal(): void
@@ -187,6 +255,22 @@ class AbsensiScanFlowTest extends TestCase
             'status' => 'Hadir',
             'metode' => 'scan_qr',
         ]);
+    }
+
+    public function test_api_siswa_self_scan_setelah_batas_tutup_ditolak(): void
+    {
+        $this->travelTo(now()->setTime(13, 0));
+
+        $response = $this->actingAs($this->siswa, 'sanctum')
+            ->withSession(['user_id' => $this->siswa->id_siswa, 'user_type' => 'siswa'])
+            ->postJson('/api/siswa/absensi-scan', ['id_barcode' => $this->siswa->barcode->id_barcode]);
+
+        // Self-scan lewat jam tutup sekolah juga ditolak.
+        $response->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', fn ($msg) => is_string($msg) && str_contains($msg, 'jam tutup sekolah'));
+
+        $this->assertDatabaseCount('absen', 0);
     }
 
     public function test_alpa_otomatis_mengisi_siswa_yang_belum_absen_pada_tanggal_lampau(): void

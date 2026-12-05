@@ -45,6 +45,17 @@ void main() {
     expect(ApiClient.headers['Authorization'], 'Bearer 1|persisted');
   });
 
+  test('user tersimpan tanpa token dianggap tidak memiliki sesi', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('binaro_sesi_siswa', '{"id_siswa":1}');
+
+    final sesi = await AppSession.load();
+
+    expect(sesi, isNull);
+    expect(AppSession.token, isNull);
+    expect(ApiClient.headers.containsKey('Authorization'), isFalse);
+  });
+
   test('logout menghapus token dari header', () async {
     await AppSession.save({'id_siswa': 1}, token: '1|abc123');
     await AppSession.clear();

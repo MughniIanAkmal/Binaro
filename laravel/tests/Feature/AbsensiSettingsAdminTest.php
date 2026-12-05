@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AbsensiSetting;
 use App\Models\Admin;
+use App\Models\Guru;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -108,5 +109,117 @@ class AbsensiSettingsAdminTest extends TestCase
 
         $response->assertSessionHas('error');
         $this->assertNotEquals('08:30', AbsensiSetting::get('batas_awal'));
+    }
+
+    public function test_perubahan_pengaturan_mengirim_notifikasi_ke_semua_guru_dan_admin_lain()
+    {
+        // Dua admin dan dua guru: perubahan harus dikirim ke admin
+        // selain pelaku, dan ke seluruh guru.
+        $adminLain = Admin::create([
+            'nip' => '198001012005011002',
+            'username' => 'admin_lain',
+            'password' => 'admin123',
+            'nama_admin' => 'Admin Lain',
+        ]);
+        $guruA = Guru::create([
+            'nip' => 'GURU-A-001',
+            'nama_guru' => 'Guru A',
+            'password' => bcrypt('password'),
+        ]);
+        $guruB = Guru::create([
+            'nip' => 'GURU-B-001',
+            'nama_guru' => 'Guru B',
+            'password' => bcrypt('password'),
+        ]);
+
+        $this->withSession($this->sessionAdmin())
+            ->from(route('admin.qr_absensi.index'))
+            ->post(route('admin.absensi.settings.update'), [
+                'batas_awal' => '06:30',
+                'batas_tepat' => '07:30',
+                'batas_tutup' => '13:30',
+            ])
+            ->assertRedirect(route('admin.qr_absensi.index'))
+            ->assertSessionHas('success');
+
+        // Admin pelaku TIDAK dapat notifikasi untuk aksinya sendiri.
+        $this->assertSame(0, $this->admin->notifications()->count());
+
+        // Admin lain mendapat notifikasi.
+        $this->assertSame(1, $adminLain->notifications()->count());
+        $adminLainNotif = $adminLain->notifications()->first()->data;
+        $this->assertSame('pengaturan_absensi_diubah', $adminLainNotif['jenis']);
+        $this->assertSame('13:30', $adminLainNotif['metadata']['batas_tutup']);
+        $this->assertSame(
+            route('admin.qr_absensi.index', [], false),
+            $adminLainNotif['url'],
+        );
+
+        // Kedua guru menerima notifikasi dengan pesan yang menyebut
+        // kunci yang berubah dan menunjuk ke halaman scan guru.
+        foreach ([$guruA, $guruB] as $guru) {
+            $this->assertSame(1, $guru->notifications()->count(), 'guru harus menerima 1 notifikasi');
+            $notif = $guru->notifications()->first()->data;
+            $this->assertSame('pengaturan_absensi_diubah', $notif['jenis']);
+            $this->assertSame('Jam absensi diperbarui', $notif['judul']);
+            $this->assertStringContainsString('batas_tutup 12:00 → 13:30', $notif['pesan']);
+            $this->assertStringContainsString('batas_awal 07:00 → 06:30', $notif['pesan']);
+            $this->assertStringContainsString('batas_tepat 08:00 → 07:30', $notif['pesan']);
+            $this->assertSame(
+                route('guru.absen.index', [], false),
+                $notif['url'],
+            );
+            $this->assertSame('13:30', $notif['metadata']['batas_tutup']);
+            $this->assertSame(['lama' => '12:00', 'baru' => '13:30'], $notif['metadata']['perubahan']['batas_tutup']);
+        }
+    }
+
+    public function test_perubahan_pengaturan_tidak_mengirim_notifikasi_jika_nilai_tidak_berubah()
+    {
+        $guru = Guru::create([
+            'nip' => 'GURU-C-001',
+            'nama_guru' => 'Guru C',
+            'password' => bcrypt('password'),
+        ]);
+
+        // Simpan dengan nilai yang sama dengan default — bukan perubahan.
+        $this->withSession($this->sessionAdmin())
+            ->from(route('admin.qr_absensi.index'))
+            ->post(route('admin.absensi.settings.update'), [
+                'batas_awal' => '07:00',
+                'batas_tepat' => '08:00',
+                'batas_tutup' => '12:00',
+            ])
+            ->assertRedirect(route('admin.qr_absensi.index'))
+            ->assertSessionHas('success');
+
+        // Tidak ada notifikasi yang terkirim.
+        $this->assertSame(0, $guru->notifications()->count());
+        $this->assertSame(0, $this->admin->notifications()->count());
+    }
+
+    public function test_notifikasi_guru_tidak_terganggu_jika_database_guru_kosong()
+    {
+        // Simulasi sekolah tanpa guru (atau tabel guru ter-cascade saat
+        // seed ulang): perubahan tetap berhasil dan admin lain tetap
+        // dapat notifikasi, tanpa exception.
+        $adminLain = Admin::create([
+            'nip' => '198001012005011003',
+            'username' => 'admin_lain2',
+            'password' => 'admin123',
+            'nama_admin' => 'Admin Lain 2',
+        ]);
+
+        $this->withSession($this->sessionAdmin())
+            ->from(route('admin.qr_absensi.index'))
+            ->post(route('admin.absensi.settings.update'), [
+                'batas_awal' => '06:30',
+                'batas_tepat' => '07:30',
+                'batas_tutup' => '13:30',
+            ])
+            ->assertRedirect(route('admin.qr_absensi.index'))
+            ->assertSessionHas('success');
+
+        $this->assertSame(1, $adminLain->notifications()->count());
     }
 }

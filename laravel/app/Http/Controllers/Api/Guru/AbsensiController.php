@@ -28,6 +28,10 @@ class AbsensiController extends ApiController
             return $this->error('QR tidak valid', 404);
         }
 
+        if ($hasil['hasil'] === 'diluar_jam') {
+            return $this->error($hasil['message'], 422);
+        }
+
         if ($hasil['hasil'] === 'duplikat') {
             return $this->error($hasil['message'], 409);
         }

@@ -39,17 +39,17 @@ class AbsensiService
     /**
      * Keterangan kehadiran berdasarkan jam scan dan pengaturan
      * batas jam absensi (batas_awal / batas_tepat / batas_tutup).
+     *
+     * Catatan: method ini hanya dipakai untuk memberi label "Tepat Waktu"
+     * / "Terlambat" / "Datang Lebih Awal" pada catatan yang SUDAH ditulis.
+     * Pemblokiran scan setelah batas_tutup dilakukan di catatScan(),
+     * bukan di sini — agar label bisa tetap dihitung untuk data historis.
      */
     public function keteranganWaktu(?string $jam = null): string
     {
         $jam = $jam ?? now()->format('H:i');
         $batasAwal = AbsensiSetting::get('batas_awal', '07:00');
         $batasTepat = AbsensiSetting::get('batas_tepat', '08:00');
-        $batasTutup = AbsensiSetting::get('batas_tutup', '12:00');
-
-        if ($jam > $batasTutup) {
-            return 'Terlambat';
-        }
 
         if ($jam < $batasAwal) {
             return 'Datang Lebih Awal';
@@ -60,6 +60,27 @@ class AbsensiService
         }
 
         return 'Terlambat';
+    }
+
+    /**
+     * Apakah jam absensi sudah ditutup (melewati batas_tutup / jam tutup
+     * sekolah) pada tanggal tertentu? Dipakai untuk memblokir scan QR
+     * lewat batas waktu yang diatur admin.
+     */
+    public function isDiluarJamAbsen(?string $jam = null, ?string $tanggal = null): bool
+    {
+        $tanggal = $tanggal ?? today()->toDateString();
+
+        // Hanya berlaku untuk hari ini. Tanggal lampau tetap boleh
+        // dicatat lewat flow "Alpa otomatis -> Hadir" atau koreksi manual.
+        if ($tanggal !== today()->toDateString()) {
+            return false;
+        }
+
+        $jam = $jam ?? now()->format('H:i');
+        $batasTutup = AbsensiSetting::get('batas_tutup', '12:00');
+
+        return $jam > $batasTutup;
     }
 
     /**
@@ -114,14 +135,15 @@ class AbsensiService
      * menjadi Hadir. Dipakai bersama oleh halaman web dan API.
      *
      * Struktur hasil:
-     * - hasil         : 'ok' | 'duplikat' | 'tidak_dikenal'
+     * - hasil         : 'ok' | 'duplikat' | 'tidak_dikenal' | 'diluar_jam'
      * - message       : pesan siap tampil untuk pengguna
      * - siswa         : model Siswa (null jika kode tidak dikenal)
-     * - absen         : model Absen (null jika tidak dikenal/duplikat)
+     * - absen         : model Absen (null jika tidak dikenal/duplikat/diluar_jam)
      * - jam           : jam pencatatan format 'H:i'
      * - statusTampil  : 'Hadir' | 'Terlambat' (untuk badge UI)
      * - keterangan    : teks keterangan yang tersimpan
      * - upgrade       : true jika Alpa otomatis ditingkatkan jadi Hadir
+     * - batas_tutup   : nilai batas_tutup aktif (saat hasil = 'diluar_jam')
      */
     public function catatScan(string $kode, ?int $idGuru = null, string $metode = 'scan_qr'): array
     {
@@ -140,6 +162,24 @@ class AbsensiService
         $today = today()->toDateString();
         $waktu = now();
         $metode = in_array($metode, ['scan_qr', 'manual_guru'], true) ? $metode : 'scan_qr';
+
+        // Absensi sudah ditutup (melewati jam tutup sekolah / batas_tutup).
+        // Tolak scan apa pun kondisinya — siswa yang sudah tercatat,
+        // yang Alpa, maupun yang baru pertama scan — agar konsisten
+        // dengan pengaturan admin dan tidak lagi menerima absensi lewat
+        // jam tutup sekolah.
+        if ($this->isDiluarJamAbsen($waktu->format('H:i'), $today)) {
+            $batasTutup = AbsensiSetting::get('batas_tutup', '12:00');
+
+            return [
+                'hasil' => 'diluar_jam',
+                'message' => "Absensi sudah ditutup (melewati jam tutup sekolah {$batasTutup}). Scan tidak dapat dicatat.",
+                'siswa' => $siswa,
+                'absen' => null,
+                'batas_tutup' => $batasTutup,
+                'jam' => $waktu->format('H:i'),
+            ];
+        }
 
         $existing = Absen::where('id_siswa', $siswa->id_siswa)
             ->whereDate('tanggal', $today)

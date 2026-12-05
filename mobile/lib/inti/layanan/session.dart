@@ -61,6 +61,14 @@ class AppSession {
 
     final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) return null;
+
+    // Jangan buka dashboard bila data user masih tersimpan tetapi token
+    // autentikasi sudah hilang dari secure storage.
+    if (_token == null || _token!.isEmpty) {
+      await clear();
+      return null;
+    }
+
     try {
       final decoded = jsonDecode(raw);
       return decoded is Map<String, dynamic> ? decoded : null;

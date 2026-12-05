@@ -3,16 +3,33 @@ import 'package:flutter/material.dart';
 import 'package:binaro_flutter/fitur/autentikasi/screens/login_page.dart';
 import 'package:binaro_flutter/fitur/beranda/screens/dashboard_page.dart';
 import 'package:binaro_flutter/inti/konstanta/constants.dart';
+import 'package:binaro_flutter/inti/layanan/api_client.dart';
 import 'package:binaro_flutter/inti/layanan/page_transitions.dart';
 
 class BinaroApp extends StatelessWidget {
   final Map<String, dynamic>? sesiAwal;
 
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
   const BinaroApp({super.key, this.sesiAwal});
+
+  static void _handleUnauthorized() {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return;
+
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    ApiClient.onUnauthorized = _handleUnauthorized;
+
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: '${AppConstants.appName} - ${AppConstants.appSubtitle}',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const MaterialScrollBehavior().copyWith(
@@ -26,8 +43,8 @@ class BinaroApp extends StatelessWidget {
       // Batasi skala teks sistem agar layout padat tidak overflow (T17)
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
-          textScaler: MediaQuery.textScalerOf(context)
-              .clamp(maxScaleFactor: 1.3),
+          textScaler:
+              MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
         ),
         child: child!,
       ),
@@ -84,9 +101,8 @@ class BinaroApp extends StatelessWidget {
           },
         ),
       ),
-      home: sesiAwal != null
-          ? DashboardPage(user: sesiAwal)
-          : const LoginPage(),
+      home:
+          sesiAwal != null ? DashboardPage(user: sesiAwal) : const LoginPage(),
     );
   }
 }

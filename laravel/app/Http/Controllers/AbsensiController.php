@@ -266,13 +266,47 @@ class AbsensiController extends Controller
 
         if ($pengaturanLama !== $pengaturanBaru) {
             $idAdminPelaku = session('user_type') === 'admin' ? (int) session('user_id') : null;
+
+            // Ringkasan perubahan per-kunci (lama → baru) supaya pesan
+            // yang dikirim ke guru menjelaskan apa yang berubah, bukan
+            // sekadar "ada perubahan".
+            $perubahan = [];
+            foreach ($pengaturanBaru as $kunci => $baru) {
+                $lama = $pengaturanLama[$kunci] ?? null;
+                if ($lama !== $baru) {
+                    $perubahan[$kunci] = ['lama' => $lama, 'baru' => $baru];
+                }
+            }
+
+            $metadata = array_merge($pengaturanBaru, ['perubahan' => $perubahan]);
+
+            // Notifikasi ke admin lain (admin yang mengubah tidak diberi
+            // notifikasi untuk aksinya sendiri).
             $this->notifikasiService->kirim(
                 $this->notifikasiService->adminLain($idAdminPelaku),
                 'pengaturan_absensi_diubah',
                 'Pengaturan absensi berubah',
                 'Jam operasional absensi sekolah telah diperbarui.',
                 route('admin.qr_absensi.index', [], false),
-                $pengaturanBaru,
+                $metadata,
+            );
+
+            // Notifikasi ke semua guru karena perubahan jam absensi
+            // langsung memengaruhi alur scan mereka. Pesan menyebut
+            // kunci yang berubah agar guru tahu efek praktisnya.
+            $pesanGuru = empty($perubahan)
+                ? 'Jam operasional absensi sekolah telah diperbarui.'
+                : 'Pengaturan jam absensi berubah: '.collect($perubahan)
+                    ->map(fn (array $p, string $k) => "{$k} {$p['lama']} → {$p['baru']}")
+                    ->join('; ');
+
+            $this->notifikasiService->kirim(
+                $this->notifikasiService->semuaGuru(),
+                'pengaturan_absensi_diubah',
+                'Jam absensi diperbarui',
+                $pesanGuru,
+                route('guru.absen.index', [], false),
+                $metadata,
             );
         }
 

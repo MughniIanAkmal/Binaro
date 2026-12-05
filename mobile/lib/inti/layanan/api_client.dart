@@ -15,6 +15,8 @@ class ApiClient {
   /// Callback opsional ketika server mengembalikan status 401 Unauthorized.
   static void Function()? onUnauthorized;
 
+  static bool _unauthorizedHandled = false;
+
   /// Header dasar untuk setiap request.
   static Map<String, String> get headers {
     final token = AppSession.token;
@@ -34,10 +36,19 @@ class ApiClient {
   /// Bangun URL absolut dari path relatif terhadap [AppConstants.baseUrl].
   static Uri uri(String path) => Uri.parse('${AppConstants.baseUrl}$path');
 
-  static Future<http.Response> _handleResponse(http.Response response) async {
+  static Future<http.Response> _handleResponse(
+    http.Response response, {
+    required bool notifyUnauthorized,
+  }) async {
     if (response.statusCode == 401) {
+      final hadToken = AppSession.isLoggedIn;
       await AppSession.clear();
-      onUnauthorized?.call();
+      if (notifyUnauthorized && hadToken && !_unauthorizedHandled) {
+        _unauthorizedHandled = true;
+        onUnauthorized?.call();
+      }
+    } else {
+      _unauthorizedHandled = false;
     }
     return response;
   }
@@ -49,13 +60,14 @@ class ApiClient {
     final response = await http
         .get(uri(path), headers: headers)
         .timeout(timeout ?? AppConstants.timeoutDuration);
-    return _handleResponse(response);
+    return _handleResponse(response, notifyUnauthorized: true);
   }
 
   static Future<http.Response> post(
     String path, {
     Object? body,
     Duration? timeout,
+    bool notifyUnauthorized = true,
   }) async {
     final response = await http
         .post(
@@ -64,7 +76,10 @@ class ApiClient {
           body: body == null ? null : jsonEncode(body),
         )
         .timeout(timeout ?? AppConstants.timeoutDuration);
-    return _handleResponse(response);
+    return _handleResponse(
+      response,
+      notifyUnauthorized: notifyUnauthorized,
+    );
   }
 
   static Future<http.Response> put(
@@ -79,7 +94,7 @@ class ApiClient {
           body: body == null ? null : jsonEncode(body),
         )
         .timeout(timeout ?? AppConstants.timeoutDuration);
-    return _handleResponse(response);
+    return _handleResponse(response, notifyUnauthorized: true);
   }
 
   static Future<http.Response> delete(
@@ -89,7 +104,7 @@ class ApiClient {
     final response = await http
         .delete(uri(path), headers: headers)
         .timeout(timeout ?? AppConstants.timeoutDuration);
-    return _handleResponse(response);
+    return _handleResponse(response, notifyUnauthorized: true);
   }
 
   /// Decode respons JSON standar Laravel (`{ success: bool, data: ... }`).

@@ -17,7 +17,7 @@ class SiswaObserver
 
         $data = [
             'id_siswa' => $siswa->id_siswa,
-            'kode_barcode' => 'BIN-'.$siswa->nisn.'-'.Str::upper(Str::random(6)),
+            'kode_barcode' => 'SK1-'.$siswa->nisn.'-'.Str::upper(Str::random(6)),
         ];
 
         Barcode::create($data);

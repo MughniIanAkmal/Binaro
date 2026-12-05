@@ -21,11 +21,11 @@ pun selama tunnel hidup. Bisa dioverride tanpa mengubah kode:
 # Default: ngrok (dua proses backend harus hidup, lihat di bawah)
 flutter run
 
-# Pakai IP LAN (lebih cepat, HP harus di Wi-Fi yang sama)
-flutter run --dart-define=BINARO_API_BASE_URL=http://10.10.9.118:8000/api
+# Pakai IP LAN (HP harus di Wi-Fi yang sama dengan komputer)
+flutter run --dart-define=BINARO_API_BASE_URL=http://IP_KOMPUTER:8000/api
 
-# Android emulator
-flutter run --dart-define=BINARO_API_BASE_URL=http://10.10.9.118:8000/api
+# Android emulator standar
+flutter run --dart-define=BINARO_API_BASE_URL=http://10.0.2.2:8000/api
 ```
 
 ## Cara Menjalankan

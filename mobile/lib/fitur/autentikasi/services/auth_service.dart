@@ -30,6 +30,7 @@ class AuthService {
     final response = await ApiClient.post(
       '/login',
       body: {'nisn': nisn, 'password': password},
+      notifyUnauthorized: false,
     );
 
     Map<String, dynamic> decoded = {};
@@ -45,6 +46,18 @@ class AuthService {
           ? Map<String, dynamic>.from(rawUser)
           : <String, dynamic>{};
       final token = payload is Map ? payload['token']?.toString() : null;
+      final role = payload is Map ? payload['role']?.toString() : null;
+
+      if (role != 'siswa' ||
+          user['id_siswa'] == null ||
+          token == null ||
+          token.isEmpty) {
+        return const AuthResult(
+          success: false,
+          message: 'Akun tidak memiliki akses sebagai siswa.',
+        );
+      }
+
       await AppSession.save(user, token: token);
       return AuthResult(success: true, user: user);
     }

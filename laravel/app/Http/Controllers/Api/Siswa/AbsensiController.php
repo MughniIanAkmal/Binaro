@@ -67,6 +67,10 @@ class AbsensiController extends ApiController
             return $this->error('QR Barcode tidak dikenali oleh sistem', 404);
         }
 
+        if ($hasil['hasil'] === 'diluar_jam') {
+            return $this->error($hasil['message'], 422);
+        }
+
         $siswa = Siswa::find($userId);
 
         return $this->success([

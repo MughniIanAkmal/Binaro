@@ -50,6 +50,16 @@ class NotifikasiService
             ->get();
     }
 
+    /**
+     * Semua guru yang ada di sekolah. Dipakai saat perubahan berlaku
+     * global (mis. pengaturan jam absensi) sehingga tidak spesifik ke
+     * satu kelas/mapel.
+     */
+    public function semuaGuru(): Collection
+    {
+        return Guru::query()->get();
+    }
+
     public function guruUntukKelas(int $idRooms, ?int $kecualiGuruId = null): Collection
     {
         return Guru::query()
