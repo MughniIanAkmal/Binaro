@@ -6,6 +6,48 @@
 @section('content')
 <div class="space-y-6">
 
+    <!-- Filter Kelas & Hari -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-3.5 py-3 flex flex-wrap items-center gap-3">
+        <form method="GET" action="{{ route('jadwal.index') }}" class="flex items-center gap-2">
+            @if ($hariFilter)
+                <input type="hidden" name="hari" value="{{ $hariFilter }}">
+            @endif
+            <label for="filter-kelas" class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Kelas</label>
+            <select id="filter-kelas" name="kelas" onchange="this.form.submit()"
+                    class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-primary">
+                <option value="">Semua Kelas</option>
+                @foreach ($kelasList as $k)
+                    <option value="{{ $k->id_kelas }}" {{ (int) $kelasFilter === (int) $k->id_kelas ? 'selected' : '' }}>
+                        {{ $k->paralel }}
+                    </option>
+                @endforeach
+            </select>
+            <noscript>
+                <button type="submit" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-primary">Terapkan</button>
+            </noscript>
+        </form>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+            <a href="{{ route('jadwal.index', array_filter(['kelas' => $kelasFilter])) }}"
+               class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition {{ $hariFilter ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-primary text-white' }}">
+                Semua Hari
+            </a>
+            @foreach ($daftarHari as $hari)
+                <a href="{{ route('jadwal.index', array_filter(['kelas' => $kelasFilter, 'hari' => $hari])) }}"
+                   class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition {{ $hariFilter === $hari ? 'bg-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                    {{ $hari }}
+                </a>
+            @endforeach
+        </div>
+
+        @if ($kelasFilter || $hariFilter)
+            <a href="{{ route('jadwal.index') }}"
+               class="ml-auto inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-700 transition">
+                <i class="fas fa-xmark"></i> Reset filter
+            </a>
+        @endif
+    </div>
+
     <!-- Grid Jadwal Mingguan -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-200">
@@ -19,7 +61,7 @@
                 <thead>
                     <tr class="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-wider">
                         <th class="p-2.5 border-b border-r border-slate-200 w-32 text-center">Slot Jam</th>
-                        @foreach ($daftarHari as $hari)
+                        @foreach ($hariTampil as $hari)
                             <th class="p-2.5 border-b border-r border-slate-200 last:border-r-0">{{ $hari }}</th>
                         @endforeach
                     </tr>
@@ -31,7 +73,7 @@
                                 <div class="text-[10px] font-black text-slate-700">{{ $slot->nama }}</div>
                                 <div class="text-[9px] text-slate-400 font-mono">{{ $slot->jam_mulai }}-{{ $slot->jam_selesai }}</div>
                             </td>
-                            @foreach ($daftarHari as $hari)
+                            @foreach ($hariTampil as $hari)
                                 <td class="p-1.5 border-b border-r border-slate-100 last:border-r-0 align-top">
                                     @if ($slot->is_break)
                                         <div class="text-[10px] italic text-amber-700 text-center py-2">
@@ -43,8 +85,10 @@
                                                 <div class="font-bold text-[11px] text-navy-950 leading-tight">
                                                     {{ $item->mataPelajaran->nama_mapel ?? '-' }}
                                                 </div>
-                                                <div class="text-[10px] text-slate-600 mt-0.5">
-                                                    {{ $item->kelas->paralel ?? '-' }}
+                                                <div class="mt-1">
+                                                    <span class="inline-flex px-1.5 py-0.5 rounded bg-sky-100/70 text-[9px] font-black uppercase tracking-wide text-primary">
+                                                        {{ $item->kelas->paralel ?? '-' }}
+                                                    </span>
                                                 </div>
                                                 <div class="text-[10px] text-slate-500 truncate">
                                                     {{ $item->guru->nama_guru ?? '-' }}
@@ -59,7 +103,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ count($daftarHari) + 1 }}" class="p-6 text-center text-slate-400 italic">
+                            <td colspan="{{ count($hariTampil) + 1 }}" class="p-6 text-center text-slate-400 italic">
                                 Belum ada slot waktu. Tambahkan slot terlebih dahulu.
                             </td>
                         </tr>
@@ -76,7 +120,13 @@
                 <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                     <i class="fas fa-calendar-days text-primary"></i> Daftar Jadwal Pelajaran
                 </h3>
-                <p class="text-xs text-slate-500 mt-0.5">Total {{ $jadwals->count() }} jadwal terdaftar.</p>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    @if ($kelasFilter || $hariFilter)
+                        Menampilkan {{ $jadwals->count() }} jadwal{{ $kelasTerpilih ? ' kelas '.$kelasTerpilih->paralel : '' }}{{ $hariFilter ? ' hari '.$hariFilter : '' }}.
+                    @else
+                        Total {{ $jadwals->count() }} jadwal terdaftar.
+                    @endif
+                </p>
             </div>
             <a href="{{ route('jadwal.create') }}" class="inline-flex items-center gap-2 px-4 h-9 rounded-xl text-[12px] font-bold text-white shadow-sm hover:opacity-90 transition bg-primary shrink-0">
                 <i class="fas fa-plus"></i> Tambah Jadwal

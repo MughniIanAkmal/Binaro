@@ -345,4 +345,106 @@ class JadwalCrudTest extends TestCase
             'id_slot_waktu' => $slot->id_slot,
         ]);
     }
+
+    // ---------------------------------------------------------------
+    // Filter daftar jadwal (kelas & hari) di halaman admin
+    // ---------------------------------------------------------------
+
+    private function buatJadwal(string $hari, string $jam, int $idKelas): Jadwal
+    {
+        return Jadwal::create([
+            'hari' => $hari,
+            'jam' => $jam,
+            'id_mapel' => $this->mapel->id_mapel,
+            'id_guru' => $this->guru->id_guru,
+            'id_kelas' => $idKelas,
+        ]);
+    }
+
+    public function test_semua_jadwal_tampil_tanpa_filter()
+    {
+        $kelasLain = Kelas::firstOrCreate(['paralel' => 'Kelas 2-B Filter'], ['tingkat' => 2]);
+
+        $this->buatJadwal('Senin', '07.30-08.00', $this->kelas->id_kelas);
+        $this->buatJadwal('Selasa', '08.00-09.00', $kelasLain->id_kelas);
+
+        $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
+            ->get(route('jadwal.index'));
+
+        $response->assertOk();
+        $response->assertSee('Semua Kelas');
+        $response->assertSee('Semua Hari');
+        $response->assertSee('Total 2 jadwal terdaftar.');
+        $this->assertSame(2, $response->viewData('jadwals')->count());
+        $this->assertSame(
+            ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
+            $response->viewData('hariTampil')
+        );
+        $this->assertNull($response->viewData('kelasFilter'));
+        $this->assertNull($response->viewData('hariFilter'));
+    }
+
+    public function test_jadwal_bisa_difilter_per_kelas()
+    {
+        $kelasLain = Kelas::firstOrCreate(['paralel' => 'Kelas 2-B Filter'], ['tingkat' => 2]);
+
+        $this->buatJadwal('Senin', '07.30-08.00', $this->kelas->id_kelas);
+        $this->buatJadwal('Senin', '08.00-09.00', $kelasLain->id_kelas);
+
+        $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
+            ->get(route('jadwal.index', ['kelas' => $this->kelas->id_kelas]));
+
+        $response->assertOk();
+        $this->assertSame((int) $this->kelas->id_kelas, (int) $response->viewData('kelasFilter'));
+
+        $idKelasTampil = $response->viewData('jadwals')
+            ->pluck('id_kelas')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $this->assertSame([(int) $this->kelas->id_kelas], $idKelasTampil);
+        $this->assertSame(1, $response->viewData('jadwals')->count());
+        $response->assertSee('Menampilkan 1 jadwal kelas '.$this->kelas->paralel.'');
+        $response->assertSee('Reset filter');
+    }
+
+    public function test_jadwal_bisa_difilter_per_hari()
+    {
+        $this->buatJadwal('Senin', '07.30-08.00', $this->kelas->id_kelas);
+        $this->buatJadwal('Selasa', '08.00-09.00', $this->kelas->id_kelas);
+
+        $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
+            ->get(route('jadwal.index', ['hari' => 'Selasa']));
+
+        $response->assertOk();
+        $this->assertSame('Selasa', $response->viewData('hariFilter'));
+        // Grid hanya menampilkan kolom hari yang dipilih.
+        $this->assertSame(['Selasa'], $response->viewData('hariTampil'));
+        $this->assertSame(
+            ['Selasa'],
+            $response->viewData('jadwals')->pluck('hari')->unique()->values()->all()
+        );
+    }
+
+    public function test_filter_kelas_atau_hari_yang_tidak_ada_diabaikan()
+    {
+        $this->buatJadwal('Senin', '07.30-08.00', $this->kelas->id_kelas);
+
+        $kelasTidakAda = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
+            ->get(route('jadwal.index', ['kelas' => 999999]));
+
+        $kelasTidakAda->assertOk();
+        $this->assertNull($kelasTidakAda->viewData('kelasFilter'));
+        $this->assertSame(1, $kelasTidakAda->viewData('jadwals')->count());
+
+        $hariTidakAda = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
+            ->get(route('jadwal.index', ['hari' => 'Hari Libur']));
+
+        $hariTidakAda->assertOk();
+        $this->assertNull($hariTidakAda->viewData('hariFilter'));
+        $this->assertSame(1, $hariTidakAda->viewData('jadwals')->count());
+    }
 }
+

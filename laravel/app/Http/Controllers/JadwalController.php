@@ -24,15 +24,28 @@ class JadwalController extends Controller
         'Jumat' => 4, 'Sabtu' => 5, 'Minggu' => 6,
     ];
 
-    // Menampilkan semua jadwal
-    public function index()
+    // Menampilkan semua jadwal (bisa difilter per kelas & per hari)
+    public function index(Request $request)
     {
         if (session('user_type') === 'guru') {
             return redirect()->route('guru.jadwal.index');
         }
 
+        $daftarHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        $kelasList = Kelas::orderBy('tingkat')->orderBy('paralel')->get();
+
+        // Filter opsional supaya halaman tidak memanjang kalau jadwal sudah
+        // banyak: satu kelas / satu hari, atau kombinasi keduanya.
+        $kelasFilter = (int) $request->query('kelas');
+        $kelasFilter = $kelasList->contains('id_kelas', $kelasFilter) ? $kelasFilter : null;
+
+        $hariFilter = $request->query('hari');
+        $hariFilter = in_array($hariFilter, $daftarHari, true) ? $hariFilter : null;
+
         $jadwals = Jadwal::query()
             ->with(['mataPelajaran', 'guru', 'kelas', 'timeSlot'])
+            ->when($kelasFilter, fn ($q, $idKelas) => $q->where('id_kelas', $idKelas))
+            ->when($hariFilter, fn ($q, $hari) => $q->where('hari', $hari))
             ->get()
             ->sortBy(fn ($j) => [
                 self::URUTAN_HARI[$j->hari] ?? 99,
@@ -43,7 +56,9 @@ class JadwalController extends Controller
 
         // Grid mingguan: baris = slot waktu, kolom = hari.
         $slots = TimeSlot::orderBy('urutan')->get();
-        $daftarHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+        // Kalau satu hari dipilih, grid cukup menampilkan kolom hari itu saja.
+        $hariTampil = $hariFilter ? [$hariFilter] : $daftarHari;
 
         // Peta [hari][slot_id] => koleksi jadwal (bisa >1 bila beda kelas).
         $grid = [];
@@ -53,7 +68,12 @@ class JadwalController extends Controller
             }
         }
 
-        return view('jadwal.index', compact('jadwals', 'slots', 'daftarHari', 'grid'));
+        $kelasTerpilih = $kelasFilter ? $kelasList->firstWhere('id_kelas', $kelasFilter) : null;
+
+        return view('jadwal.index', compact(
+            'jadwals', 'slots', 'daftarHari', 'hariTampil', 'grid',
+            'kelasList', 'kelasFilter', 'kelasTerpilih', 'hariFilter'
+        ));
     }
 
     // Menampilkan form tambah jadwal
