@@ -64,7 +64,7 @@ class SiswaController extends Controller
         // Auto generate QR code
         Barcode::firstOrCreate(
             ['id_siswa' => $newSiswa->id_siswa],
-            ['kode_barcode' => Barcode::buatKodeUnik()]
+            ['kode_barcode' => Barcode::buatKodeUnik($newSiswa->nisn)]
         );
 
         return redirect()->route('siswa.data.index')->with('success', 'Data siswa berhasil ditambahkan.');

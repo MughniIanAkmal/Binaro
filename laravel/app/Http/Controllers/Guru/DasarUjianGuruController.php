@@ -83,58 +83,61 @@ class DasarUjianGuruController extends Controller
         return $this->authenticatedGuru()->taughtMapelIds();
     }
 
-    /** Revisi 2: kelas yang di-lock admin untuk guru yang login (null = belum di-lock). */
-    protected function lockedKelas(): ?Kelas
+    /** Kelas yang diampu guru login (kosong = belum dibatasi admin). */
+    protected function kelasAmpuan(): Collection
     {
-        $guru = $this->authenticatedGuru();
-        $lockedId = $guru->lockedKelasId();
+        $ids = $this->authenticatedGuru()->kelasAmpuanIds();
 
-        return $lockedId ? Kelas::find($lockedId) : null;
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        return Kelas::whereIn('id_kelas', $ids)->orderBy('paralel')->get();
     }
 
-    /** Daftar kelas untuk form ujian: 1 kelas saja kalau guru sudah di-lock. */
+    /** Daftar kelas untuk form ujian: hanya kelas yang diampu guru. */
     protected function kelasListUntukUjian(): Collection
     {
-        $locked = $this->lockedKelas();
+        $ids = $this->authenticatedGuru()->kelasAmpuanIds();
         $query = Kelas::with(['siswas' => function ($q) {
             $q->orderBy('nama_siswa');
         }])->orderBy('paralel');
 
-        if ($locked) {
-            $query->where('id_kelas', $locked->id_kelas);
+        if ($ids->isNotEmpty()) {
+            $query->whereIn('id_kelas', $ids);
         }
 
         return $query->get();
     }
 
-    /** Daftar siswa untuk form ujian: hanya siswa kelas yang di-lock. */
+    /** Daftar siswa untuk form ujian: hanya siswa dari kelas yang diampu. */
     protected function siswaUntukUjian(): Collection
     {
-        $locked = $this->lockedKelas();
+        $ids = $this->authenticatedGuru()->kelasAmpuanIds();
         $query = Siswa::with('kelas')->orderBy('nama_siswa');
 
-        if ($locked) {
-            $query->where('id_kelas', $locked->id_kelas);
+        if ($ids->isNotEmpty()) {
+            $query->whereIn('id_kelas', $ids);
         }
 
         return $query->get();
     }
 
     /**
-     * Revisi 4: saring target siswa ke kelas yang di-lock. Kalau guru belum
-     * di-lock, kembalikan apa adanya. ID dari kelas lain dibuang diam-diam
-     * di sini, dan store()/update() menolak kalau hasilnya kosong.
+     * Revisi 4: saring target siswa ke kelas yang diampu guru. Kalau admin
+     * belum mengatur kelas, kembalikan apa adanya. ID dari kelas lain dibuang
+     * diam-diam di sini, dan store()/update() menolak kalau hasilnya kosong.
      */
     protected function saringTargetSiswa(array $ids): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
-        $locked = $this->lockedKelas();
-        if (! $locked || empty($ids)) {
+        $kelasIds = $this->authenticatedGuru()->kelasAmpuanIds();
+        if ($kelasIds->isEmpty() || empty($ids)) {
             return $ids;
         }
 
         return Siswa::whereIn('id_siswa', $ids)
-            ->where('id_kelas', $locked->id_kelas)
+            ->whereIn('id_kelas', $kelasIds)
             ->pluck('id_siswa')->map(fn ($id) => (int) $id)->all();
     }
 }

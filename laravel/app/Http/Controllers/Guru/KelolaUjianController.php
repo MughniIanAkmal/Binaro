@@ -25,11 +25,12 @@ class KelolaUjianController extends DasarUjianGuruController
             ]);
         }
 
-        // Revisi 4: target siswa wajib dari kelas yang di-lock (kalau ada).
+        // Revisi 4: target siswa wajib dari kelas yang diampu (kalau admin sudah mengatur).
+        $kelasAmpuan = $this->kelasAmpuan();
         $targetSiswa = $this->saringTargetSiswa($request->target_siswa ?? []);
-        if ($this->lockedKelas() && $request->target_tipe === 'pilihan' && empty($targetSiswa)) {
+        if ($kelasAmpuan->isNotEmpty() && $request->target_tipe === 'pilihan' && empty($targetSiswa)) {
             return back()->withInput()->withErrors([
-                'target_siswa' => 'Pilih minimal satu siswa dari kelas Anda ('.$this->lockedKelas()->nama_kelas.'). Siswa dari kelas lain tidak bisa dipilih.',
+                'target_siswa' => 'Pilih minimal satu siswa dari kelas Anda ('.$kelasAmpuan->pluck('nama_kelas')->join(', ').'). Siswa dari kelas lain tidak bisa dipilih.',
             ]);
         }
         if ($request->target_tipe === 'pilihan' && empty($request->target_siswa)) {
@@ -61,12 +62,12 @@ class KelolaUjianController extends DasarUjianGuruController
             }
         }
 
-        // Revisi 4: "Semua Siswa" untuk guru yang di-lock artinya semua siswa
-        // di kelasnya saja — disimpan sebagai target 'pilihan' berisi seluruh
-        // siswa kelas itu, supaya logika siswa (web & mobile) yang membaca
-        // target_tipe/targetSiswa ikut terkunci ke kelas tersebut.
+        // Revisi 4: "Semua Siswa" untuk guru yang punya kelas ampu artinya semua
+        // siswa di kelasnya saja — disimpan sebagai target 'pilihan' berisi
+        // seluruh siswa kelas itu, supaya logika siswa (web & mobile) yang
+        // membaca target_tipe/targetSiswa ikut terkunci ke kelas tersebut.
         $targetTipeSimpan = $request->target_tipe;
-        if ($this->lockedKelas() && $request->target_tipe === 'semua') {
+        if ($kelasAmpuan->isNotEmpty() && $request->target_tipe === 'semua') {
             $targetTipeSimpan = 'pilihan';
             $targetSiswa = $this->siswaUntukUjian()->pluck('id_siswa')->map(fn ($id) => (int) $id)->all();
         }
@@ -162,11 +163,12 @@ class KelolaUjianController extends DasarUjianGuruController
             ]);
         }
 
-        // Revisi 4: target siswa wajib dari kelas yang di-lock (kalau ada).
+        // Revisi 4: target siswa wajib dari kelas yang diampu (kalau admin sudah mengatur).
+        $kelasAmpuan = $this->kelasAmpuan();
         $targetSiswa = $this->saringTargetSiswa($request->target_siswa ?? []);
-        if ($this->lockedKelas() && $request->target_tipe === 'pilihan' && empty($targetSiswa)) {
+        if ($kelasAmpuan->isNotEmpty() && $request->target_tipe === 'pilihan' && empty($targetSiswa)) {
             return back()->withInput()->withErrors([
-                'target_siswa' => 'Pilih minimal satu siswa dari kelas Anda ('.$this->lockedKelas()->nama_kelas.'). Siswa dari kelas lain tidak bisa dipilih.',
+                'target_siswa' => 'Pilih minimal satu siswa dari kelas Anda ('.$kelasAmpuan->pluck('nama_kelas')->join(', ').'). Siswa dari kelas lain tidak bisa dipilih.',
             ]);
         }
         if ($request->target_tipe === 'pilihan' && empty($request->target_siswa)) {
@@ -175,9 +177,9 @@ class KelolaUjianController extends DasarUjianGuruController
             ]);
         }
 
-        // Revisi 4: "semua" untuk guru yang di-lock = semua siswa kelasnya saja.
+        // Revisi 4: "semua" untuk guru yang punya kelas ampu = semua siswa kelasnya saja.
         $targetTipeSimpan = $request->target_tipe;
-        if ($this->lockedKelas() && $request->target_tipe === 'semua') {
+        if ($kelasAmpuan->isNotEmpty() && $request->target_tipe === 'semua') {
             $targetTipeSimpan = 'pilihan';
             $targetSiswa = $this->siswaUntukUjian()->pluck('id_siswa')->map(fn ($id) => (int) $id)->all();
         }

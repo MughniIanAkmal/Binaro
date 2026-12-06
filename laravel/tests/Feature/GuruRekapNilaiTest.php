@@ -70,16 +70,37 @@ class GuruRekapNilaiTest extends TestCase
         ]);
     }
 
-    public function test_sidebar_displays_rekap_nilai_link()
+    private function sesiGuru(): array
     {
-        $session = [
+        return [
             'user_id' => $this->guru->id_guru,
             'user_type' => 'guru',
             'user_name' => $this->guru->nama_guru,
         ];
+    }
 
-        $response = $this->withSession($session)->get(route('rekap_nilai.index'));
+    public function test_halaman_rekap_nilai_dapat_dibuka()
+    {
+        $response = $this->withSession($this->sesiGuru())->get(route('rekap_nilai.index'));
         $response->assertOk();
+        $response->assertSee('Rekap Nilai');
+    }
+
+    public function test_sidebar_guru_menautkan_halaman_rekap_nilai()
+    {
+        $response = $this->withSession($this->sesiGuru())->get(route('guru.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee(route('rekap_nilai.index'), false);
+        $response->assertSee('Rekap Nilai');
+    }
+
+    public function test_halaman_ujian_online_punya_tautan_ke_rekap_nilai()
+    {
+        $response = $this->withSession($this->sesiGuru())->get(route('guru.ujian.index'));
+
+        $response->assertOk();
+        $response->assertSee(route('rekap_nilai.index'), false);
         $response->assertSee('Rekap Nilai');
     }
 

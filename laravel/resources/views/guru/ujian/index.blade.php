@@ -3,6 +3,11 @@
 @section('page_title', 'Ujian Online')
 
 @section('header_actions')
+    {{-- Akses cepat ke halaman Rekap Nilai (sebelumnya hanya lewat pintasan dashboard). --}}
+    <a href="{{ route('rekap_nilai.index') }}"
+       class="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-[12px] font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+        <i class="fas fa-chart-column text-[11px]"></i> Rekap Nilai
+    </a>
 @endsection
 
 @section('content')
@@ -74,7 +79,7 @@
                     <option value="">Semua Mapel</option>
                     @foreach($mapels as $mapel)
                         <option value="{{ $mapel->id_mapel }}" {{ (string)$mapelId === (string)$mapel->id_mapel ? 'selected' : '' }}>
-                            {{ $mapel->nama_mapel }}
+                            {{ $mapel->nama_mapel }}{{ $mapel->kelas ? ' — Kelas '.$mapel->kelas->nama_kelas : '' }}
                         </option>
                     @endforeach
                 </select>

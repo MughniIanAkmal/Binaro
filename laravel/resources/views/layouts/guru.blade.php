@@ -93,6 +93,13 @@
                 <i class="fas fa-laptop-code w-4 text-center {{ request()->routeIs('guru.ujian.*') ? 'text-white' : 'text-slate-400' }}"></i> 
                 <span>Ujian Online</span>
             </a>
+
+            <!-- 7. Rekap Nilai (rekap kuis materi & ujian online) -->
+            <a href="{{ route('rekap_nilai.index') }}"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs {{ request()->routeIs('rekap_nilai.*') || request()->routeIs('rekap_ujian.*') ? 'active-menu-pill font-bold shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold transition' }}">
+                <i class="fas fa-chart-column w-4 text-center {{ request()->routeIs('rekap_nilai.*') || request()->routeIs('rekap_ujian.*') ? 'text-white' : 'text-slate-400' }}"></i>
+                <span>Rekap Nilai</span>
+            </a>
         </nav>
 
         <!-- Bottom User Card & Keluar Portal -->

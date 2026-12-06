@@ -9,6 +9,7 @@ use App\Models\Notifikasi;
 use App\Models\Quiz;
 use App\Services\NotifikasiService;
 use App\Services\PenilaianQuizService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,19 +20,63 @@ class RekapKuisController extends Controller
         private readonly PenilaianQuizService $penilaianService
     ) {}
 
+    /**
+     * Kuis/ujian yang boleh dilihat pengguna aktif. Guru hanya melihat miliknya
+     * sendiri (plus data lama yang tidak punya pemilik), admin melihat semua.
+     */
+    private function kuisTerlihat(): Builder
+    {
+        $query = Quiz::with(['subBab.bab.mataPelajaran', 'mataPelajaran'])->orderBy('id_quiz', 'desc');
+
+        if (session('user_type') === 'guru') {
+            $guruId = (int) session('user_id');
+            $query->where(function ($q) use ($guruId) {
+                $q->where('id_guru', $guruId)->orWhereNull('id_guru');
+            });
+        }
+
+        return $query;
+    }
+
+    /** Tolak akses bila guru mencoba membuka/mengelola ujian milik guru lain. */
+    private function pastikanBolehKelola(?Quiz $quiz): void
+    {
+        if (session('user_type') !== 'guru') {
+            return; // admin boleh mengelola semua
+        }
+
+        abort_if(
+            $quiz !== null && $quiz->id_guru !== null && (int) $quiz->id_guru !== (int) session('user_id'),
+            403,
+            'Anda tidak memiliki akses ke ujian milik guru lain.'
+        );
+    }
+
     public function rekap(Request $request)
     {
-        $quizzes = Quiz::with(['subBab.bab.mataPelajaran', 'mataPelajaran'])->orderBy('id_quiz', 'desc')->get();
+        $quizzes = $this->kuisTerlihat()->get();
         $selectedQuizId = $request->query('quiz_id', $quizzes->first()?->id_quiz);
 
         $hasils = collect();
         $selectedQuiz = null;
         if ($selectedQuizId) {
-            $selectedQuiz = Quiz::with(['subBab.bab.mataPelajaran', 'mataPelajaran'])->find($selectedQuizId);
-            $hasils = HasilKuisSiswa::with(['siswa', 'jawabanSoal.soal'])
-                ->where('id_quiz', $selectedQuizId)
-                ->latest()
-                ->get();
+            $selectedQuiz = $this->kuisTerlihat()->find($selectedQuizId);
+
+            // Kuis/ujian ada di database tetapi bukan milik guru yang login.
+            abort_if(
+                $selectedQuiz === null
+                    && session('user_type') === 'guru'
+                    && Quiz::where('id_quiz', $selectedQuizId)->exists(),
+                403,
+                'Anda tidak memiliki akses ke rekap nilai ujian milik guru lain.'
+            );
+
+            if ($selectedQuiz) {
+                $hasils = HasilKuisSiswa::with(['siswa', 'jawabanSoal.soal'])
+                    ->where('id_quiz', $selectedQuizId)
+                    ->latest()
+                    ->get();
+            }
         }
 
         // Use rich rekap-ujian view when accessed via /rekap-ujian or /rekap-nilai URL
@@ -45,6 +90,8 @@ class RekapKuisController extends Controller
     public function exportRekap($idQuiz)
     {
         $quiz = Quiz::with('subBab.bab.mataPelajaran')->findOrFail($idQuiz);
+        $this->pastikanBolehKelola($quiz);
+
         $hasils = HasilKuisSiswa::with('siswa')->where('id_quiz', $idQuiz)->get();
 
         $filename = 'rekap_nilai_kuis_'.preg_replace('/[^a-zA-Z0-9]/', '_', strtolower($quiz->judul_quiz)).'.csv';
@@ -96,7 +143,9 @@ class RekapKuisController extends Controller
             'catatan_guru.required' => 'Catatan umpan balik tidak boleh kosong.',
         ]);
 
-        $hasil = HasilKuisSiswa::findOrFail($request->id_hasil);
+        $hasil = HasilKuisSiswa::with('quiz')->findOrFail($request->id_hasil);
+        $this->pastikanBolehKelola($hasil->quiz);
+
         $hasil->update([
             'catatan_guru' => $request->catatan_guru,
         ]);
@@ -120,9 +169,7 @@ class RekapKuisController extends Controller
 
         $jawaban = JawabanQuiz::with(['soal', 'hasil.quiz', 'hasil.jawabanSoal.soal'])->findOrFail($idJawaban);
         $quiz = $jawaban->hasil->quiz;
-        if ($quiz?->id_guru && (int) $quiz->id_guru !== (int) session('user_id')) {
-            abort(403, 'Akses ditolak.');
-        }
+        $this->pastikanBolehKelola($quiz);
         if ($jawaban->soal?->tipe_soal !== 'essay') {
             abort(422, 'Hanya jawaban essay yang dapat diberi nilai manual.');
         }
@@ -180,6 +227,7 @@ class RekapKuisController extends Controller
         ]);
 
         $hasil = HasilKuisSiswa::with(['siswa', 'quiz'])->findOrFail($request->id_hasil);
+        $this->pastikanBolehKelola($hasil->quiz);
 
         // Kuis materi tidak menggunakan fitur kirim nilai
         if (! empty($hasil->quiz?->id_sub_bab)) {
@@ -240,6 +288,7 @@ class RekapKuisController extends Controller
     public function kirimNilaiSemua(Request $request, $idQuiz)
     {
         $quiz = Quiz::findOrFail($idQuiz);
+        $this->pastikanBolehKelola($quiz);
 
         // Kuis materi tidak menggunakan fitur kirim nilai
         if (! empty($quiz->id_sub_bab)) {
@@ -306,14 +355,17 @@ class RekapKuisController extends Controller
     public function jadwalkanRemedial(Request $request, $idQuiz)
     {
         $quiz = Quiz::findOrFail($idQuiz);
+        $this->pastikanBolehKelola($quiz);
 
         // Kuis materi tidak memiliki opsi remidi
         if (! empty($quiz->id_sub_bab)) {
             return back()->with('error', 'Kuis materi pembelajaran tidak menyediakan opsi remedial. Sesi remedial hanya berlaku untuk Ujian Online resmi.');
         }
 
+        // Ambang remedial mengikuti KKM di config agar konsisten dengan
+        // angka yang ditampilkan di halaman rekap (config/binaro.php: kkm).
         $remedials = HasilKuisSiswa::with('siswa')->where('id_quiz', $idQuiz)
-            ->where('nilai_akhir', '<', 70)
+            ->where('nilai_akhir', '<', (float) config('binaro.kkm'))
             ->get();
 
         if ($remedials->isEmpty()) {

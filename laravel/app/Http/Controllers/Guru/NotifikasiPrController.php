@@ -11,6 +11,7 @@ use App\Models\Pr;
 use App\Models\Siswa;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class NotifikasiPrController extends Controller
 {
@@ -35,7 +36,9 @@ class NotifikasiPrController extends Controller
         // lewat masuk ke daftar riwayat (filter=riwayat). filter=all tetap
         // menampilkan semua termasuk riwayat.
         $prQuery = Pr::with(['mataPelajaran', 'guru'])
-            ->withCount('notifikasi');
+            ->withCount('notifikasi')
+            // Guru hanya melihat PR miliknya sendiri; admin tetap melihat semuanya.
+            ->when($this->guruLoginId(), fn ($q, $idGuru) => $q->where('id_guru', $idGuru));
 
         if ($dashboardFilter === 'riwayat') {
             $prQuery->where('tanggal_tenggat', '<', Carbon::now());
@@ -59,7 +62,8 @@ class NotifikasiPrController extends Controller
         $prs = $prQuery->latest('id_pr')->paginate(8, ['*'], 'pr_page')->withQueryString();
 
         // 2. Query Log Notifikasi
-        $notifikasiQuery = Notifikasi::with(['guru', 'siswa.kelas', 'pr.mataPelajaran']);
+        $notifikasiQuery = Notifikasi::with(['guru', 'siswa.kelas', 'pr.mataPelajaran'])
+            ->when($this->guruLoginId(), fn ($q, $idGuru) => $q->where('id_guru', $idGuru));
 
         if ($search) {
             $notifikasiQuery->where(function ($q) use ($search) {
@@ -73,7 +77,8 @@ class NotifikasiPrController extends Controller
 
         // 2b. Kelompokkan riwayat per batch pengiriman (id_pr + isi pesan sama).
         // Tujuannya: kalau kirim ke 1 kelas, tampil ringkas "Siswa kelas 1A" + tombol popup daftar siswa.
-        $grupQuery = Notifikasi::with(['guru', 'siswa.kelas', 'pr.mataPelajaran']);
+        $grupQuery = Notifikasi::with(['guru', 'siswa.kelas', 'pr.mataPelajaran'])
+            ->when($this->guruLoginId(), fn ($q, $idGuru) => $q->where('id_guru', $idGuru));
 
         if ($search) {
             $grupQuery->where(function ($q) use ($search) {
@@ -130,14 +135,18 @@ class NotifikasiPrController extends Controller
             ];
         })->sortByDesc(fn ($g) => $g['waktu_kirim'])->values();
 
-        // 3. KPI Statistics
-        $totalPr = Pr::count();
-        $prAktif = Pr::where('tanggal_tenggat', '>=', Carbon::now())->count();
-        $prRiwayat = Pr::where('tanggal_tenggat', '<', Carbon::now())->count();
-        $totalNotifikasi = Notifikasi::count();
+        // 3. KPI Statistics (ikut ter-scope per guru supaya angkanya sinkron dengan daftar)
+        $idGuruLogin = $this->guruLoginId();
+        $prKpi = fn () => Pr::query()->when($idGuruLogin, fn ($q, $id) => $q->where('id_guru', $id));
+        $totalPr = $prKpi()->count();
+        $prAktif = $prKpi()->where('tanggal_tenggat', '>=', Carbon::now())->count();
+        $prRiwayat = $prKpi()->where('tanggal_tenggat', '<', Carbon::now())->count();
+        $totalNotifikasi = Notifikasi::query()
+            ->when($idGuruLogin, fn ($q, $id) => $q->where('id_guru', $id))
+            ->count();
 
-        // Data Master untuk Form & Modal
-        $mapels = MataPelajaran::orderBy('nama_mapel')->get();
+        // Data Master untuk Form & Modal (hanya mapel milik guru ini)
+        $mapels = $this->mapelUntukGuru($guru);
         $kelas = Kelas::withCount('siswas')->get();
         $siswas = Siswa::with('kelas')->orderBy('nama_siswa')->get();
 
@@ -174,7 +183,7 @@ class NotifikasiPrController extends Controller
     {
         $guruId = session('user_id');
         $guru = $guruId ? Guru::find($guruId) : Guru::first();
-        $mapels = MataPelajaran::orderBy('nama_mapel')->get();
+        $mapels = $this->mapelUntukGuru($guru);
         $kelas = Kelas::withCount('siswas')->get();
         $siswas = Siswa::with('kelas')->orderBy('nama_siswa')->get();
 
@@ -194,6 +203,7 @@ class NotifikasiPrController extends Controller
     public function show($id)
     {
         $pr = Pr::with(['mataPelajaran', 'guru', 'notifikasi.siswa.kelas'])->findOrFail($id);
+        $this->pastikanPrMilikGuru($pr);
         $guruId = session('user_id');
         $guru = $guruId ? Guru::find($guruId) : Guru::first();
         $kelas = Kelas::withCount('siswas')->get();
@@ -208,10 +218,55 @@ class NotifikasiPrController extends Controller
     public function edit($id)
     {
         $pr = Pr::with('mataPelajaran')->findOrFail($id);
+        $this->pastikanPrMilikGuru($pr);
         $guruId = session('user_id');
         $guru = $guruId ? Guru::find($guruId) : Guru::first();
-        $mapels = MataPelajaran::orderBy('nama_mapel')->get();
+        $mapels = $this->mapelUntukGuru($guru);
 
         return view('guru.notifikasi_pr.edit', compact('pr', 'guru', 'mapels'));
+    }
+
+    /** ID guru yang sedang login; null kalau yang membuka admin. */
+    private function guruLoginId(): ?int
+    {
+        return session('user_type') === 'guru' && session('user_id') ? (int) session('user_id') : null;
+    }
+
+    /** Guru tidak boleh membuka PR milik guru lain. */
+    private function pastikanPrMilikGuru(Pr $pr): void
+    {
+        $idGuru = $this->guruLoginId();
+
+        if ($idGuru !== null && (int) $pr->id_guru !== $idGuru) {
+            abort(403, 'Anda tidak memiliki akses ke PR milik guru lain.');
+        }
+    }
+
+    /**
+     * Mapel yang boleh dipakai guru ini di form PR.
+     *
+     * Mapel disimpan per kelas (mata_pelajaran.id_kelas), jadi "Bahasa Inggris
+     * Kelas 1" dan "Bahasa Inggris Kelas 2" adalah dua mapel berbeda yang bisa
+     * diampu guru berbeda. Guru hanya boleh memilih mapel miliknya supaya PR
+     * kelas lain tidak bisa dibuat dari akun yang salah.
+     */
+    private function mapelUntukGuru(?Guru $guru): Collection
+    {
+        if (! $guru) {
+            return MataPelajaran::with('kelas')->orderBy('nama_mapel')->get();
+        }
+
+        $mapelIds = $guru->taughtMapelIds();
+
+        if ($mapelIds->isEmpty()) {
+            // Guru lama yang belum punya pivot maupun jadwal: biarkan perilaku
+            // lama (semua mapel) agar tidak tiba-tiba tidak bisa membuat PR.
+            return MataPelajaran::with('kelas')->orderBy('nama_mapel')->get();
+        }
+
+        return MataPelajaran::with('kelas')
+            ->whereIn('id_mapel', $mapelIds)
+            ->orderBy('nama_mapel')
+            ->get();
     }
 }

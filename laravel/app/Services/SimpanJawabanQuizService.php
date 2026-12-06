@@ -95,7 +95,14 @@ class SimpanJawabanQuizService
                 $hasil->update(['status_kirim' => true, 'waktu_kirim' => now()]);
             }
 
-            return [$hasil->fresh(), $ringkasan];
+            // fresh() selalu mengembalikan instance baru dengan
+            // wasRecentlyCreated = false, padahal pemanggil memakai flag itu
+            // untuk tahu ini pengumpulan pertama (dasar kirim notifikasi ke guru).
+            $baru = $hasil->wasRecentlyCreated;
+            $hasilSegar = $hasil->fresh();
+            $hasilSegar->wasRecentlyCreated = $baru;
+
+            return [$hasilSegar, $ringkasan];
         });
     }
 }

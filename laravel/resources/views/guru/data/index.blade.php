@@ -76,7 +76,7 @@
                             <div class="font-bold text-slate-900">{{ $item->nama_guru }}</div>
                         </td>
                         <td class="p-3.5 font-mono text-slate-700 whitespace-nowrap">{{ $item->nip ?? '-' }}</td>
-                        <td class="p-3.5 whitespace-nowrap">{{ $item->kelas ? $item->kelas->nama_kelas : '-' }}</td>
+                        <td class="p-3.5 whitespace-nowrap">{{ $item->kelasAmpuan->isNotEmpty() ? $item->kelasAmpuan->pluck('nama_kelas')->join(', ') : '-' }}</td>
                         <td class="p-3.5 min-w-[160px]">{{ $item->mapel->isNotEmpty() ? $item->mapel->pluck('nama_mapel')->join(', ') : '-' }}</td>
                         <td class="p-3.5 whitespace-nowrap">
                             <i class="fas fa-envelope text-slate-400 mr-1 text-[10px]"></i>{{ $item->email ?? '-' }}

@@ -69,7 +69,7 @@
                     @php
                         $essayAnswers = $row->jawabanSoal->filter(fn ($answer) => $answer->soal?->tipe_soal === 'essay');
                         $essayBelumDinilai = $essayAnswers->contains(fn ($answer) => $answer->nilai_diperoleh === null);
-                        $isLulus = ! $essayBelumDinilai && ($row->nilai_akhir ?? 0) >= 70;
+                        $isLulus = ! $essayBelumDinilai && ($row->nilai_akhir ?? 0) >= (float) config('binaro.kkm');
                         $namaInisial = strtoupper(substr($row->siswa?->nama_siswa ?? 'S', 0, 2));
                         $colors = ['bg-sky-500', 'bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-pink-500'];
                         $avatarColor = $colors[$idx % count($colors)];

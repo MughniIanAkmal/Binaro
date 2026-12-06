@@ -19,6 +19,38 @@ class KelolaPrController extends Controller
 {
     public function __construct(private readonly NotifikasiService $notifikasiService) {}
 
+    /** Guru tidak boleh mengubah atau menghapus PR milik guru lain. */
+    private function pastikanPrMilikGuru(Pr $pr): void
+    {
+        $idGuru = session('user_type') === 'guru' && session('user_id') ? (int) session('user_id') : null;
+
+        if ($idGuru !== null && (int) $pr->id_guru !== $idGuru) {
+            abort(403, 'Anda tidak memiliki akses ke PR milik guru lain.');
+        }
+    }
+
+    /**
+     * Guru hanya boleh memakai mapel yang dia ampu.
+     *
+     * Mapel disimpan per kelas (mata_pelajaran.id_kelas), sehingga bahasa
+     * Inggris kelas 1 dan kelas 2 adalah dua mapel berbeda dengan guru yang
+     * bisa berbeda pula. Guru tanpa penugasan sama sekali dibiarkan memakai
+     * perilaku lama agar data lama tidak terkunci.
+     */
+    private function mapelBukanMilikGuru($idMapel): bool
+    {
+        $guruId = session('user_id');
+        $guru = $guruId ? Guru::find($guruId) : null;
+
+        if (! $guru) {
+            return false;
+        }
+
+        $mapelIds = $guru->taughtMapelIds();
+
+        return $mapelIds->isNotEmpty() && ! $mapelIds->contains((int) $idMapel);
+    }
+
     /**
      * Validasi Human Error Batas Waktu Tenggat PR:
      * 1. Tidak boleh di masa lalu (harus lebih besar dari waktu realtime saat ini).
@@ -78,6 +110,10 @@ class KelolaPrController extends Controller
             'nama_pr.regex' => 'Nama tugas PR hanya boleh berisi huruf, angka, spasi, dan tanda baca standar (- . , _ ()).',
             'deskripsi.max' => 'Deskripsi petunjuk PR maksimal 1000 karakter.',
         ]);
+
+        if ($this->mapelBukanMilikGuru($request->id_mapel)) {
+            return back()->withInput()->with('error', 'Mata pelajaran tersebut bukan mata pelajaran yang Anda ampu. Silakan pilih mata pelajaran milik Anda.');
+        }
 
         // Human Error Guardrail: Validasi Tenggat Waktu
         $errorTenggat = $this->validateTenggatWaktu($request->tanggal_tenggat);
@@ -197,6 +233,7 @@ class KelolaPrController extends Controller
     public function update(Request $request, $id)
     {
         $pr = Pr::findOrFail($id);
+        $this->pastikanPrMilikGuru($pr);
 
         $request->validate([
             'nama_pr' => [
@@ -218,6 +255,10 @@ class KelolaPrController extends Controller
             'nama_pr.regex' => 'Nama tugas PR hanya boleh berisi huruf, angka, spasi, dan tanda baca standar (- . , _ ()).',
             'deskripsi.max' => 'Deskripsi petunjuk PR maksimal 1000 karakter.',
         ]);
+
+        if ($this->mapelBukanMilikGuru($request->id_mapel)) {
+            return back()->withInput()->with('error', 'Mata pelajaran tersebut bukan mata pelajaran yang Anda ampu. Silakan pilih mata pelajaran milik Anda.');
+        }
 
         // Human Error Guardrail: Validasi Tenggat Waktu
         $errorTenggat = $this->validateTenggatWaktu($request->tanggal_tenggat);
@@ -369,6 +410,7 @@ class KelolaPrController extends Controller
     public function destroy($id)
     {
         $pr = Pr::findOrFail($id);
+        $this->pastikanPrMilikGuru($pr);
         $namaPr = $pr->nama_pr;
 
         DB::transaction(function () use ($pr): void {

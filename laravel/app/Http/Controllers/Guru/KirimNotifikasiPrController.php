@@ -36,6 +36,12 @@ class KirimNotifikasiPrController extends Controller
 
         $pr = Pr::with('mataPelajaran')->findOrFail($request->id_pr);
 
+        // Guru tidak boleh mengirim notifikasi untuk PR milik guru lain.
+        $idGuruLogin = session('user_type') === 'guru' && session('user_id') ? (int) session('user_id') : null;
+        if ($idGuruLogin !== null && (int) $pr->id_guru !== $idGuruLogin) {
+            abort(403, 'Anda tidak memiliki akses ke PR milik guru lain.');
+        }
+
         $siswaIds = [];
         if ($request->target_tipe === 'kelas' && $request->filled('target_kelas')) {
             $siswaIds = Siswa::where('id_kelas', $request->target_kelas)->pluck('id_siswa')->toArray();

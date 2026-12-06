@@ -65,7 +65,7 @@
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary">
                         @foreach($mapels as $mapel)
                             <option value="{{ $mapel->id_mapel }}" {{ old('id_mapel', $pr->id_mapel) == $mapel->id_mapel ? 'selected' : '' }}>
-                                {{ $mapel->nama_mapel }}
+                                {{ $mapel->nama_mapel }}{{ $mapel->kelas ? ' — Kelas '.$mapel->kelas->nama_kelas : '' }}
                             </option>
                         @endforeach
                     </select>

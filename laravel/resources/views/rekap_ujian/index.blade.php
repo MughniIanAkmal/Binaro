@@ -97,8 +97,9 @@
     @php
         $totalSiswa    = $hasils->count();
         $rataRata      = $totalSiswa ? round($hasils->avg('nilai_akhir'), 1) : 0;
-        $lulus         = $hasils->where('nilai_akhir', '>=', 70)->count();
-        $remedial      = $hasils->where('nilai_akhir', '<', 70)->count();
+        $kkm           = (float) config('binaro.kkm');
+        $lulus         = $hasils->where('nilai_akhir', '>=', $kkm)->count();
+        $remedial      = $hasils->where('nilai_akhir', '<', $kkm)->count();
         $tertinggi     = $totalSiswa ? round($hasils->max('nilai_akhir'), 1) : 0;
         $terendah      = $totalSiswa ? round($hasils->min('nilai_akhir'), 1) : 0;
         $pctLulus      = $totalSiswa ? round(($lulus / $totalSiswa) * 100) : 0;

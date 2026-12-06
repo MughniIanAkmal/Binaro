@@ -76,13 +76,13 @@ class UjianGuruController extends DasarUjianGuruController
     public function create()
     {
         $mapels = $this->mapelAmpuan();
-        // Revisi 4: kalau guru sudah di-lock ke 1 kelas, daftar kelas & siswa
-        // di form ujian hanya kelas itu (bukan semua kelas di sekolah).
-        $lockedKelas = $this->lockedKelas();
+        // Revisi 4: kalau admin sudah menentukan kelas guru, daftar kelas & siswa
+        // di form ujian hanya kelas yang diampu (bukan semua kelas di sekolah).
+        $kelasAmpuan = $this->kelasAmpuan();
         $kelasList = $this->kelasListUntukUjian();
         $allSiswas = $this->siswaUntukUjian();
 
-        return view('guru.ujian.create', compact('mapels', 'kelasList', 'allSiswas', 'lockedKelas'));
+        return view('guru.ujian.create', compact('mapels', 'kelasList', 'allSiswas', 'kelasAmpuan'));
     }
 
     /**
@@ -119,13 +119,13 @@ class UjianGuruController extends DasarUjianGuruController
                 $mapels->push($mapelSaatIni);
             }
         }
-        $lockedKelas = $this->lockedKelas();
+        $kelasAmpuan = $this->kelasAmpuan();
         $kelasList = $this->kelasListUntukUjian();
         $allSiswas = $this->siswaUntukUjian();
 
         $selectedSiswaIds = $quiz->targetSiswa->pluck('id_siswa')->toArray();
 
-        return view('guru.ujian.edit', compact('quiz', 'mapels', 'kelasList', 'allSiswas', 'selectedSiswaIds', 'lockedKelas'));
+        return view('guru.ujian.edit', compact('quiz', 'mapels', 'kelasList', 'allSiswas', 'selectedSiswaIds', 'kelasAmpuan'));
     }
 
     /**
@@ -161,6 +161,6 @@ class UjianGuruController extends DasarUjianGuruController
      */
     private function mapelAmpuan(): Collection
     {
-        return MataPelajaran::whereIn('id_mapel', $this->mapelAmpuanIds())->orderBy('nama_mapel')->get();
+        return MataPelajaran::with('kelas')->whereIn('id_mapel', $this->mapelAmpuanIds())->orderBy('nama_mapel')->get();
     }
 }

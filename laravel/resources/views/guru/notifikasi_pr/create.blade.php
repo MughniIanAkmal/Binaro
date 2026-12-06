@@ -52,7 +52,7 @@
                         <option value="">-- Pilih Mata Pelajaran --</option>
                         @foreach($mapels as $mapel)
                             <option value="{{ $mapel->id_mapel }}" {{ old('id_mapel') == $mapel->id_mapel ? 'selected' : '' }}>
-                                {{ $mapel->nama_mapel }}
+                                {{ $mapel->nama_mapel }}{{ $mapel->kelas ? ' — Kelas '.$mapel->kelas->nama_kelas : '' }}
                             </option>
                         @endforeach
                     </select>

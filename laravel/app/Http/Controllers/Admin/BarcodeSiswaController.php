@@ -47,7 +47,7 @@ class BarcodeSiswaController extends Controller
     {
         $barcode = Barcode::firstOrCreate(
             ['id_siswa' => $siswa->id_siswa],
-            ['kode_barcode' => Barcode::buatKodeUnik()]
+            ['kode_barcode' => Barcode::buatKodeUnik($siswa->nisn)]
         );
 
         if ($barcode->wasRecentlyCreated) {
@@ -70,7 +70,7 @@ class BarcodeSiswaController extends Controller
         Siswa::doesntHave('barcode')->get()->each(function ($siswa) use (&$dibuat) {
             Barcode::create([
                 'id_siswa' => $siswa->id_siswa,
-                'kode_barcode' => Barcode::buatKodeUnik(),
+                'kode_barcode' => Barcode::buatKodeUnik($siswa->nisn),
             ]);
             $dibuat++;
         });
@@ -92,7 +92,7 @@ class BarcodeSiswaController extends Controller
     {
         Barcode::updateOrCreate(
             ['id_siswa' => $siswa->id_siswa],
-            ['kode_barcode' => Barcode::buatKodeUnik()]
+            ['kode_barcode' => Barcode::buatKodeUnik($siswa->nisn)]
         );
 
         $this->kirimKepadaAdmin(

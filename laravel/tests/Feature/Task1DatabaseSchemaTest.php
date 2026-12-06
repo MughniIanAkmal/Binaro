@@ -54,6 +54,6 @@ class Task1DatabaseSchemaTest extends TestCase
 
         $barcode = Barcode::where('id_siswa', $siswa->id_siswa)->first();
         $this->assertNotNull($barcode);
-        $this->assertStringStartsWith('BIN-1234567890-', $barcode->kode_barcode);
+        $this->assertStringStartsWith('SK1-1234567890-', $barcode->kode_barcode);
     }
 }

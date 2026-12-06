@@ -31,15 +31,16 @@ class PindaiAbsensiController extends Controller
         $today = $selectedDate;
         $guru = Guru::find(session('user_id')) ?? Guru::first();
 
-        // Kelas dinamis: default kelas yang di-lock guru, bisa diganti via
-        // dropdown kalau guru tidak di-lock. Tidak ada lagi hardcode 4B.
-        $kelasId = (int) $request->input('id_kelas', $guru?->lockedKelasId() ?? 0);
+        // Kelas dinamis: default kelas yang diampu guru, bisa diganti via
+        // dropdown kalau guru belum punya kelas ampu. Tidak ada lagi hardcode 4B.
+        $kelasAmpuanIds = $guru?->kelasAmpuanIds() ?? collect();
+        $kelasId = (int) $request->input('id_kelas', $kelasAmpuanIds->first() ?? 0);
         $kelas = $kelasId ? Kelas::find($kelasId) : Kelas::orderBy('tingkat')->orderBy('paralel')->first();
         $kelasId = $kelas?->id_kelas;
 
-        // Dropdown kelas: guru yang di-lock hanya melihat kelasnya.
-        $kelasList = ($guru?->lockedKelasId())
-            ? Kelas::where('id_kelas', $guru->lockedKelasId())->orderBy('paralel')->get()
+        // Dropdown kelas: guru dengan kelas ampu hanya melihat kelas-kelasnya.
+        $kelasList = $kelasAmpuanIds->isNotEmpty()
+            ? Kelas::whereIn('id_kelas', $kelasAmpuanIds)->orderBy('paralel')->get()
             : Kelas::orderBy('tingkat')->orderBy('paralel')->get();
 
         // Siswa kelas ini — tanpa fallback campur kelas.
@@ -80,7 +81,7 @@ class PindaiAbsensiController extends Controller
                 'metode' => $metode,
                 'berkas_surat' => $absen ? $absen->berkas_surat : null,
                 'is_new' => $absen && $absen->waktu_absen && Carbon::parse($absen->waktu_absen)->diffInMinutes(now()) <= 2,
-                'barcode' => $s->barcode ? $s->barcode->kode_barcode : ('BIN-'.$s->nisn),
+                'barcode' => $s->barcode ? $s->barcode->kode_barcode : ('SK1-'.$s->nisn),
             ];
         });
 
@@ -190,7 +191,7 @@ class PindaiAbsensiController extends Controller
         $today = today()->toDateString();
         $guru = Guru::find(session('user_id')) ?? Guru::first();
 
-        $idRooms = (int) ($request->input('id_kelas') ?: ($guru?->lockedKelasId() ?? 0));
+        $idRooms = (int) ($request->input('id_kelas') ?: ($guru?->kelasAmpuanIds()->first() ?? 0));
         $kelas = $idRooms ? Kelas::find($idRooms) : Kelas::orderBy('tingkat')->orderBy('paralel')->first();
         if (! $kelas) {
             return response()->json([

@@ -21,7 +21,7 @@ class PrdComplianceTest extends TestCase
 
     /**
      * Test that a barcode is automatically created when a Siswa is created.
-     * The barcode should have format BIN-{nisn}-{RANDOM6}.
+     * The barcode should have format SK1-{nisn}-{RANDOM6}.
      */
     public function test_barcode_auto_creation_on_siswa_created(): void
     {
@@ -46,9 +46,9 @@ class PrdComplianceTest extends TestCase
         // Get the barcode and check format
         $barcode = Barcode::where('id_siswa', $siswa->id_siswa)->first();
         $this->assertNotNull($barcode);
-        $this->assertStringStartsWith('BIN-1234567890-', $barcode->kode_barcode);
+        $this->assertStringStartsWith('SK1-1234567890-', $barcode->kode_barcode);
         // Check that the random part is 6 characters uppercase
-        $randomPart = substr($barcode->kode_barcode, strlen('BIN-1234567890-'));
+        $randomPart = substr($barcode->kode_barcode, strlen('SK1-1234567890-'));
         $this->assertEquals(6, strlen($randomPart));
         $this->assertTrue(ctype_alnum($randomPart));
     }
@@ -157,7 +157,7 @@ class PrdComplianceTest extends TestCase
         if (! $barcode) {
             $barcode = Barcode::create([
                 'id_siswa' => $siswa->id_siswa,
-                'kode_barcode' => 'BIN-1111111111-ABCDEF',
+                'kode_barcode' => 'SK1-1111111111-ABCDEF',
             ]);
         }
 

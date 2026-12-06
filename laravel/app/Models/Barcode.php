@@ -19,10 +19,15 @@ class Barcode extends Model
         'created_at' => 'datetime',
     ];
 
-    public static function buatKodeUnik(): string
+    /**
+     * Kode QR/barcode standar aplikasi: SK1-{NISN}-{6 karakter acak},
+     * sama dengan format yang dibuat SiswaObserver saat siswa baru dibuat.
+     * NISN opsional supaya pemanggil lama tetap berjalan.
+     */
+    public static function buatKodeUnik(?string $nisn = null): string
     {
         do {
-            $kode = 'QR-'.strtoupper(Str::random(8));
+            $kode = 'SK1-'.($nisn ? $nisn.'-' : '').strtoupper(Str::random(6));
         } while (static::where('kode_barcode', $kode)->exists());
 
         return $kode;

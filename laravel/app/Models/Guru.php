@@ -28,7 +28,8 @@ class Guru extends Authenticatable
         'jenis_kelamin',
         'username',
         'password',
-        // Revisi: lock guru ke 1 kelas (diatur admin, nullable = belum di-lock).
+        // Kelas utama guru (kelas pertama yang dipilih admin, nullable).
+        // Daftar lengkap kelas ampu ada di pivot guru_kelas -> kelasAmpuan().
         'id_kelas',
     ];
 
@@ -44,7 +45,7 @@ class Guru extends Authenticatable
         $this->attributes['nama_guru'] = $value;
     }
 
-    /** Kelas yang di-lock untuk guru ini (1 guru = 1 kelas, diatur admin). */
+    /** Kelas utama guru (kolom lama). Untuk semua kelas ampu pakai kelasAmpuan(). */
     public function kelas()
     {
         return $this->belongsTo(Kelas::class, 'id_kelas', 'id_kelas');
@@ -61,17 +62,43 @@ class Guru extends Authenticatable
         return $this->belongsToMany(MataPelajaran::class, 'guru_mata_pelajaran', 'id_guru', 'id_mapel');
     }
 
-    /** null = belum di-lock admin, semua alur lama tetap jalan. */
+    /** Kelas yang diampu guru (bisa lebih dari satu, diatur admin lewat pivot guru_kelas). */
+    public function kelasAmpuan()
+    {
+        // Tanpa withTimestamps(): sama seperti relasi mapel(), kolom timestamps
+        // di pivot boleh kosong dan tidak ada kode yang membacanya.
+        return $this->belongsToMany(Kelas::class, 'guru_kelas', 'id_guru', 'id_kelas');
+    }
+
+    /**
+     * ID kelas yang boleh diakses guru ini.
+     * Pivot guru_kelas dipakai lebih dulu; kalau belum diisi, fallback ke
+     * kolom lama guru.id_kelas supaya data lama tetap jalan.
+     */
+    public function kelasAmpuanIds(): Collection
+    {
+        $ids = $this->kelasAmpuan()->pluck('kelas.id_kelas')->map(fn ($id) => (int) $id);
+
+        if ($ids->isNotEmpty()) {
+            return $ids->values();
+        }
+
+        return $this->id_kelas ? collect([(int) $this->id_kelas]) : collect();
+    }
+
+    /** Kelas utama (pertama). null = belum di-lock admin. */
     public function lockedKelasId(): ?int
     {
-        return $this->id_kelas ? (int) $this->id_kelas : null;
+        return $this->kelasAmpuanIds()->first();
     }
 
     public function isLockedToKelas(?int $idRooms): bool
     {
-        $locked = $this->lockedKelasId();
+        if ($idRooms === null) {
+            return false;
+        }
 
-        return $locked !== null && $idRooms !== null && $locked === $idRooms;
+        return $this->kelasAmpuanIds()->contains((int) $idRooms);
     }
 
     /**

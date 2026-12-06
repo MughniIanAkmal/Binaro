@@ -92,18 +92,26 @@
         @endif
     </div>
 
-    {{-- Revisi 2: lock guru ke 1 kelas (diatur admin, bisa diubah lagi di sini). --}}
+    {{-- Revisi 2: kelas yang diampu guru (diatur admin). Kini bisa lebih dari satu kelas. --}}
+    @php
+        $kelasTersimpan = $g ? $g->kelasAmpuan->pluck('id_kelas')->all() : [];
+        // Sama seperti mapel: saat validasi gagal, checkbox yang dicentang ikut terkirim lewat old().
+        $kelasTerpilih = $pakaiOld ? (array) old('kelas_ids', $g ? [] : $kelasTersimpan) : $kelasTersimpan;
+    @endphp
     <div class="pt-2 border-t border-slate-200">
-        <label class="block font-bold text-slate-700 mb-1">Kelas yang Diampu (Lock 1 Kelas)</label>
-        <select name="id_kelas" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-primary bg-white">
-            <option value="">-- Belum di-lock ke kelas mana pun --</option>
+        <label class="block font-bold text-slate-700 mb-1">Kelas yang Diampu</label>
+        <p class="text-[10px] text-slate-400 mb-2">Centang semua kelas yang diampu guru ini (boleh lebih dari satu). Guru hanya bisa membuat ujian dan mengabsen siswa di kelas yang dicentang. Kosongkan kalau belum mau mengatur.</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
             @foreach(($kelasList ?? collect()) as $kelas)
-                <option value="{{ $kelas->id_kelas }}" {{ (string) $nilaiLama('id_kelas', data_get($g, 'id_kelas', '')) === (string) $kelas->id_kelas ? 'selected' : '' }}>{{ $kelas->nama_kelas }}</option>
+                <label class="flex items-center gap-2 px-3 py-2 border border-slate-200 rounded-lg hover:border-primary cursor-pointer bg-white">
+                    <input type="checkbox" name="kelas_ids[]" value="{{ $kelas->id_kelas }}" {{ in_array((int) $kelas->id_kelas, array_map('intval', $kelasTerpilih), true) ? 'checked' : '' }} class="rounded text-primary focus:ring-0">
+                    <span class="font-medium text-slate-700">{{ $kelas->nama_kelas }}</span>
+                </label>
             @endforeach
-        </select>
-        <p class="text-[10px] text-slate-400 mt-1">Guru yang sudah di-lock hanya bisa membuat ujian untuk kelas ini. Kosongkan kalau belum mau mengunci.</p>
+        </div>
         @if($pakaiOld)
-            @error('id_kelas') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
+            @error('kelas_ids') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
+            @error('kelas_ids.*') <span class="text-rose-500 text-[11px] mt-0.5 block">{{ $message }}</span> @enderror
         @endif
     </div>
 

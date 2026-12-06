@@ -16,7 +16,7 @@
             <div>
                 <div class="text-2xl font-black text-slate-900">{{ $totalPr }}</div>
                 <div class="text-xs font-bold text-slate-600 mt-0.5">Total Tugas PR</div>
-                <div class="text-[11px] text-slate-400">Semua mata pelajaran</div>
+                <div class="text-[11px] text-slate-400">Mata pelajaran Anda</div>
             </div>
             <div class="w-12 h-12 rounded-xl bg-sky-50 text-primary group-hover:bg-primary group-hover:text-white transition flex items-center justify-center text-xl font-bold">
                 <i class="fas fa-book-reader"></i>
@@ -42,7 +42,7 @@
             <div>
                 <div class="text-2xl font-black text-amber-500">{{ $totalNotifikasi }}</div>
                 <div class="text-xs font-bold text-slate-600 mt-0.5">Notifikasi Terkirim</div>
-                <div class="text-[11px] text-slate-400">Total pesan ke siswa</div>
+                <div class="text-[11px] text-slate-400">Pesan yang Anda kirim</div>
             </div>
             <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 group-hover:bg-amber-500 group-hover:text-white transition flex items-center justify-center text-xl font-bold">
                 <i class="fas fa-paper-plane"></i>
@@ -92,7 +92,7 @@
                     <option value="">Semua Mapel</option>
                     @foreach($mapels as $m)
                         <option value="{{ $m->id_mapel }}" {{ $mapelFilter == $m->id_mapel ? 'selected' : '' }}>
-                            {{ $m->nama_mapel }}
+                            {{ $m->nama_mapel }}{{ $m->kelas ? ' — Kelas '.$m->kelas->nama_kelas : '' }}
                         </option>
                     @endforeach
                 </select>

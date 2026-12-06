@@ -33,7 +33,7 @@ class DataGuruController extends Controller
             return redirect()->route('guru.dashboard');
         }
         $search = $request->get('search') ?? $request->get('q');
-        $guru = Guru::with(['kelas', 'mapel'])->when($search, function ($query, $search) {
+        $guru = Guru::with(['kelas', 'kelasAmpuan', 'mapel'])->when($search, function ($query, $search) {
             $query->where('nama_guru', 'like', "%{$search}%")
                 ->orWhere('nip', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%");
@@ -64,7 +64,10 @@ class DataGuruController extends Controller
             'alamat' => 'nullable|string|max:500',
             'username' => ['required', 'string', 'max:50', 'regex:/^[a-zA-Z0-9._]+$/', 'unique:guru,username'],
             'password' => 'required|string|min:6|max:100|confirmed',
-            // Revisi 2: lock 1 kelas. Revisi 3: mapel yang boleh diajar.
+            // Revisi 2: kelas yang diampu (kini bisa lebih dari satu). Revisi 3: mapel yang boleh diajar.
+            'kelas_ids' => 'nullable|array',
+            'kelas_ids.*' => 'exists:kelas,id_kelas',
+            // Tetap diterima untuk kompatibilitas form lama yang mengirim 1 kelas.
             'id_kelas' => 'nullable|exists:kelas,id_kelas',
             'mapel_ids' => 'nullable|array',
             'mapel_ids.*' => 'exists:mata_pelajaran,id_mapel',
@@ -85,6 +88,8 @@ class DataGuruController extends Controller
             'password.max' => 'Password maksimal 100 karakter.',
         ]);
 
+        $kelasIds = $this->kelasDipilih($validated);
+
         $data = [
             'nama_guru' => trim($validated['nama']),
             'nip' => $validated['nip'] ?? null,
@@ -94,10 +99,12 @@ class DataGuruController extends Controller
             'alamat' => $validated['alamat'] ?? null,
             'username' => $validated['username'],
             'password' => Hash::make($validated['password']),
-            'id_kelas' => $validated['id_kelas'] ?? null,
+            // Kolom lama menyimpan kelas utama supaya kode lama tetap jalan.
+            'id_kelas' => $kelasIds[0] ?? null,
         ];
 
         $guruBaru = Guru::create($data);
+        $guruBaru->kelasAmpuan()->sync($kelasIds);
         $guruBaru->mapel()->sync($validated['mapel_ids'] ?? []);
 
         $this->kirimKepadaAdmin(
@@ -112,7 +119,7 @@ class DataGuruController extends Controller
             'Akun dan penugasan guru',
             'Akun guru Anda telah dibuat. Periksa kelas dan mata pelajaran yang ditugaskan.',
             route('guru.dashboard', [], false),
-            ['id_kelas' => $guruBaru->id_kelas, 'id_mapel' => $validated['mapel_ids'] ?? []],
+            ['id_kelas' => $kelasIds, 'id_mapel' => $validated['mapel_ids'] ?? []],
         );
 
         return redirect()->route('guru.data.index')->with('success', 'Data guru berhasil ditambahkan.');
@@ -120,7 +127,7 @@ class DataGuruController extends Controller
 
     public function edit(Guru $guru)
     {
-        $guru->load('mapel');
+        $guru->load(['mapel', 'kelasAmpuan']);
         $kelasList = Kelas::orderBy('paralel')->get();
         $mapelList = MataPelajaran::with('kelas')->orderBy('nama_mapel')->get();
 
@@ -129,7 +136,7 @@ class DataGuruController extends Controller
 
     public function update(Request $request, Guru $guru)
     {
-        $kelasLama = $guru->id_kelas;
+        $kelasLama = $guru->kelasAmpuanIds()->sort()->values()->all();
         $mapelLama = $guru->mapel()->pluck('mata_pelajaran.id_mapel')->map(fn ($id) => (int) $id)->sort()->values()->all();
 
         $validated = $request->validate([
@@ -141,6 +148,8 @@ class DataGuruController extends Controller
             'alamat' => 'nullable|string|max:500',
             'username' => ['required', 'string', 'max:50', 'regex:/^[a-zA-Z0-9._]+$/', Rule::unique('guru', 'username')->ignore($guru->id_guru, 'id_guru')],
             'password' => 'nullable|string|min:6|max:100|confirmed',
+            'kelas_ids' => 'nullable|array',
+            'kelas_ids.*' => 'exists:kelas,id_kelas',
             'id_kelas' => 'nullable|exists:kelas,id_kelas',
             'mapel_ids' => 'nullable|array',
             'mapel_ids.*' => 'exists:mata_pelajaran,id_mapel',
@@ -161,6 +170,12 @@ class DataGuruController extends Controller
             'password.max' => 'Password maksimal 100 karakter.',
         ]);
 
+        // Form baru mengirim kelas_ids[]; kalau tidak ada kunci kelas sama sekali,
+        // penugasan kelas dibiarkan apa adanya (bukan dikosongkan).
+        $kelasIds = $request->has('kelas_ids') || $request->has('id_kelas')
+            ? $this->kelasDipilih($validated)
+            : $guru->kelasAmpuanIds()->all();
+
         $data = [
             'nama_guru' => trim($validated['nama']),
             'nip' => $validated['nip'] ?? null,
@@ -169,7 +184,8 @@ class DataGuruController extends Controller
             'jenis_kelamin' => $validated['jenis_kelamin'] ?? null,
             'alamat' => $validated['alamat'] ?? null,
             'username' => $validated['username'],
-            'id_kelas' => $validated['id_kelas'] ?? null,
+            // Kolom lama menyimpan kelas utama supaya kode lama tetap jalan.
+            'id_kelas' => $kelasIds[0] ?? null,
         ];
 
         if (! empty($validated['password'])) {
@@ -177,11 +193,13 @@ class DataGuruController extends Controller
         }
 
         $guru->update($data);
+        $guru->kelasAmpuan()->sync($kelasIds);
         // Kosongkan checkbox = cabut semua mapel (sync([])), bukan "tidak diubah".
         $guru->mapel()->sync($request->has('mapel_ids') ? ($validated['mapel_ids'] ?? []) : []);
 
+        $kelasBaru = $guru->kelasAmpuanIds()->sort()->values()->all();
         $mapelBaru = $guru->mapel()->pluck('mata_pelajaran.id_mapel')->map(fn ($id) => (int) $id)->sort()->values()->all();
-        $penugasanBerubah = (int) $kelasLama !== (int) $guru->id_kelas || $mapelLama !== $mapelBaru;
+        $penugasanBerubah = $kelasLama !== $kelasBaru || $mapelLama !== $mapelBaru;
         if ($guru->wasChanged() || $penugasanBerubah) {
             $this->kirimKepadaAdmin(
                 'akun_guru_diperbarui',
@@ -198,11 +216,28 @@ class DataGuruController extends Controller
                 'Penugasan guru diperbarui',
                 'Kelas atau mata pelajaran yang menjadi tanggung jawab Anda telah diperbarui.',
                 route('guru.jadwal.index', [], false),
-                ['id_kelas' => $guru->id_kelas, 'id_mapel' => $mapelBaru],
+                ['id_kelas' => $kelasBaru, 'id_mapel' => $mapelBaru],
             );
         }
 
         return redirect()->route('guru.data.index')->with('success', 'Data guru berhasil diperbarui.');
+    }
+
+    /**
+     * Kelas yang dipilih admin di form guru. Form baru mengirim kelas_ids[]
+     * (boleh lebih dari satu); id_kelas tunggal tetap diterima untuk kompatibilitas.
+     *
+     * @return array<int, int>
+     */
+    private function kelasDipilih(array $validated): array
+    {
+        $ids = $validated['kelas_ids'] ?? null;
+
+        if (! is_array($ids)) {
+            $ids = filled($validated['id_kelas'] ?? null) ? [$validated['id_kelas']] : [];
+        }
+
+        return array_values(array_unique(array_map('intval', $ids)));
     }
 
     public function destroy(Guru $guru)
@@ -210,6 +245,7 @@ class DataGuruController extends Controller
         $namaGuru = $guru->nama_guru;
         $idGuru = $guru->id_guru;
         $guru->mapel()->detach();
+        $guru->kelasAmpuan()->detach();
         $guru->delete();
 
         $this->kirimKepadaAdmin(

@@ -52,7 +52,7 @@
                                     class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary">
                                 <option value="">-- Pilih Mata Pelajaran --</option>
                                 @foreach($mapels as $mapel)
-                                    <option value="{{ $mapel->id_mapel }}">{{ $mapel->nama_mapel }}</option>
+                                    <option value="{{ $mapel->id_mapel }}">{{ $mapel->nama_mapel }}{{ $mapel->kelas ? ' — Kelas '.$mapel->kelas->nama_kelas : '' }}</option>
                                 @endforeach
                             </select>
                         </div>

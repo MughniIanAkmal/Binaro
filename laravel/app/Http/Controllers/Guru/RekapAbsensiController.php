@@ -23,7 +23,7 @@ class RekapAbsensiController extends Controller
             'tahun' => 'nullable|integer|min:2000|max:2100',
         ]);
 
-        $kelasId = $data['id_kelas'] ?? Guru::find(session('user_id'))?->lockedKelasId();
+        $kelasId = $data['id_kelas'] ?? Guru::find(session('user_id'))?->kelasAmpuanIds()->first();
         $hasil = $this->rekapAbsensiService->hitungRekapBulanan(
             $kelasId ? (int) $kelasId : null,
             (int) ($data['bulan'] ?? now()->month),
