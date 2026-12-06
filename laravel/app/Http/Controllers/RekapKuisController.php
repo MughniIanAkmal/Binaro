@@ -346,7 +346,8 @@ class RekapKuisController extends Controller
                 'remedial_dijadwalkan',
                 'Jadwal remedial',
                 $pesan,
-                route('siswa.ujian.index', [], false),
+                // Tidak ada halaman web siswa: arahkan ke endpoint ujian mobile.
+                url('/api/siswa/ujian'),
                 $metadata,
             );
             $jumlahDijadwalkan++;

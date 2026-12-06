@@ -310,12 +310,16 @@ class JadwalController extends Controller
 
         if ($idKelas !== []) {
             $siswas = Siswa::query()->whereIn('id_kelas', $idKelas)->get();
+            // Siswa memakai aplikasi mobile (tidak ada halaman web siswa), jadi
+            // tautan notifikasi menunjuk ke endpoint jadwal milik siswa. Sebelumnya
+            // memakai route('siswa.jadwal_mapel.index') yang tidak terdaftar
+            // sehingga simpan/ubah/hapus jadwal gagal 500 RouteNotFoundException.
             $this->notifikasiService->kirim(
                 $siswas,
                 $jenis,
                 $judul,
                 $pesan,
-                route('siswa.jadwal_mapel.index', [], false),
+                url('/api/siswa/jadwal'),
                 $data,
             );
         }

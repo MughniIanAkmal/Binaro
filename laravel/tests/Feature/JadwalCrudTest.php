@@ -6,6 +6,7 @@ use App\Models\Guru;
 use App\Models\JadwalMataPelajaran as Jadwal;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\Siswa;
 use App\Models\TimeSlot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -149,6 +150,42 @@ class JadwalCrudTest extends TestCase
             'id_slot_waktu' => $slot->id_slot,
             'id_mapel' => $this->mapel->id_mapel,
         ]);
+
+        Jadwal::where('id_slot_waktu', $slot->id_slot)->delete();
+    }
+
+    public function test_perubahan_jadwal_mengirim_notifikasi_tanpa_error_rute_siswa()
+    {
+        $siswa = Siswa::create([
+            'nama_siswa' => 'Siswa Jadwal',
+            'nisn' => '9100000001',
+            'id_kelas' => $this->kelas->id_kelas,
+            'password' => 'password',
+        ]);
+
+        $slot = $this->slot('08:00', '09:00');
+
+        // Dulu berakhir 500 "Route [siswa.jadwal_mapel.index] not defined".
+        $response = $this->withSession(['user_type' => 'admin', 'user_id' => 1])
+            ->post(route('jadwal.store'), [
+                'hari' => 'Selasa',
+                'id_slot_waktu' => $slot->id_slot,
+                'id_mapel' => $this->mapel->id_mapel,
+                'id_guru' => $this->guru->id_guru,
+                'id_kelas' => $this->kelas->id_kelas,
+            ]);
+
+        $response->assertRedirect(route('jadwal.index'));
+        $response->assertSessionHas('success');
+
+        $notifSiswa = $siswa->notifications()->latest()->first();
+        $this->assertNotNull($notifSiswa);
+        $this->assertSame('jadwal_ditambahkan', $notifSiswa->data['jenis']);
+        $this->assertSame(url('/api/siswa/jadwal'), $notifSiswa->data['url']);
+
+        $notifGuru = $this->guru->notifications()->latest()->first();
+        $this->assertNotNull($notifGuru);
+        $this->assertSame(route('guru.jadwal.index', [], false), $notifGuru->data['url']);
 
         Jadwal::where('id_slot_waktu', $slot->id_slot)->delete();
     }
