@@ -3,7 +3,6 @@
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\BarcodeSiswaController;
-use App\Http\Controllers\Admin\QrAbsensiController;
 use App\Http\Controllers\Admin\SemesterController;
 use App\Http\Controllers\Auth\AutentikasiController;
 use App\Http\Controllers\Guru\DashboardGuruController;
@@ -241,8 +240,10 @@ Route::middleware([EnsureAuthenticated::class])->group(function () {
         Route::get('/', function () {
             return redirect()->route('admin.dashboard');
         });
-        // Revisi 5: QR & Absensi digabung — halaman utama admin untuk keduanya.
-        Route::get('/qr-absensi', [QrAbsensiController::class, 'index'])->name('qr_absensi.index');
+        // Halaman /admin/qr-absensi sudah dihapus karena isinya menduplikasi
+        // Rekap Absensi. URL lama tetap dialihkan agar tautan/bookmark lama
+        // tidak berakhir 404 (pop-up jam absen langsung terbuka di Rekap).
+        Route::get('/qr-absensi', [AbsensiController::class, 'settingsView'])->name('qr_absensi.legacy');
         Route::get('/absensi/settings', [AbsensiController::class, 'settingsView'])->name('absensi.settings');
         Route::post('/absensi/settings', [AbsensiController::class, 'updateSettings'])->name('absensi.settings.update');
         Route::get('/semester', [SemesterController::class, 'index'])->name('semester.index');

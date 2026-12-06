@@ -71,5 +71,9 @@ class AbsensiRekapTest extends TestCase
         $futureResponse->assertViewHas('selectedDate', $futureDate);
         $futureList = $futureResponse->viewData('siswaList');
         $this->assertSame(0, $futureList->total());
+
+        // Pengaturan jam absen hanya untuk admin: guru tidak melihat tombol/modalnya.
+        $todayResponse->assertDontSee('id="settingsModal"', false);
+        $todayResponse->assertDontSee('onclick="openSettingsModal()"', false);
     }
 }

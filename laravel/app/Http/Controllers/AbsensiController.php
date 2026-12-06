@@ -215,14 +215,14 @@ class AbsensiController extends Controller
 
     /**
      * Halaman pengaturan jam absen lama. Sekarang pengaturan berupa pop-up di
-     * halaman Presensi Siswa / QR & Absensi, jadi URL lama dialihkan ke sana
-     * dengan penanda agar modalnya langsung terbuka.
+     * halaman Rekap Absensi, jadi URL lama dialihkan ke sana dengan penanda
+     * agar modalnya langsung terbuka.
      */
     public function settingsView()
     {
         return redirect()
-            ->route('admin.qr_absensi.index', ['open_settings' => 1])
-            ->with('info', 'Pengaturan jam absen sekarang tersedia sebagai pop-up di halaman QR & Absensi.');
+            ->route('absensi.rekap', ['open_settings' => 1])
+            ->with('info', 'Pengaturan jam absen sekarang tersedia sebagai pop-up di halaman Rekap Absensi.');
     }
 
     public function updateSettings(Request $request)
@@ -287,7 +287,7 @@ class AbsensiController extends Controller
                 'pengaturan_absensi_diubah',
                 'Pengaturan absensi berubah',
                 'Jam operasional absensi sekolah telah diperbarui.',
-                route('admin.qr_absensi.index', [], false),
+                route('absensi.rekap', [], false),
                 $metadata,
             );
 

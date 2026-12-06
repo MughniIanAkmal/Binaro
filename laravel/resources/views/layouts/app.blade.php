@@ -77,7 +77,7 @@
 
             <!-- 6. QR & Absensi (1 Item Utama dengan Flyout Popover ke Samping Kanan, seperti Mapel & Kustomisasi di portal guru) -->
             @php
-                $isQrAbsensiActive = request()->routeIs('admin.qr_absensi.*') || request()->routeIs('absensi.*') || request()->routeIs('admin.qr.*');
+                $isQrAbsensiActive = request()->routeIs('absensi.*') || request()->routeIs('admin.qr.*');
             @endphp
             <div>
                 <button type="button"

@@ -4,6 +4,13 @@
 @section('page_subtitle', 'Laporan presensi harian siswa terintegrasi QR Code & form manual guru.')
 
 @section('header_actions')
+    @if(session('user_type') === 'admin')
+    {{-- Pop-up pengaturan jam operasional absensi sekolah (admin saja). --}}
+    <button type="button" onclick="openSettingsModal()"
+            class="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-[12px] font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+        <i class="fas fa-clock text-[11px]"></i> Jam Absen
+    </button>
+    @endif
     <a href="{{ route('absensi.rekap.export.excel', ['tanggal' => $selectedDate, 'id_kelas' => $selectedKelas, 'status' => $selectedStatus]) }}"
        class="inline-flex items-center gap-2 px-4 h-10 rounded-xl text-[12px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition">
         <i class="fas fa-file-excel text-[11px]"></i> Export Excel
@@ -403,4 +410,9 @@ async function simpanEditRekap() {
     }
 }
 </script>
+
+@if(session('user_type') === 'admin')
+{{-- Modal pengaturan jam absen — dipindah ke sini setelah halaman /admin/qr-absensi dihapus. --}}
+@include('absensi._settings_modal')
+@endif
 @endsection

@@ -113,7 +113,7 @@ class BarcodeSiswaController extends Controller
             $jenis,
             $judul,
             $pesan,
-            route('admin.qr_absensi.index', [], false),
+            route('admin.qr.index', [], false),
             $metadata,
         );
     }

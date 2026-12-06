@@ -77,11 +77,11 @@
                 <span class="text-xs font-bold text-slate-700 leading-tight">Kelola Mapel</span>
             </a>
 
-            <a href="{{ route('admin.qr_absensi.index') }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
+            <a href="{{ route('admin.qr.index') }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
                 <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 group-hover:scale-105 transition flex items-center justify-center text-lg">
                     <i class="fas fa-qrcode"></i>
                 </div>
-                <span class="text-xs font-bold text-slate-700 leading-tight">QR &amp; Absensi</span>
+                <span class="text-xs font-bold text-slate-700 leading-tight">QR Siswa</span>
             </a>
 
             <a href="{{ route('absensi.rekap') }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
@@ -91,7 +91,8 @@
                 <span class="text-xs font-bold text-slate-700 leading-tight">Rekap Absensi</span>
             </a>
 
-            <a href="{{ route('admin.qr_absensi.index', ['open_settings' => 1]) }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
+            {{-- Pintasan Jam Absen langsung membuka Rekap Absensi dengan pop-up pengaturan jam absen. --}}
+            <a href="{{ route('absensi.rekap', ['open_settings' => 1]) }}" class="py-5 px-3 rounded-2xl border border-slate-200 hover:border-primary hover:shadow-md transition text-center flex flex-col items-center gap-3 group">
                 <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 group-hover:scale-105 transition flex items-center justify-center text-lg">
                     <i class="fas fa-clock"></i>
                 </div>

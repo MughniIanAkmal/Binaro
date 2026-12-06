@@ -521,7 +521,7 @@ class PindaiAbsensiController extends Controller
             $jenis,
             $judul,
             $pesan,
-            route('admin.qr_absensi.index', [], false),
+            route('absensi.rekap', [], false),
             $metadata,
         );
     }

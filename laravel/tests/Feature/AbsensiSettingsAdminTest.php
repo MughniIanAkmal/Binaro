@@ -9,8 +9,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Pengaturan jam absen sekarang berupa pop-up di halaman QR & Absensi
- * (dan Presensi Siswa), bukan halaman terpisah. URL lama tetap dialihkan.
+ * Pengaturan jam absen sekarang berupa pop-up di halaman Rekap Absensi,
+ * bukan halaman terpisah. URL lama (/admin/absensi/settings dan halaman
+ * /admin/qr-absensi yang sudah dihapus) tetap dialihkan ke sana.
  */
 class AbsensiSettingsAdminTest extends TestCase
 {
@@ -35,18 +36,37 @@ class AbsensiSettingsAdminTest extends TestCase
         return ['user_id' => $this->admin->id_admin, 'user_type' => 'admin', 'user_name' => $this->admin->nama_admin];
     }
 
-    public function test_halaman_lama_dialihkan_ke_modal_di_qr_absensi()
+    public function test_halaman_lama_dialihkan_ke_modal_di_rekap_absensi()
     {
         $response = $this->withSession($this->sessionAdmin())
             ->get(route('admin.absensi.settings'));
 
-        $response->assertRedirect(route('admin.qr_absensi.index', ['open_settings' => 1]));
+        $response->assertRedirect(route('absensi.rekap', ['open_settings' => 1]));
     }
 
-    public function test_modal_pengaturan_tampil_di_halaman_qr_absensi()
+    public function test_halaman_qr_absensi_yang_dihapus_dialihkan_ke_rekap_absensi()
     {
         $response = $this->withSession($this->sessionAdmin())
-            ->get(route('admin.qr_absensi.index'));
+            ->get('/admin/qr-absensi');
+
+        $response->assertRedirect(route('absensi.rekap', ['open_settings' => 1]));
+    }
+
+    public function test_pintasan_jam_absen_di_dashboard_mengarah_ke_rekap_absensi()
+    {
+        $response = $this->withSession($this->sessionAdmin())
+            ->get(route('admin.dashboard'));
+
+        $response->assertOk();
+        $response->assertSee(route('absensi.rekap', ['open_settings' => 1]), false);
+        // Halaman QR & Absensi sudah tidak ada, jadi tidak ada tautan ke sana.
+        $response->assertDontSee('/admin/qr-absensi"', false);
+    }
+
+    public function test_modal_pengaturan_tampil_di_halaman_rekap_absensi()
+    {
+        $response = $this->withSession($this->sessionAdmin())
+            ->get(route('absensi.rekap'));
 
         $response->assertOk();
         $response->assertSee('id="settingsModal"', false);
@@ -56,14 +76,15 @@ class AbsensiSettingsAdminTest extends TestCase
         $response->assertSee('Terlambat');
         $response->assertSee('Sekolah Tutup');
         $response->assertSee('Simpan Pengaturan');
-        // Tombol pembuka ada di bar filter tabel, bukan di header halaman.
+        // Tombol pembuka ada di header halaman Rekap Absensi.
         $response->assertSee('onclick="openSettingsModal()"', false);
+        $response->assertSee('Jam Absen');
     }
 
     public function test_modal_dibuka_otomatis_saat_open_settings_ada_di_url()
     {
         $response = $this->withSession($this->sessionAdmin())
-            ->get(route('admin.qr_absensi.index', ['open_settings' => 1]));
+            ->get(route('absensi.rekap', ['open_settings' => 1]));
 
         $response->assertOk();
         $response->assertSee('openSettingsModal();', false);
@@ -81,7 +102,7 @@ class AbsensiSettingsAdminTest extends TestCase
     public function test_admin_can_update_pengaturan_absensi_successfully()
     {
         $response = $this->withSession($this->sessionAdmin())
-            ->from(route('admin.qr_absensi.index'))
+            ->from(route('absensi.rekap'))
             ->post(route('admin.absensi.settings.update'), [
                 'batas_awal' => '07:00',
                 'batas_tepat' => '08:00',
@@ -89,7 +110,7 @@ class AbsensiSettingsAdminTest extends TestCase
             ]);
 
         // Kembali ke halaman asal (tempat modal dibuka), bukan halaman terpisah.
-        $response->assertRedirect(route('admin.qr_absensi.index'));
+        $response->assertRedirect(route('absensi.rekap'));
         $response->assertSessionHas('success');
 
         $this->assertEquals('07:00', AbsensiSetting::get('batas_awal'));
@@ -133,13 +154,13 @@ class AbsensiSettingsAdminTest extends TestCase
         ]);
 
         $this->withSession($this->sessionAdmin())
-            ->from(route('admin.qr_absensi.index'))
+            ->from(route('absensi.rekap'))
             ->post(route('admin.absensi.settings.update'), [
                 'batas_awal' => '06:30',
                 'batas_tepat' => '07:30',
                 'batas_tutup' => '13:30',
             ])
-            ->assertRedirect(route('admin.qr_absensi.index'))
+            ->assertRedirect(route('absensi.rekap'))
             ->assertSessionHas('success');
 
         // Admin pelaku TIDAK dapat notifikasi untuk aksinya sendiri.
@@ -151,7 +172,7 @@ class AbsensiSettingsAdminTest extends TestCase
         $this->assertSame('pengaturan_absensi_diubah', $adminLainNotif['jenis']);
         $this->assertSame('13:30', $adminLainNotif['metadata']['batas_tutup']);
         $this->assertSame(
-            route('admin.qr_absensi.index', [], false),
+            route('absensi.rekap', [], false),
             $adminLainNotif['url'],
         );
 
@@ -184,13 +205,13 @@ class AbsensiSettingsAdminTest extends TestCase
 
         // Simpan dengan nilai yang sama dengan default — bukan perubahan.
         $this->withSession($this->sessionAdmin())
-            ->from(route('admin.qr_absensi.index'))
+            ->from(route('absensi.rekap'))
             ->post(route('admin.absensi.settings.update'), [
                 'batas_awal' => '07:00',
                 'batas_tepat' => '08:00',
                 'batas_tutup' => '12:00',
             ])
-            ->assertRedirect(route('admin.qr_absensi.index'))
+            ->assertRedirect(route('absensi.rekap'))
             ->assertSessionHas('success');
 
         // Tidak ada notifikasi yang terkirim.
@@ -211,13 +232,13 @@ class AbsensiSettingsAdminTest extends TestCase
         ]);
 
         $this->withSession($this->sessionAdmin())
-            ->from(route('admin.qr_absensi.index'))
+            ->from(route('absensi.rekap'))
             ->post(route('admin.absensi.settings.update'), [
                 'batas_awal' => '06:30',
                 'batas_tepat' => '07:30',
                 'batas_tutup' => '13:30',
             ])
-            ->assertRedirect(route('admin.qr_absensi.index'))
+            ->assertRedirect(route('absensi.rekap'))
             ->assertSessionHas('success');
 
         $this->assertSame(1, $adminLain->notifications()->count());

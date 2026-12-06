@@ -1,7 +1,7 @@
 {{--
-    Modal Pengaturan Jam Absen — dipakai bersama oleh halaman Presensi Siswa
-    dan QR & Absensi. Dulu berupa halaman terpisah (/admin/absensi/settings);
-    sekarang pop-up agar admin tidak kehilangan konteks tabel yang sedang dilihat.
+    Modal Pengaturan Jam Absen — dipakai di halaman Rekap Absensi (admin).
+    Dulu berupa halaman terpisah (/admin/absensi/settings); sekarang pop-up
+    agar admin tidak kehilangan konteks tabel yang sedang dilihat.
 --}}
 @php
     $batasAwal = \App\Models\AbsensiSetting::get('batas_awal', '07:00');
